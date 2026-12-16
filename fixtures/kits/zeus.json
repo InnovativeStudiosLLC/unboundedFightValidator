@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "zeus",
+  "character": "Zeus",
+  "status": "from-notion",
+  "source": {
+    "page": "Zeus / 🎮 Move Grid",
+    "url": "https://app.notion.com/p/3d40596e1aaa81bf9190f3982cbe13d2",
+    "edited": "2026-12-15"
+  },
+  "damageModel": "launcher",
+  "health": { "max": 100 },
+  "guard": { "max": 100 },
+  "gaps": [
+    "The Notion grid has no Dmg or Guard columns. Damage for 1, 2, u+2, R1→f+2 comes from the Zeus vs. Bia fight's Provisional Numbers; 1+2 and R1→1+2 come from the grid's Hit column. Every other move has damage null.",
+    "Rebound frame values are not defined.",
+    "1+2 has no hit state in the grid (Zeus vs. Bia uses Soft KD).",
+    "Tier 4 Καταιγίδα (R1+3) is meter-gated on Storm Charge, but neither the cost nor the frame data is written, so it is not in this kit.",
+    "Whether a Sky Step (R1) costs dash Exhaustion is not stated; this kit treats it as free, which matches Zeus vs. Bia."
+  ],
+  "moves": [
+    { "input": "1",    "name": "Jab", "tier": 0, "kind": "strike", "startup": 9,  "onBlock": -2,  "onHit": 5, "damage": 5, "provisional": ["damage"] },
+    { "input": "f+1",  "tier": 0, "kind": "strike", "startup": 13, "onBlock": -4,  "onHit": 4 },
+    { "input": "d+1",  "tier": 0, "kind": "strike", "startup": 11, "onBlock": -5,  "onHit": 2 },
+    { "input": "u+1",  "tier": 0, "kind": "strike", "startup": 12, "onBlock": -8,  "onHit": 3 },
+    { "input": "b+1",  "name": "Parry", "tier": 0, "kind": "parry", "startup": 7, "hitState": "crumple", "notes": "3f active, 24f on whiff. Zeus-specific." },
+    { "input": "2",    "tier": 0, "kind": "strike", "startup": 16, "onBlock": -11, "hitState": "launch", "damage": 12, "provisional": ["damage"] },
+    { "input": "f+2",  "tier": 0, "kind": "strike", "startup": 20, "onBlock": -13, "hitState": "launch", "whiffRecovery": 32 },
+    { "input": "d+2",  "tier": 0, "kind": "strike", "startup": 18, "onBlock": -14, "hitState": "hardKD" },
+    { "input": "u+2",  "tier": 0, "kind": "strike", "startup": 15, "onBlock": -12, "hitState": "crumple", "damage": 13, "provisional": ["damage"] },
+    { "input": "b+2",  "tier": 0, "kind": "strike", "startup": 17, "onBlock": -9,  "onHit": 1, "evasive": [8, 14] },
+    { "input": "air 1","tier": 0, "kind": "strike", "startup": 8,  "onBlock": -1,  "onHit": 4, "requires": [{ "type": "airborne" }] },
+    { "input": "air 2","tier": 0, "kind": "strike", "startup": 13, "onBlock": -6,  "hitState": "hardKD", "requires": [{ "type": "airborne" }] },
+    { "input": "1+2",  "name": "Throw", "tier": 0, "kind": "throw", "startup": 11, "damage": 22 },
+
+    { "input": "R1",     "name": "Sky Step (Ἀεροβασία)", "tier": 1, "kind": "movement", "startup": { "ground": 6, "air": 1 }, "landing": 12, "effects": ["enterAir"] },
+    { "input": "R1→1",   "tier": 1, "kind": "strike", "startup": 8,  "onBlock": -3,  "onHit": 4, "landing": 8,  "requires": [{ "type": "airborne" }], "effects": ["land"] },
+    { "input": "R1→f+1", "tier": 1, "kind": "strike", "startup": 11, "onBlock": -5,  "onHit": 3, "landing": 12, "requires": [{ "type": "airborne" }], "effects": ["land"] },
+    { "input": "R1→d+1", "tier": 1, "kind": "strike", "startup": 10, "onBlock": -6,  "onHit": 2, "landing": 10, "requires": [{ "type": "airborne" }], "effects": ["land"] },
+    { "input": "R1→b+1", "tier": 1, "kind": "parry",  "startup": 7,  "landing": 20, "requires": [{ "type": "airborne" }], "effects": ["land"], "notes": "26f landing on whiff" },
+    { "input": "R1→2",   "tier": 1, "kind": "strike", "startup": 15, "onBlock": -12, "hitState": "launch", "landing": 22, "requires": [{ "type": "airborne" }], "effects": ["land"] },
+    { "input": "R1→f+2", "tier": 1, "kind": "strike", "startup": 19, "onBlock": -15, "hitState": "groundBounce", "damage": 14, "landing": 30, "requires": [{ "type": "airborne" }], "effects": ["land"], "hitEffects": ["rebound"], "provisional": ["damage"], "notes": "On hit: Rebound (no landing recovery). On block or whiff: 30f landing." },
+    { "input": "R1→d+2", "tier": 1, "kind": "strike", "startup": 17, "onBlock": -14, "hitState": "hardKD", "landing": 28, "requires": [{ "type": "airborne" }], "effects": ["land"] },
+    { "input": "R1→b+2", "tier": 1, "kind": "strike", "startup": 16, "onBlock": -10, "onHit": 1, "landing": 26, "requires": [{ "type": "airborne" }], "effects": ["land"] },
+    { "input": "R1→1+2", "tier": 1, "kind": "throw",  "startup": 13, "damage": 30, "landing": 18, "requires": [{ "type": "airborne" }], "effects": ["land"] },
+    { "input": "Rebound", "tier": 1, "kind": "state", "startup": null, "requires": [{ "type": "afterHit", "input": "R1→f+2" }], "effects": ["resetAirLimit"], "notes": "Counts as touching ground. Act with any air move, including a new Sky Step. Frame values undefined." },
+
+    { "input": "3",    "name": "Κεραυνός (from Perfect Guard)", "tier": 2, "kind": "strike", "startup": 8,  "onBlock": -9, "onHit": 6, "wall": { "range": 1.5 }, "requires": [{ "type": "afterPerfectGuard" }] },
+    { "input": "3",    "name": "Κεραυνός", "tier": 2, "kind": "strike", "startup": 12, "onBlock": -9, "onHit": 6, "wall": { "range": 1.5 } },
+    { "input": "R1→3", "tier": 2, "kind": "strike", "startup": 10, "onBlock": -7, "hitState": "hardKD", "requires": [{ "type": "airborne" }], "effects": ["land"] }
+  ]
+}

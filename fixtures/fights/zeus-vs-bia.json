@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "zeus-vs-bia",
+  "title": "Zeus vs. Bia (the hold)",
+  "no": 6,
+  "status": "from-notion",
+  "source": {
+    "page": "Fight Ledger → Zeus vs. Bia (beat tables)",
+    "url": "https://app.notion.com/p/3d90596e1aaa81258b40c6e642618302",
+    "edited": "2026-12-15",
+    "outcome": "Stall / Delay"
+  },
+  "rules": "../rules/universal.json",
+  "roundMode": "phases",
+  "fighters": [
+    { "id": "zeus", "kit": "../kits/zeus.json", "tier": 1, "start": { "health": 36, "guard": 95, "exhaustion": 0 } },
+    { "id": "bia",  "kit": "../kits/bia.json",  "tier": 2, "start": { "health": 100, "guard": 100, "exhaustion": 0, "resources": { "momentum": 1 } } }
+  ],
+  "arena": {
+    "name": "The labour site",
+    "strata": [ { "layer": 1, "crackLimit": 3 }, { "layer": 2, "crackLimit": 2 } ],
+    "sections": { "A": { "layer": 1, "cracks": 2 } },
+    "walls": {}
+  },
+  "rounds": [
+    {
+      "name": "Contact",
+      "claims": {
+        "zeus": { "health": 36, "guard": 95, "exhaustion": 0 },
+        "bia":  { "health": 100, "guard": 100, "exhaustion": 0, "momentum": 1 }
+      },
+      "steps": [
+        { "n": 1, "actor": "bia",  "input": "walk in" },
+        { "n": 2, "actor": "bia",  "input": "f+1", "startup": 12, "outcome": "block", "adv": { "bia": -3 }, "claims": { "zeus": { "guard": 89 }, "bia": { "exhaustion": 4, "momentum": 1 } } },
+        { "n": 3, "actor": "zeus", "input": "1", "startup": 9, "at": 3, "outcome": "hit", "claims": { "bia": { "health": 95 } } },
+        { "n": 4, "actor": "bia",  "input": "2", "startup": 20, "outcome": "block", "adv": { "bia": -8 }, "claims": { "zeus": { "guard": 77 }, "bia": { "exhaustion": 8 } }, "note": "Zeus doesn't press: a jab would be absorbed" },
+        { "n": 5, "actor": "zeus", "input": "1+2", "startup": 11, "at": 8, "outcome": "hit", "env": { "terminal": "softKD" }, "claims": { "bia": { "health": 73 } }, "note": "Armour absorbs strikes, not hands" },
+        { "n": 6, "actor": "bia",  "input": "quick-rise", "adv": { "zeus": 3 } },
+        { "n": 7, "actor": "bia",  "input": "R1", "startup": 14, "outcome": "whiff", "claims": { "bia": { "exhaustion": 16 } }, "note": "Zeus sidesteps" },
+        { "n": 8, "actor": "zeus", "input": "u+2", "startup": 15, "outcome": "hit", "claims": { "bia": { "health": 60 } }, "note": "Whiff punish. Crumple" },
+        { "n": 9, "actor": "zeus", "input": "2", "startup": 16, "outcome": "hit", "conversion": true, "env": { "terminal": "softKD" }, "claims": { "bia": { "health": 33 } } }
+      ]
+    },
+    {
+      "name": "The Floor",
+      "steps": [
+        { "n": 10, "actor": "bia",  "input": "quick-rise", "adv": { "zeus": 3 } },
+        { "n": 11, "actor": "bia",  "input": "dash, f+3", "startup": 16, "outcome": "block", "adv": { "bia": -6 }, "claims": { "zeus": { "guard": 59 }, "bia": { "exhaustion": 23 } } },
+        { "n": 12, "actor": "zeus", "input": "walk back", "note": "Doesn't take the +6 throw" },
+        { "n": 13, "actor": "bia",  "input": "dash, f+3", "startup": 16, "outcome": "perfect-guard", "claims": { "bia": { "exhaustion": 30, "momentum": 0 } } },
+        { "n": 14, "actor": "bia",  "input": "f+3", "startup": 16, "outcome": "block", "claims": { "zeus": { "guard": 41 }, "bia": { "exhaustion": 34 } } },
+        { "n": 15, "actor": "bia",  "input": "f+3", "startup": 16, "outcome": "block", "claims": { "zeus": { "guard": 23 }, "bia": { "exhaustion": 38 } } },
+        { "n": 16, "actor": "bia",  "input": "dash, f+3", "startup": 16, "claims": { "bia": { "exhaustion": 41 } } },
+        { "n": 17, "actor": "zeus", "input": "R1", "startup": 6, "resolves": "whiff", "claims": { "bia": { "exhaustion": 49 } }, "note": "Sky Step. The palm passes under him" },
+        { "n": 18, "actor": "zeus", "input": "R1→f+2", "startup": 19, "outcome": "hit", "env": { "section": "A" }, "claims": { "bia": { "health": 19 } }, "arena": { "A": { "state": "crater" } }, "note": "Crack 3 of 3. The crater opens" },
+        { "n": 19, "actor": "zeus", "input": "Rebound", "note": "Takes neither the conversion nor the exit. Drops into the pit" }
+      ]
+    },
+    {
+      "name": "The Pit",
+      "claims": {
+        "zeus": { "health": 36, "guard": 23, "exhaustion": 0 },
+        "bia":  { "health": 19, "guard": 100, "exhaustion": 49, "momentum": 0 }
+      },
+      "arena": { "A": { "layer": 2, "cracks": 0 } },
+      "steps": [
+        { "n": 20, "actor": "bia",  "input": "rise, dash", "claims": { "bia": { "exhaustion": 52, "condition": "Winded" } } },
+        { "n": 21, "actor": "bia",  "input": "f+2", "startup": 18, "outcome": "whiff", "claims": { "bia": { "exhaustion": 60 } }, "note": "Zeus sidesteps" },
+        { "n": 22, "actor": "zeus", "input": "—", "note": "Doesn't punish" },
+        { "n": 23, "actor": "bia",  "input": "1", "startup": 9, "outcome": "block", "adv": { "bia": -2 }, "claims": { "zeus": { "guard": 19 }, "bia": { "exhaustion": 64 } } },
+        { "n": 24, "actor": "bia",  "input": "R1", "startup": 14, "outcome": "perfect-guard", "claims": { "bia": { "exhaustion": 68, "momentum": 0 } } },
+        { "n": 25, "actor": "bia",  "input": "1+2", "startup": 12, "at": -4 },
+        { "n": 26, "actor": "zeus", "input": "1", "startup": 9, "outcome": "hit", "interrupts": true, "claims": { "bia": { "health": 14 } } },
+        { "n": 27, "actor": "bia",  "input": "u+2", "startup": 18, "outcome": "whiff", "claims": { "bia": { "exhaustion": 76, "condition": "Spent" } }, "note": "Sidestep" },
+        { "n": 28, "actor": "bia",  "input": "f+1", "startup": 14, "outcome": "block", "claims": { "zeus": { "guard": 13 }, "bia": { "exhaustion": 80 } } },
+        { "n": 29, "actor": "bia",  "input": "f+3", "startup": 18, "outcome": "block", "claims": { "zeus": { "guard": 50, "state": "stagger" }, "bia": { "exhaustion": 84 } }, "note": "Guard break → stagger" },
+        { "n": 30, "actor": "bia",  "input": "u+1", "startup": 14, "outcome": "hit", "adv": { "bia": 3 }, "claims": { "zeus": { "health": 28 }, "bia": { "momentum": 1 } }, "note": "Her 2 (22f while Spent) doesn't fit the stagger" },
+        { "n": 31, "actor": "bia",  "input": "1", "startup": 11, "outcome": "block", "adv": { "bia": -2 }, "claims": { "zeus": { "guard": 46 }, "bia": { "exhaustion": 88 } } },
+        { "n": 32, "actor": "zeus", "input": "guard" },
+        { "n": 33, "actor": "bia",  "input": "1+2", "startup": 14, "outcome": "hit", "env": { "wall": "A-lip" }, "claims": { "zeus": { "health": 8, "state": "wallSplat" }, "bia": { "momentum": 2 } }, "note": "Throws beat holding. Carried 1.5 widths into the lip" },
+        { "n": 34, "actor": "bia",  "input": "dash", "claims": { "bia": { "exhaustion": 91 } }, "note": "Spent dashes are shorter. Out of range. No conversion" },
+        { "n": 35, "actor": "zeus", "input": "recover" },
+        { "n": 36, "actor": "bia",  "input": "R1", "startup": 16 },
+        { "n": 37, "actor": "zeus", "input": "guard", "resolves": "perfect-guard", "claims": { "bia": { "momentum": 1, "exhaustion": 95 } } }
+      ],
+      "end": "Kratos and Nike arrive. The fight stops."
+    }
+  ],
+  "final": {
+    "zeus": { "health": 8, "guard": 46, "exhaustion": 0 },
+    "bia":  { "health": 14, "exhaustion": 95, "momentum": 1, "condition": "Spent" }
+  }
+}

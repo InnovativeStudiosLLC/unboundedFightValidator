@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "page": "💥 Combat State System",
+    "url": "https://app.notion.com/p/3d40596e1aaa8125bd9ee0ebd80369e4",
+    "edited": "2026-12-15"
+  },
+  "conversionMultiplier": 2.25,
+  "states": {
+    "launch":       { "window": 35, "convertible": true },
+    "crumple":      { "window": 40, "convertible": true },
+    "groundBounce": { "window": 30, "convertible": true },
+    "wallSplat":    { "window": 25, "convertible": true, "rangeGated": true, "carryRange": null },
+    "wallBounce":   { "window": 20, "convertible": true },
+    "stagger":      { "window": 20, "convertible": false },
+    "downed":       { "window": null, "convertible": false }
+  },
+  "terminal": {
+    "softKD": { "advantage": 3, "quickRise": true },
+    "hardKD": { "advantage": 16, "quickRise": false },
+    "wallBreak": { "advantage": 5 }
+  },
+  "perfectGuard": {
+    "windowFrames": 4,
+    "guardDamage": 0,
+    "advantage": "asBlock",
+    "worksOnThrows": false,
+    "provisional": ["guardDamage", "advantage"]
+  },
+  "guardBreak": { "state": "stagger", "refill": 50, "refillSource": "fight-provisional (crown fight, Zeus vs. Bia)" },
+  "guardRegenPerSecond": null,
+  "craterBounceStillBounces": true,
+  "recoveryPenaltyAffectsAdvantage": true,
+  "exhaustion": {
+    "whiff": 8,
+    "blocked": 4,
+    "dash": 3,
+    "restFrames": 60,
+    "restDrainPerSecond": 10,
+    "stages": [
+      { "name": "Fresh",    "min": 0 },
+      { "name": "Winded",   "min": 50, "recovery": 2 },
+      { "name": "Spent",    "min": 75, "recovery": 2, "startup": 2, "condition": true },
+      { "name": "Collapse", "min": 100, "recovery": 2, "startup": 2, "condition": true, "cannotAct": true }
+    ]
+  },
+  "movement": {
+    "walk in":    {},
+    "walk back":  {},
+    "walk":       {},
+    "sidestep":   {},
+    "dash":       { "exhaustion": "dash" },
+    "side dash":  { "exhaustion": "dash" },
+    "guard":      { "guarding": true },
+    "quick-rise": { "rises": true },
+    "rise":       { "rises": true },
+    "recover":    { "rises": true },
+    "—":          {}
+  }
+}

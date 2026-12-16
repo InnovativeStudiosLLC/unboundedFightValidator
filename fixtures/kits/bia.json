@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "bia",
+  "character": "Bia",
+  "status": "from-notion",
+  "source": {
+    "page": "Bia / Move Grid",
+    "url": "https://app.notion.com/p/4320596e1aaa81b19f33f501a2ea208c",
+    "edited": "2026-12-15"
+  },
+  "damageModel": "collision",
+  "health": { "max": 100 },
+  "guard": { "max": 100 },
+  "resources": {
+    "momentum": {
+      "min": 0,
+      "max": null,
+      "start": 0,
+      "events": { "hit": 1, "absorb": 1, "blocked": 0, "perfectGuarded": -1 },
+      "decay": { "afterFrames": 120, "everyFrames": 60, "amount": -1 },
+      "resetsAtRoundStart": true
+    }
+  },
+  "layers": [
+    { "level": 1, "resource": "momentum", "threshold": 3, "minTier": 1, "damageBonus": 0.08, "armourRemovedFrom": ["2"] },
+    { "level": 2, "resource": "momentum", "threshold": 6, "minTier": 2, "damageBonus": 0.18, "armourRemovedFrom": ["2", "R1"] }
+  ],
+  "respawn": { "minTier": 2, "input": "R1", "restores": { "health": 100 } },
+  "gaps": [
+    "What a respawn restores beyond health (guard, Exhaustion, Momentum) is not written.",
+    "Damage taken through armour is not written."
+  ],
+  "moves": [
+    { "input": "1",    "tier": 0, "kind": "strike", "startup": 9,  "onBlock": -2,  "onHit": 4, "damage": 6,  "guardDamage": 4 },
+    { "input": "f+1",  "name": "Lethwei headbutt", "tier": 0, "kind": "strike", "startup": 12, "onBlock": -3, "onHit": 3, "damage": 9, "guardDamage": 6 },
+    { "input": "d+1",  "tier": 0, "kind": "strike", "startup": 13, "onBlock": -5,  "onHit": 1, "damage": 6,  "guardDamage": 4, "notes": "Hits low" },
+    { "input": "u+1",  "name": "Rising elbow", "tier": 0, "kind": "strike", "startup": 12, "onBlock": -4, "onHit": 3, "damage": 8, "guardDamage": 5 },
+    { "input": "2",    "tier": 0, "kind": "strike", "startup": 20, "onBlock": -8,  "hitState": "hardKD", "damage": 18, "guardDamage": 12, "armour": [5, 14] },
+    { "input": "f+2",  "name": "Shoulder charge", "tier": 0, "kind": "strike", "startup": 18, "onBlock": -10, "hitState": "softKD", "damage": 14, "guardDamage": 10, "carry": 1, "wall": { "range": null } },
+    { "input": "d+2",  "tier": 0, "kind": "strike", "startup": 22, "onBlock": -10, "hitState": "hardKD", "counterHitState": "launch", "damage": 16, "guardDamage": 8, "notes": "Low-crush frames 1–18" },
+    { "input": "u+2",  "name": "Overhead hammer", "tier": 0, "kind": "strike", "startup": 18, "onBlock": -12, "hitState": "groundBounce", "damage": 16, "guardDamage": 10 },
+    { "input": "air 1","tier": 0, "kind": "strike", "startup": 12, "onBlock": -4,  "onHit": 1, "damage": 8,  "guardDamage": 5, "requires": [{ "type": "airborne" }] },
+    { "input": "air 2","tier": 0, "kind": "strike", "startup": 20, "onBlock": -8,  "hitState": "hardKD", "damage": 18, "guardDamage": 10, "requires": [{ "type": "airborne" }] },
+    { "input": "1+2",  "name": "Nuba throw", "tier": 0, "kind": "throw", "startup": 12, "hitState": "hardKD", "damage": 20, "guardDamage": 0, "carry": 1.5, "wall": { "range": null } },
+
+    { "input": "R1",   "name": "Respawn", "tier": 2, "kind": "state", "startup": null, "requires": [{ "type": "bodiless" }], "effects": ["respawn"] },
+    { "input": "R1",   "name": "Unbundling Surge (Ἔκλυσις)", "tier": 1, "kind": "strike", "startup": 14, "onBlock": -4, "onHit": 3, "damage": 14, "guardDamage": 10, "armour": [6, 14], "notes": "Fixed straight line" },
+
+    { "input": "f+3",  "name": "Θραύση (Fracture Palm)", "tier": 2, "kind": "strike", "startup": 16, "onBlock": -6, "onHit": 2, "damage": 14, "guardDamage": 18 }
+  ]
+}
