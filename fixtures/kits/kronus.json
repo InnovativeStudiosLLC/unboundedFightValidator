@@ -1,0 +1,414 @@
+{
+  "schemaVersion": 1,
+  "id": "kronus",
+  "character": "Kronus",
+  "status": "from-notion",
+  "source": {
+    "page": "Kronus / 🎮 Move Grid + 🪜 Tiered Evolution Table",
+    "url": "https://app.notion.com/p/3d40596e1aaa81ccb244ca76a1b5deda",
+    "edited": "2026-09-07"
+  },
+  "damageModel": "grab",
+  "health": {
+    "max": 100
+  },
+  "guard": {
+    "max": 100
+  },
+  "resources": {
+    "gauge": {
+      "min": 0,
+      "max": null,
+      "start": 0,
+      "events": {
+        "absorb": 20
+      },
+      "eventsInState": {
+        "seal": {
+          "absorb": 30
+        }
+      },
+      "undefinedEvents": [
+        "blocked"
+      ]
+    }
+  },
+  "states": {
+    "seal": {
+      "name": "Seal (Ἄναξ)",
+      "drainPerSecond": {
+        "resource": "gauge",
+        "amount": 4
+      },
+      "notes": "Tier 1 Κρόνος, replaced by Ἄναξ at Tier 9: ~4 widths, walk and sidestep, opponent sidestep −60%, jump −40%, air drift −50%. Drain 8/s, 4/s at Tier 10. Entry 14f armoured from f6, exit 10f. Entry costs meter, amount unwritten."
+    }
+  },
+  "inflicts": [
+    {
+      "key": "chronos",
+      "label": "Χρόνος",
+      "on": "grab",
+      "amount": 1,
+      "max": 6,
+      "startupPerStack": 1,
+      "doubledInState": "seal",
+      "persistsThroughDeath": true
+    }
+  ],
+  "gaps": [
+    "Seal entry cost is \"meter to enter\" with no number.",
+    "Gauge from damage taken (\"built from damage taken and grabs landed\") has no rate.",
+    "Whether the Meter column pays on block is unwritten; the validator pays on hit only.",
+    "Kronus has damage values only on grabs and Ἅρπαγος; every strike's damage is null.",
+    "Whether Ἅρπαγος keeps its meter on a whiff is unwritten (Καταπίνω does). The validator charges on use.",
+    "Ἅρπαγος is a slam, not a grab, so it adds no Χρόνος stack. The prose's stack count only works that way.",
+    "Πέδων zones, Ἀφανίζω limb damage and the grab bonus (+1 dmg per meter) aren't modelled.",
+    "Δεσμός follow-ups (3→3, 3→f+3, 3→d+3) continue the opener's grab, so they add no extra Χρόνος stack."
+  ],
+  "moves": [
+    {
+      "input": "1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 12,
+      "onBlock": -3,
+      "onHit": 4,
+      "armour": [
+        4,
+        7
+      ],
+      "onHitGain": {
+        "gauge": 4
+      },
+      "notes": "Armour absorbs anything"
+    },
+    {
+      "input": "f+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 15,
+      "onBlock": -5,
+      "onHit": 3,
+      "onHitGain": {
+        "gauge": 4
+      }
+    },
+    {
+      "input": "d+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 14,
+      "onBlock": -6,
+      "onHit": 1,
+      "onHitGain": {
+        "gauge": 3
+      }
+    },
+    {
+      "input": "u+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 13,
+      "onBlock": -9,
+      "onHit": 2,
+      "onHitGain": {
+        "gauge": 4
+      }
+    },
+    {
+      "input": "b+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 11,
+      "onBlock": -4,
+      "onHit": 6,
+      "armour": [
+        5,
+        20
+      ],
+      "onHitGain": {
+        "gauge": 5
+      }
+    },
+    {
+      "input": "2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 22,
+      "onBlock": -8,
+      "onHit": 2,
+      "guardDamage": 30,
+      "onHitGain": {
+        "gauge": 8
+      },
+      "notes": "Guard breaker, 30% guard meter"
+    },
+    {
+      "input": "f+2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 19,
+      "onBlock": -15,
+      "hitState": "stagger",
+      "onHitGain": {
+        "gauge": 6
+      }
+    },
+    {
+      "input": "d+2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 21,
+      "onBlock": -13,
+      "hitState": "groundBounce",
+      "onHitGain": {
+        "gauge": 6
+      },
+      "notes": "Destruction trigger"
+    },
+    {
+      "input": "u+2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 18,
+      "onBlock": -10,
+      "hitState": "crumple",
+      "onHitGain": {
+        "gauge": 6
+      }
+    },
+    {
+      "input": "b+2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 20,
+      "onBlock": -6,
+      "onHit": 8,
+      "armour": [
+        6,
+        24
+      ],
+      "onHitGain": {
+        "gauge": 8
+      }
+    },
+    {
+      "input": "air 1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 14,
+      "onBlock": -9,
+      "onHit": 1,
+      "onHitGain": {
+        "gauge": 3
+      },
+      "requires": [
+        {
+          "type": "airborne"
+        }
+      ]
+    },
+    {
+      "input": "air 2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 17,
+      "onBlock": -11,
+      "hitState": "hardKD",
+      "onHitGain": {
+        "gauge": 5
+      },
+      "requires": [
+        {
+          "type": "airborne"
+        }
+      ]
+    },
+    {
+      "input": "1+2",
+      "name": "Throw",
+      "tier": 0,
+      "kind": "throw",
+      "startup": 13,
+      "damage": 45,
+      "hitState": "hardKD",
+      "onHitGain": {
+        "gauge": 25
+      }
+    },
+    {
+      "input": "1+2 (air)",
+      "name": "Reactive air grab",
+      "tier": 0,
+      "kind": "throw",
+      "startup": 16,
+      "damage": 40,
+      "hitState": "hardKD",
+      "onHitGain": {
+        "gauge": 20
+      },
+      "airTargetOnly": true,
+      "notes": "Same 1+2 input against an airborne opponent. −24 on whiff"
+    },
+    {
+      "input": "R1",
+      "name": "Seal (Κρόνος → Ἄναξ)",
+      "tier": 1,
+      "kind": "state",
+      "startup": 14,
+      "effects": [
+        "enterState:seal"
+      ],
+      "notes": "Entry cost unwritten",
+      "costUndefined": "Seal entry costs \"meter to enter\"."
+    },
+    {
+      "input": "seal exit",
+      "name": "Seal exit",
+      "tier": 1,
+      "kind": "state",
+      "startup": 10,
+      "requires": [
+        {
+          "type": "inState",
+          "state": "seal"
+        }
+      ],
+      "effects": [
+        "exitState:seal"
+      ],
+      "notes": "10f exit window, the Seal's punishable moment"
+    },
+    {
+      "input": "3",
+      "name": "Δεσμὸς Κρόνου",
+      "tier": 2,
+      "kind": "strike",
+      "grab": true,
+      "startup": 18,
+      "onBlock": -12,
+      "damage": 35,
+      "onHitGain": {
+        "gauge": 25
+      },
+      "notes": "Hit grab. −30 on whiff"
+    },
+    {
+      "input": "3→3",
+      "tier": 2,
+      "kind": "throw",
+      "startup": 14,
+      "damage": 18,
+      "hitState": "softKD",
+      "cost": {
+        "gauge": 8
+      },
+      "requires": [
+        {
+          "type": "afterHit",
+          "input": "3"
+        }
+      ],
+      "grab": false
+    },
+    {
+      "input": "3→f+3",
+      "tier": 2,
+      "kind": "throw",
+      "startup": 16,
+      "damage": 22,
+      "hitState": "softKD",
+      "carry": 1,
+      "wall": {
+        "range": null
+      },
+      "cost": {
+        "gauge": 14
+      },
+      "requires": [
+        {
+          "type": "afterHit",
+          "input": "3"
+        }
+      ],
+      "notes": "Wall carry → wall splat if it reaches a wall",
+      "grab": false
+    },
+    {
+      "input": "3→d+3",
+      "tier": 2,
+      "kind": "throw",
+      "startup": 20,
+      "damage": 26,
+      "hitState": "hardKD",
+      "cost": {
+        "gauge": 22
+      },
+      "requires": [
+        {
+          "type": "afterHit",
+          "input": "3"
+        }
+      ],
+      "grab": false
+    },
+    {
+      "input": "R1→3",
+      "tier": 2,
+      "kind": "strike",
+      "grab": true,
+      "startup": 15,
+      "onBlock": -9,
+      "damage": 40,
+      "onHitGain": {
+        "gauge": 25
+      },
+      "requires": [
+        {
+          "type": "inState",
+          "state": "seal"
+        }
+      ]
+    },
+    {
+      "input": "R1+3",
+      "name": "Καταπίνω (Δικαστής)",
+      "tier": 4,
+      "kind": "throw",
+      "startup": 26,
+      "damage": 40,
+      "damagePerResource": {
+        "resource": "gauge",
+        "perUnit": 1.5
+      },
+      "hitState": "hardKD",
+      "requires": [
+        {
+          "type": "minResource",
+          "resource": "gauge",
+          "amount": 50
+        }
+      ],
+      "notes": "Command grab. Armour f8 through active, threshold 26–42. −34 on whiff, gauge kept. Consumes the entire gauge on connect. Wall bounce in range"
+    },
+    {
+      "input": "R1+1+2",
+      "name": "Ἅρπαγος",
+      "tier": 7,
+      "kind": "strike",
+      "startup": 20,
+      "damage": 55,
+      "hitState": "hardKD",
+      "airTargetOnly": true,
+      "cost": {
+        "gauge": 30
+      },
+      "stateCost": {
+        "seal": {
+          "gauge": 20
+        }
+      },
+      "notes": "−28 on whiff. Fixed vertical. Range +30% in Seal. Hard KD and a Πέδων zone; never floor breaks"
+    }
+  ]
+}

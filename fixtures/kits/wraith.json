@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "wraith",
+  "character": "Wraith",
+  "status": "from-notion",
+  "source": {
+    "page": "Fight Ledger → Zeus vs. Wraiths (Underworld) → Wraith Grid (draft)",
+    "url": "https://app.notion.com/p/3d90596e1aaa81aa95afe8ddad447f04",
+    "edited": "2026-11-25"
+  },
+  "damageModel": "mob",
+  "health": { "max": 100 },
+  "guard": { "max": 100 },
+  "koByHits": { "conversion": 1, "normal": 2, "label": "dispersed" },
+  "gaps": [
+    "The grid is a draft on the fight page, not a character page.",
+    "\"One conversion or two normals disperses a wraith\" doesn't say whether a launcher or parry hit counts as a normal. The validator counts every non-conversion hit.",
+    "Wraith health and guard are unused: dispersal is by hit count."
+  ],
+  "moves": [
+    { "input": "1",   "name": "Reach",  "tier": 0, "kind": "strike", "startup": 18, "onBlock": -6,  "onHit": 2, "damage": 4, "provisional": ["damage"], "notes": "Slow enough to Perfect Guard on reaction" },
+    { "input": "1+2", "name": "Clutch", "tier": 0, "kind": "throw",  "startup": 22, "hitState": "latch", "damage": 3, "provisional": ["damage"], "notes": "Grab. Drains health while held, mash out. 3 per latch" },
+    { "input": "2",   "name": "Lunge",  "tier": 1, "kind": "strike", "startup": 24, "onBlock": -14, "hitState": "softKD", "damage": 6, "provisional": ["damage"] },
+    { "input": "d+2", "name": "Drag",   "tier": 2, "kind": "strike", "startup": 22, "onBlock": -12, "hitState": "groundBounce", "damage": 6, "provisional": ["damage"], "notes": "Cracks the floor" }
+  ]
+}

@@ -21,7 +21,7 @@ From 💥 Combat State System. Applies to everyone.
 | `craterBounceStillBounces` | 2026-12-15 rule: a bounce that opens a crater still gives the bounce state |
 | `recoveryPenaltyAffectsAdvantage` | If true, a stage's `recovery` frames make the attacker's block/hit advantage worse |
 | `exhaustion` | Costs (`whiff`, `blocked`, `dash`), rest values, and `stages` (`min`, `recovery`, `startup`, `cannotAct`) |
-| `movement.<token>` | Inputs that aren't kit moves: `walk in`, `dash`, `guard`, `quick-rise`, `—` and so on. `exhaustion: "dash"` charges the dash cost; `guarding` marks a hold |
+| `movement.<token>` | Inputs that aren't kit moves: `walk in`, `dash`, `guard`, `quick-rise`, `(landing)`, `—` and so on. `exhaustion: "dash"` charges the dash cost; `guarding` marks a hold; `landing` checks the last air move's landing frames (and flags landing after a Rebound) |
 
 ## 2. Kit (`fixtures/kits/<id>.json`)
 
@@ -33,9 +33,12 @@ One per character, from that character's **Move Grid** page.
 | `status` | `from-notion`, `DRAFT` or `test` |
 | `source` | Notion page title, URL, last edit |
 | `health.max`, `guard.max` | Usually 100 |
-| `resources.<id>` | Character resources (Bia's `momentum`): `min`, `max` (`null` = uncapped), `start`, `events` (change on `hit` / `absorb` / `blocked` / `perfectGuarded` **by this fighter's attacks**), `decay`, `resetsAtRoundStart` |
+| `resources.<id>` | Character resources (Bia's `momentum`, Zeus's `stormCharge`, Kronus's `gauge`): `minTier`, `min`, `max` (`null` = uncapped), `start`, `events`, `eventsInState` (overrides while in a state), `undefinedEvents` (warn when they'd apply), `decay`, `resetsAtRoundStart`. Event keys: `hit`, `absorb`, `blocked`, `perfectGuarded`, `grab`, `convert:<state>` are **this fighter's attacks**; `perfectGuard` is **this fighter defending** |
 | `layers[]` | Threshold unlocks: `level`, `resource`, `threshold`, `minTier`, `damageBonus` (0.08 = +8%), `armourRemovedFrom` |
 | `respawn` | `minTier`, the `input`, and what it `restores` |
+| `koByHits` | KO by hit count instead of health: `{ conversion: 1, normal: 2, label: "dispersed" }` (wraiths) |
+| `states.<id>` | Named states entered by `enterState:<id>`: `name`, `costPerUse` (input prefix, resource, amount: Stormform's 25 per `R1→`), `exitBelow`, `drainPerSecond` (reported, not computed), `aoe` |
+| `inflicts[]` | Stacks put on opponents (Χρόνος): `key`, `label`, `on: "grab"`, `amount`, `max`, `startupPerStack`, `doubledInState`, `persistsThroughDeath` |
 | `gaps[]` | Free text. What the Notion page leaves undefined |
 | `moves[]` | See below |
 
@@ -54,9 +57,13 @@ One per character, from that character's **Move Grid** page.
 | `carry` | Widths carried on hit |
 | `wall` | Present if the move can wall splat. `range` = splat range in widths, `null` = undefined |
 | `landing`, `whiffRecovery` | Frames. For reference, not checked yet |
-| `requires[]` | `{type:"airborne"}`, `{type:"bodiless"}`, `{type:"afterHit", input}`, `{type:"afterPerfectGuard"}`, `{type:"minResource", resource, amount}` |
-| `cost` | `{ resourceId: amount }`, deducted on use |
-| `effects[]` | `enterAir` (one per airborne sequence), `land`, `resetAirLimit`, `respawn` |
+| `requires[]` | `{type:"airborne"}`, `{type:"bodiless"}`, `{type:"afterHit", input}`, `{type:"afterPerfectGuard"}`, `{type:"minResource", resource, amount}`, `{type:"inState", state}` |
+| `cost` | `{ resourceId: amount }`, deducted on use. `stateCost` overrides it per state (Ἅρπαγος costs 20 in Seal). `costUndefined` = Notion names a cost with no number |
+| `onHitGain` | `{ resourceId: amount }` gained on connect (Kronus's Meter column) |
+| `grab` | Counts as a grab on connect (default: true for throws). Drives `grab` events and `inflicts` |
+| `airTargetOnly` | Only connects on an airborne target (Ἅρπαγος, the reactive air grab) |
+| `damagePerResource` | Adds `perUnit` × the whole resource, then empties it (Καταπίνω: 40 + 1.5/meter) |
+| `effects[]` | `enterAir` (one per airborne sequence), `land`, `resetAirLimit`, `respawn`, `enterState:<id>`, `exitState:<id>` |
 | `hitEffects[]` | `rebound`: on hit, stays airborne and unlocks `Rebound` |
 | `provisional[]` | Which fields are provisional numbers |
 
@@ -69,9 +76,10 @@ One per Fight Ledger row, from its beat tables.
 | `id`, `title`, `no`, `status`, `source` | `no` is the Fight Ledger No. |
 | `rules` | Path to the rules file (relative to the fight file) or inline |
 | `roundMode` | `phases` = the rounds are beats of one continuous encounter (nothing resets, as in the Notion tables). `rounds` = game rounds (`resetsAtRoundStart` resources reset) |
-| `fighters[]` | `id`, `kit` (path or inline), `tier`, `start` (`health`, `guard`, `exhaustion`, `resources`, `conditions`) |
-| `arena` | `strata[]` (`layer`, `crackLimit`), `sections` (`layer`, `cracks`, `state`), `walls` (`intact` / `marked` / `broken`). A section that craters drops a layer, resets cracks, and creates the wall `<section>-lip` |
-| `rounds[]` | `name`, optional start `claims` and `arena` claims, `steps[]`, optional `end` text |
+| `fighters[]` | `id`, `kit` (path or inline), `tier`, `start` (`health`, `guard`, `exhaustion`, `resources`, `conditions`). Optional: `count` (a mob: `W` × 27 → W1…W27), `group` (summarised together, never targeted by its own members), `name`, `resources` (fight-only resource definitions, e.g. a lifetime unlock counter), `tierUp` (`{ resource, at, tier }`) |
+| `arena` | `strata[]` (`layer`, `crackLimit`), `sections` (`layer`, `cracks`, `state`, `lip`), `walls` (`intact` / `marked` / `broken`). A section that craters drops a layer, resets cracks, and creates its lip walls: `lip` is a list, or a map from the new layer to a list (default `<section>-lip`) |
+| `rounds[]` | `name`, optional `sets` (values applied first: rebuilds, recovery budgets, reported as warnings) with `setReason`, start `claims` and `arena` claims, `steps[]`, optional `end` text. After a round with a KO or `sets`, everyone's position resets (grounded, no vulnerable state) |
+| `status`, `draftNote` | `DRAFT` fixtures carry a banner in reports |
 | `final` | Claims checked after the last step |
 
 ### Step
@@ -79,20 +87,23 @@ One per Fight Ledger row, from its beat tables.
 | Field | Meaning |
 | --- | --- |
 | `n` | Beat number from the table |
-| `actor` | Fighter id. `target` if there are more than two fighters |
+| `actor` | Fighter id. Omit for a narration-only step (events and claims only) |
+| `target` / `targets` / `extraTargets` | Who an attack hits. Defaults to the only opponent outside the actor's group. `targets` + `extraTargets` = an area hit (needs an `aoe` state) |
+| `expect: "empty"` | The input is meant to be an empty slot; fails if the kit has it |
+| `inferred` | The input was inferred from prose. Problems on these beats are marked ≈ |
 | `input` | One or more tokens, comma-separated, in order: `"dash, f+3"`, `"rise, dash"`. Each token is a `movement` key or a kit move |
 | `startup` | The table's **Frames** column. Compared with kit startup plus stage modifiers |
 | `at` | The actor's frame advantage when the step starts ("At +8") |
 | `outcome` | Outcome of this step's attack: `hit`, `block`, `perfect-guard`, `whiff`, `absorbed` |
-| `resolves` | On the **defender's** step: the outcome of the opponent's still-pending attack (an attack with no `outcome` stays pending until the next step) |
+| `resolves` | The outcome of a still-pending attack (an attack with no `outcome` stays pending). On the attacker's own later step (`"—"`) it settles their own; on a defender's step, the one aimed at them; `resolvesFor` picks explicitly |
 | `interrupts` | The actor's attack beats the pending attack. Timing is checked |
 | `conversion` | Asserts the hit is a conversion (optional; conversions apply automatically on convertible states) |
 | `counterHit` | Uses `counterHitState` |
 | `env` | `section` (floor for a ground bounce), `wall` (wall for a splat), `terminal` (state to use when the kit has none, or after a conversion) |
 | `adv` | Frame advantage after the step, per fighter ("B −3") |
-| `claims` | Ledger values after the step, per fighter: `health`, `guard`, `exhaustion`, any resource id, `condition`, `state` |
+| `claims` | Ledger values after the step, per fighter: `health`, `guard`, `exhaustion`, `tier`, `ko`, any resource id, any inflicted stack key (`chronos`), `condition`, `inState`, `state` (`dispersed` for a koByHits fighter). A claim on a resource that's draining untimed is a warning, not an error |
 | `arena` | Arena values after the step, per section or wall |
-| `arenaEvents[]` | Manual arena changes (`crack` a section, set a wall's state) |
+| `arenaEvents[]` / `events[]` | Things no move produces: `crack`, `wall`, `ko` (with `reason`), `set` (values + `reason`), `exitState`, `tier`, `note`. `ko` and `set` are applied and reported as warnings |
 | `note` | Free text, ignored |
 
 ## 4. Report

@@ -6,11 +6,14 @@ Built 2026-12-16. TypeScript on Node 22 (`node --test`, no build step). It was b
 - Bia kit ← `Bia / Move Grid` (edited 2026-12-15)
 - Universal rules ← `💥 Combat State System` (edited 2026-12-15)
 - Fight ← Fight Ledger No. 6 `Zeus vs. Bia`, beat tables approved 2026-12-15
+- Added 2026-12-16: Kronus kit ← `Kronus / 🎮 Move Grid` + `🪜 Tiered Evolution Table`; Wraith kit ← the draft grid on the Wraiths ledger row; Zeus Tier 4 Storm Charge ← the Wraiths fight's provisional numbers
+- Fight ← Fight Ledger No. 2 `Zeus vs. Wraiths (Underworld)`, beat tables approved 2026-10-12
+- Fight ← `⚔️ Fight Choreography — Zeus vs. Kronus (Prequel Act 1)`, **prose only**, so the fixture is a DRAFT with inferred inputs marked
 
 ## Acceptance criteria
 
 - [x] Kit and fight schema documented in `SCHEMA.md`
-- [x] Catches each error class, with at least one test each: unknown move, resource below cost, requirement unmet (tier, `requires`, Sky Step limit, throw guarded, bad conversion), arena contradiction (missing wall, missing section, wrong arena claim, spent wall). Also tested: frame, ledger, window and interrupt checks. 21 tests, all passing
+- [x] Catches each error class, with at least one test each: unknown move, resource below cost, requirement unmet (tier, `requires`, Sky Step limit, throw guarded, bad conversion), arena contradiction (missing wall, missing section, wrong arena claim, spent wall). Also tested: frame, ledger, window and interrupt checks, mobs, Stormform, Χρόνος, the Δεσμός chain, Καταπίνω, Ἅρπαγος, tier-up, empty slots, crater lips. 34 tests, all passing
 - [x] The real fight validates, and its real problems are reported (below)
 - [x] Ledgers print round by round, one row per beat, with an end-of-round line and the arena state
 
@@ -30,6 +33,31 @@ Built 2026-12-16. TypeScript on Node 22 (`node --test`, no build step). It was b
 The Combat State System says Winded is "+2f recovery on everything, so whiffs get easier to punish". Extra recovery also worsens advantage on block and on hit. The choreography applied Spent's +2f **startup** but never the recovery. **None of this changes what happens:** #26's interrupt still works at −6 (9f against 18f). **Your call:** if recovery is meant to affect only whiff punishes, set `recoveryPenaltyAffectsAdvantage: false` in the rules and the fight passes clean.
 
 **Warnings worth knowing:** Momentum decay and Exhaustion rest can't be checked, because the beats have no frame timing. Guard regen is undefined (the fight assumes none). Rebound has no frame values. An interrupted attack's Exhaustion cost is undefined. The wall-splat range gate after a carrying throw is undefined. That last one is the open item from the handoff, and it's the beat the near-kill depends on.
+
+## What Zeus vs. Wraiths showed
+
+**4 errors. Every health, Storm Charge, unlock-counter, tier and arena claim reconciles,** including the Tier 4 unlock at exactly 100 air conversions, the two Stormform activations, both pits and lips A–C.
+
+| Beat | Problem |
+| --- | --- |
+| R1 #8, R1 #29, R2 #4 | The wraith chassis says "one conversion or two normals disperses a wraith". In each of these, a jab or Κεραυνός then a launcher is already two normals, so the wraith is gone before the air conversion the table gives it. Either a launcher hit doesn't count as a normal, or the rule should say "two normals without a launch". **Your call.** |
+| R1 #15 | `(landing) 30f` after a landed R1→f+2. Since the Rebound rule (2026-12-15), a landed R1→f+2 has no landing recovery. This fight predates that rule, so the beat (and W4's "bounce window expires unconverted") needs a rewrite |
+
+Accepted as written but undefined: Stormform's AoE dispersing wraiths that had taken only one hit (R1 #37 W12, R2 #9, R2 #25), and the 30-health rebuild.
+
+## What Zeus vs. Kronus (DRAFT) showed
+
+Notion has **no beat tables** for this fight. The fixture follows the prose in order and marks every input the prose doesn't name (≈ in the report). It asserts only numbers the prose states. Treat these as prompts for when the beat tables get written, not verdicts:
+
+| Where | Finding |
+| --- | --- |
+| End of R1, end of R2 | Gauge 87 and 176 can't be reached from the defined sources (79 and 136). The gap is gauge from damage taken (no rate) and whether blocked heavies pay Meter |
+| R3 #4 | **Zeus dies to the first Ἅρπαγος.** He takes 45 + 45 from the R1 and R2 throws, uses no recovery, and Ἅρπαγος does 55. The prose has him fighting on through the pit |
+| R3 #14 | "Sitting on 169": computed 198 before the Seal's untimed drain. Reported as a warning, since it can't be checked without timing |
+| R4 #9 | Kronus's grab damage (45 + 35 + 22) kills a rebuilt Zeus before Καταπίνω |
+| R4 #9, R5 #9 | **The pit lip.** It's splatted in R3, R4 and R5, but a wall segment splats once and breaks on the second use. Either the lip has segments (like the Wraiths' A/B/C) or walls reset between rounds (an open thread in the Combat State System) |
+| R5 start | Χρόνος: the prose says five stacks. Round 4 lands a throw (5) and a Δεσμός grab (6), and Καταπίνω is a grab too, so it's 6 (Tier 10 max) |
+| R5 #19 | Kronus is computed down by the exit punish. That rests on inferred conversion inputs, so it's weak |
 
 ## How Notion maps to the schema
 
@@ -66,9 +94,15 @@ The Combat State System says Winded is "+2f recovery on everything, so whiffs ge
 9. **Crack limits per layer** (3 for Section A, 2 for the pit floor) come from the fight page, not a shared arena spec. The pit lip's name ("A-lip") is mine.
 10. **Undefined rules.** Guard regen rate, Rebound frames, wall-splat range after a carry, the Exhaustion cost of an interrupted attack, damage through armour, what a respawn restores besides health, and whether a Sky Step costs dash Exhaustion (the validator treats it as free, which matches the fight).
 11. **Conditions vs. stages.** Only Spent counts as a condition, but the fight writes "Winded" the same way. The validator records both as tags. Condition-counting mechanics like Penia's Want will need to tell them apart.
-12. **Two-fighter assumption.** Team fights need a `target` on each attacking step. The schema has it, but nothing in Notion records it.
+12. **Mob and team fights.** Wraith beats name the wraith (W1, W2…) but not who Zeus targets when he swings; I inferred it from the next beat. A Target column would make this mechanical. Area hits ("W11, W12 and three more") are supported, but Stormform's enhanced damage is undefined.
+13. **No rule for multiple attackers in startup at once.** All frame data is 1v1 (the Wraiths fight flags this itself).
+14. **Rebuild budgets have no numbers.** The Wraiths fight sets Zeus to 30; the Kronus prose gives none, so the fixture sets 100 and says so.
+15. **Kronus:** the Seal entry cost, gauge from damage taken, Meter on block, and whether Ἅρπαγος keeps meter on a whiff are all unwritten. Strikes have no damage values.
+16. **Χρόνος and chain grabs.** The prose's stack count only works if Ἅρπαγος isn't a grab and Δεσμός follow-ups don't add stacks. The kit encodes it that way; confirm.
 
 ## Not done (next, here)
+
+- **Zeus vs. Kronus beat tables.** Run the choreography skill on it so the DRAFT fixture can be replaced with a real one.
 
 - **Notion exporter.** Read a character's Move Grid page and a Fight Ledger row into these JSON files. The table shapes are regular, but the gaps above (especially 3, 4 and 1) need a convention first.
 - **Choreography skill hook.** Have `unbounded-fight-choreography` emit the fight JSON alongside its beat tables and run the validator before writing Validation Findings.

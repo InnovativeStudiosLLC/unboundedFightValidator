@@ -10,7 +10,8 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "validate": "node src/cli.ts",
-    "example": "node src/cli.ts fixtures/fights/zeus-vs-bia.json"
+    "example": "node src/cli.ts fixtures/fights/zeus-vs-bia.json",
+    "report": "for f in fixtures/fights/*.json; do n=$(basename $f .json); node src/cli.ts $f --md reports/$n.md; done; true"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
