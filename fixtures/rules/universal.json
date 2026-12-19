@@ -162,7 +162,7 @@
     "throwExtension": 200,
     "pushback": 400,
     "spentDashPercent": 75,
-    "dashCancelPercent": 100,
+    "dashCancelPercent": 0,
     "arenaCross": 20000
   }
 }

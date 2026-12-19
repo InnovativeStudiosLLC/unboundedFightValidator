@@ -102,7 +102,7 @@ Arena: Section A: crater, layer-2 floor at 0/2 cracks · Wall A-lip: intact
 | 30 | Bia | `u+1` | Hits for 8 | **28** · 50 · 0 | 14 · 100 · 84 · M **1** | Her 2 (22f while Spent) doesn't fit the stagger |
 | 31 | Bia | `1` | Blocked | 28 · **46** · 0 | 14 · 100 · **88** · M 1 |  |
 | 32 | Zeus | `guard` | — | 28 · 46 · 0 | 14 · 100 · 88 · M 1 |  |
-| 33 | Bia | `1+2` | Hits for 20; out of range (closes 800 mm in 16f, then 1 at 11f: 27f > 25f) → wall splat | **8** · 46 · 0 _wall splat_ | 14 · 100 · 88 · M **2** | Throws beat holding. Carried 1.5 widths into the lip |
+| 33 | Bia | `1+2` | Hits for 20; out of range (closes 800 mm in 15f, then 1 at 11f: 26f > 25f) → wall splat | **8** · 46 · 0 _wall splat_ | 14 · 100 · 88 · M **2** | Throws beat holding. Carried 1.5 widths into the lip |
 | 34 | Bia | `dash` | — | 8 · 46 · 0 _wall splat_ | 14 · 100 · **91** · M 2 | Spent dashes are shorter. Out of range. No conversion |
 | 35 | Zeus | `recover` | — | 8 · 46 · 0 | 14 · 100 · 91 · M 2 |  |
 | 36 | Bia | `R1` | Pending (16f), resolved later | 8 · 46 · 0 | 14 · 100 · 91 · M 2 |  |

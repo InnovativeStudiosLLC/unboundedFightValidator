@@ -81,8 +81,8 @@ if(BUILD_TESTING)
   # Golden reports, pinned by hash. Phase 1: the TypeScript validator's output. Updated 2026-12-19
   # (space step): the wall-splat range gate now computes instead of warning.
   foreach(golden
-      "zeus-vs-bia:0:50658424b464624df8e00cdc4f291dc77a48e2e7a40afc16cdbb23c2df986136"
-      "zeus-vs-kronus:1:5876b0d8387838de710c793b86b70969074f3205ea7df84d67a169abf0933735"
+      "zeus-vs-bia:0:8cd9ff36d4d2345feb76d05ca4440645dbe761f288fc6dc02991ecef31de12ba"
+      "zeus-vs-kronus:1:7b3b06b1f722933aba7a4b05b7f558140b7ca563d4289845b4423cd5dc647120"
       "zeus-vs-wraiths:1:71e7813c5406af6506506da665323efe5559d93361ec4c9749c57e3fa104c296")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)

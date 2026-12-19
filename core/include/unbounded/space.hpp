@@ -45,6 +45,7 @@ struct Map {
   Int cols = 0, rows = 0;
   std::vector<Cell> cells;               // row-major
   OrderedMap<Point> starts;
+  OrderedMap<std::pair<Int, Int>> sections;  // fight-ledger section name → its centre cell
 
   Cell* cellAt(Int col, Int row);
   const Cell* cellAt(Int col, Int row) const;

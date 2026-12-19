@@ -22,7 +22,7 @@ Map arena() { return loadMap(std::string(UNBOUNDED_ROOT) + "/fixtures/maps/greek
 // ---------- movement ----------
 
 TEST_CASE("movement: Notion lever ratings scale the baseline (Zeus dashes in, Kronus walks)") {
-  const MovementProfile z = profileOf("zeus"), k = profileOf("kronus"), b = profileOf("bia");
+  const MovementProfile z = profileOf("zeus"), k = profileOf("kronus"), b = profileOf("wraith");  // the wraith has no ratings: baseline
   CHECK(z.forwardDash.distance == 1920);  // rating 7: 120% further…
   CHECK(z.forwardDash.frames < b.forwardDash.frames);  // …and sooner
   CHECK(k.forwardDash.frames > b.forwardDash.frames);
@@ -32,14 +32,14 @@ TEST_CASE("movement: Notion lever ratings scale the baseline (Zeus dashes in, Kr
   CHECK(z.walkForward == Fixed::fromInt(18));
   CHECK(k.walkForward == Fixed::fromInt(27));
   CHECK_FALSE(k.hasAir);
-  CHECK(b.sidestep.distance == 600);  // no ratings yet: baseline
+  CHECK(b.sidestep.distance == 600);
   CHECK(z.lightReach == 1400);
   CHECK(k.lightReach == 1560);
 }
 
 TEST_CASE("movement: Kronus's sidestep never clears a linear attack; the baseline clears on frame 10") {
   CHECK_FALSE(profileOf("kronus").sidestep.clearFrame.has_value());
-  CHECK(profileOf("bia").sidestep.clearFrame == std::optional<Int>(10));
+  CHECK(profileOf("wraith").sidestep.clearFrame == std::optional<Int>(10));
 }
 
 TEST_CASE("movement: burst moves the same sidestep out of the way sooner (the Lili sidestep)") {
@@ -70,13 +70,17 @@ TEST_CASE("movement: per-character overrides replace the rating-derived value") 
 
 // ---------- the wall-splat range gate ----------
 
-TEST_CASE("range gate: Zeus vs. Bia #33 — Spent, Bia can't reach the splat (27f > 25f)") {
+TEST_CASE("range gate: Zeus vs. Bia #33 — Spent, Bia can't reach the splat (26f > 25f)") {
   const Report r = runFixture("zeus-vs-bia");
   const auto& row = r.rounds[2].rows;
   const auto it = std::find_if(row.begin(), row.end(), [](const LedgerRow& x) { return stepText(x.step) == "33"; });
   REQUIRE(it != row.end());
-  CHECK(contains(it->result, "out of range (closes 800 mm in 16f, then 1 at 11f: 27f > 25f)"));
+  CHECK(contains(it->result, "out of range (closes 800 mm in 15f, then 1 at 11f: 26f > 25f)"));
   CHECK(r.pass);
+}
+
+TEST_CASE("range gate: movement cancels at any frame (decided 2026-12-19)") {
+  CHECK(parseRules(rules()).movementBaseline.dashCancelPercent == 0);
 }
 
 TEST_CASE("range gate: converting an out-of-range splat is a WINDOW_MISS; fresh, the same follow-up fits") {
@@ -95,10 +99,21 @@ TEST_CASE("range gate: converting an out-of-range splat is a WINDOW_MISS; fresh,
   fresh.arena = spent.arena;
   const Report in = run(j(steps), fresh);
   CHECK(in.errors.empty());
-  CHECK(contains(in.rounds[0].rows[0].result, "in range (closes 800 mm in 16f, then 1 at 9f: 25f ≤ 25f)"));
+  CHECK(contains(in.rounds[0].rows[0].result, "in range (closes 800 mm in 12f, then 1 at 9f: 21f ≤ 25f)"));
 }
 
 // ---------- floor grid ----------
+
+TEST_CASE("maps: every map loads, and ledger sections sit on the grid") {
+  for (const char* name : {"greek-arena", "labour-site", "ruined-parthenon", "ashen-valley"}) {
+    const Map m = loadMap(std::string(UNBOUNDED_ROOT) + "/fixtures/maps/" + name + ".json");
+    for (const auto& [id, p] : m.starts) CHECK(inside(m, p));
+    for (const auto& [id, cell] : m.sections) CHECK(m.cellAt(cell.first, cell.second) != nullptr);
+  }
+  const Map site = loadMap(std::string(UNBOUNDED_ROOT) + "/fixtures/maps/labour-site.json");
+  CHECK(site.sections.find("A") != nullptr);
+  CHECK(site.threshold(*site.cellAt(5, 5)) == 3);  // standard ground: Section A's 3 cracks
+}
 
 TEST_CASE("map: the Greek Arena loads; walls are the edge and the columns") {
   const Map m = arena();

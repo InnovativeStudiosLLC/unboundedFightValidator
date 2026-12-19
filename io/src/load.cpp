@@ -547,6 +547,12 @@ Map parseMap(const Json& j) {
   if (has(j, "columns")) for (const auto& c : j.at("columns"))
     m.columns.push_back(Circle{Point{reqInt(c, "x", ctx + ".columns[]"), reqInt(c, "y", ctx + ".columns[]")}, reqInt(c, "r", ctx + ".columns[]"), optStr(c, "id", ctx).value_or("")});
   if (has(j, "starts")) for (const auto& [k, v] : j.at("starts").items()) m.starts.set(k, parsePoint(v, ctx + ".starts." + k));
+  if (has(j, "sections")) for (const auto& [k, v] : j.at("sections").items()) {
+    const Int col = reqInt(v, "col", ctx + ".sections." + k), row = reqInt(v, "row", ctx + ".sections." + k);
+    if (!m.cellAt(col, row)) bad("map.sections." + k + " is outside the grid.");
+    m.sections.set(k, std::make_pair(col, row));
+  }
+  for (const auto& [k, p] : m.starts) if (!inside(m, p)) bad("map.starts." + k + " is outside the arena edge.");
   return m;
 }
 

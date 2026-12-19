@@ -165,7 +165,7 @@ Arena: Section marble: layer 1, 3/5 cracks · Wall pillar A: broken · Wall pill
 | ❌ 5 | Kronus | `d+2` | Hits for 0; section marble cracks → ground bounce | 0 · 40 · 9 · Χρόνος 2 _KO_ | 100 · 100 · 32 · Gauge **162** | Kronus cracks his own floor on purpose |
 | 6 | Kronus | `d+2` | Hits for 0 (conversion ×2.25 on ground bounce); section marble craters → soft knockdown | 0 · 40 · 9 · Χρόνος 2 _KO_ | 100 · 100 · 32 · Gauge **168** | Marble breaks. Both land in the pit |
 | 7 | Kronus | `3` | Χρόνος 3; hits for 35 | 0 · 40 · 9 · Χρόνος **3** _KO_ | 100 · 100 · 32 · Gauge **193** | Δεσμός |
-| 8 | Kronus | `3→f+3` | −14 gauge; hits for 22; in range (closes 40 mm in 7f, then b+1 at 11f: 18f ≤ 25f) → wall splat | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge **179** | Wall carry into the lip: his first wall splat of the fight |
+| 8 | Kronus | `3→f+3` | −14 gauge; hits for 22; in range (closes 40 mm in 3f, then b+1 at 11f: 14f ≤ 25f) → wall splat | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge **179** | Wall carry into the lip: his first wall splat of the fight |
 | 9 | Kronus | `2` | Hits for 0 (conversion ×2.25 on wall splat) → soft knockdown | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge **187** | 22f heavy at 2.25x |
 | 10 | Zeus | `R1` | Sky Step | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge 187 | Tries the vertical escape |
 | 11 | Kronus | `R1+1+2` | −20 gauge; hits for 55 → hard knockdown | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge **167** | Ἅρπαγος pulls him back down |
