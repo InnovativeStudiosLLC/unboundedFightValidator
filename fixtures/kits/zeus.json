@@ -453,7 +453,23 @@
         "amount": 25
       },
       "aoe": true,
-      "notes": "Provisional numbers from Zeus vs. Wraiths (2026-10-12): Perfect Guard +15, entry needs 30, each enhanced air normal spends 25. Enhanced damage, chip and guard damage are not written."
+      "notes": "Provisional numbers from Zeus vs. Wraiths (2026-10-12): Perfect Guard +15, entry needs 30, each enhanced air normal spends 25. Enhanced damage, chip and guard damage are not written.",
+      "enhances": {
+        "R1→d+2": {
+          "damagePercent": 150,
+          "koAsConversion": true
+        },
+        "R1→2": {
+          "damagePercent": 150
+        },
+        "R1→1": {
+          "damagePercent": 150
+        },
+        "R1→f+2": {
+          "damagePercent": 150
+        }
+      },
+      "enhancesNote": "Estimated 2026-12-19: Stormform air normals deal 150% damage. Its R1→d+2 lightning slam disperses a wraith outright (Zeus vs. Wraiths: five gone in one button), while its R1→2 only launches (#21 launches three at the rim and converts one)."
     }
   },
   "movement": {

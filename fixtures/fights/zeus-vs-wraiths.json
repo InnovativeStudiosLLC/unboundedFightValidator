@@ -541,15 +541,6 @@
           "extraTargets": 3,
           "startup": 17,
           "outcome": "hit",
-          "events": [
-            {
-              "type": "ko",
-              "fighters": [
-                "W12"
-              ],
-              "reason": "W12 dispersed by one Stormform AoE hit. Enhanced damage is undefined, and one normal wouldn't disperse a wraith under the two-normals rule."
-            }
-          ],
           "claims": {
             "W11": {
               "state": "dispersed"
@@ -699,16 +690,6 @@
           "extraTargets": 3,
           "startup": 17,
           "outcome": "hit",
-          "events": [
-            {
-              "type": "ko",
-              "fighters": [
-                "W15",
-                "W16"
-              ],
-              "reason": "Five dispersed by one Stormform AoE hit; enhanced damage is undefined."
-            }
-          ],
           "claims": {
             "zeus": {
               "stormCharge": 25,
@@ -931,15 +912,6 @@
           "extraTargets": 4,
           "startup": 17,
           "outcome": "hit",
-          "events": [
-            {
-              "type": "ko",
-              "fighters": [
-                "W23"
-              ],
-              "reason": "Five dispersed by one Stormform AoE hit; enhanced damage is undefined."
-            }
-          ],
           "claims": {
             "zeus": {
               "stormCharge": 20

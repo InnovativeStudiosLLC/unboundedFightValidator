@@ -90,3 +90,24 @@ TEST_CASE("rules 2026-12-19 (provisional): damage through armour is 50%") {
   const Report r = run(j(R"([{ "n": 1, "actor": "zeus", "input": "1", "outcome": "absorbed", "claims": { "bia": { "health": 97 } } }])"));
   CHECK(r.errors.empty());
 }
+
+TEST_CASE("rules 2026-12-19: an interrupted attack costs no Exhaustion, and that's no longer an open rule") {
+  const Report r = run(j(R"([
+    { "n": 1, "actor": "bia", "input": "1+2" },
+    { "n": 2, "actor": "zeus", "input": "1", "outcome": "hit", "interrupts": true, "claims": { "bia": { "exhaustion": 0 } } }
+  ])"));
+  CHECK(r.errors.empty());
+  CHECK(std::none_of(r.warnings.begin(), r.warnings.end(), [](const Issue& w) { return contains(w.message, "interrupted is undefined"); }));
+}
+
+TEST_CASE("estimate 2026-12-19: Kronus gains 1 gauge per 3 health lost, remainder carried") {
+  Json k = Json{{"id", "kronus"}, {"kit", kit("kronus")}, {"tier", 10}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}};
+  Json z = Json{{"id", "zeus"}, {"kit", zeus()}, {"tier", 1}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}};
+  // Zeus's 2 does 12: +4 gauge. A jab does 5: 5 more lost → 17 total → 5 gauge (remainder 2).
+  const Report r = runWith(Json::array({z, k}), j(R"([
+    { "n": 1, "actor": "zeus", "input": "2", "outcome": "hit", "env": { "terminal": "softKD" }, "claims": { "kronus": { "gauge": 4 } } },
+    { "n": 2, "actor": "kronus", "input": "rise" },
+    { "n": 3, "actor": "zeus", "input": "1", "outcome": "hit", "claims": { "kronus": { "gauge": 5 } } }
+  ])"));
+  CHECK(r.errors.empty());
+}

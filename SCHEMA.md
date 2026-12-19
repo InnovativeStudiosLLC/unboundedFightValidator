@@ -115,7 +115,7 @@ One per Fight Ledger row, from its beat tables.
 | `armour` | `damagePercent` 50, `recoverable` true (provisional) | Share of a hit's damage taken through armour |
 | `multipleAttackers` | `"independent"` | No limit on attackers in startup; every attack resolves on its own frames |
 
-A resource may set `blockedPercentOfHit` (a blocked move pays that % of its on-hit gain; Kronus 50). A **move** may carry `advantage` (state moves: the actor's frame advantage once the move resolves, e.g. Rebound +20) and `estimate` (a note that its numbers are estimates, not Notion values).
+A resource may set `blockedPercentOfHit` (a blocked move pays that % of its on-hit gain; Kronus 50) and `damageTakenPer` (+1 for every N health lost, remainder carried; Kronus gauge 3). A kit state may list `enhances` by input: `damagePercent` and `koAsConversion` (a hit counts as a conversion for hit-count KOs; Stormform's R1→d+2). `exhaustion.interrupted` is the cost of an attack that gets interrupted (0). A **move** may carry `advantage` (state moves: the actor's frame advantage once the move resolves, e.g. Rebound +20) and `estimate` (a note that its numbers are estimates, not Notion values).
 
 ## 3a. Space and movement
 

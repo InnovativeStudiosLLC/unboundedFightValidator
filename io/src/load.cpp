@@ -227,6 +227,8 @@ ResourceDef parseResourceDef(const Json& j, const std::string& ctx) {
   }
   d.resetsAtRoundStart = flag(j, "resetsAtRoundStart");
   d.blockedPercentOfHit = optInt(j, "blockedPercentOfHit", ctx);
+  d.damageTakenPer = optInt(j, "damageTakenPer", ctx);
+  if (d.damageTakenPer && *d.damageTakenPer <= 0) bad(ctx + ".damageTakenPer must be positive.");
   return d;
 }
 
@@ -603,6 +605,12 @@ Kit parseKit(const Json& j) {
     if (has(s, "exitBelow")) st.exitBelow = KitState::ResourceAmount{reqStr(s.at("exitBelow"), "resource", sctx), reqInt(s.at("exitBelow"), "amount", sctx)};
     if (has(s, "drainPerSecond")) st.drainPerSecond = KitState::ResourceAmount{reqStr(s.at("drainPerSecond"), "resource", sctx), reqInt(s.at("drainPerSecond"), "amount", sctx)};
     st.aoe = flag(s, "aoe");
+    if (has(s, "enhances")) for (const auto& [input, e] : s.at("enhances").items()) {
+      KitState::Enhance en;
+      en.damagePercent = optInt(e, "damagePercent", sctx + ".enhances").value_or(100);
+      en.koAsConversion = flag(e, "koAsConversion");
+      st.enhances.set(input, en);
+    }
     k.states.set(sid, std::move(st));
   }
   if (has(j, "inflicts")) for (const auto& i : j.at("inflicts")) {
@@ -667,6 +675,7 @@ Rules parseRules(const Json& j) {
   r.exhaustion.dash = reqInt(ex, "dash", "rules.exhaustion");
   r.exhaustion.restFrames = reqInt(ex, "restFrames", "rules.exhaustion");
   r.exhaustion.restDrainPerSecond = reqInt(ex, "restDrainPerSecond", "rules.exhaustion");
+  r.exhaustion.interrupted = optInt(ex, "interrupted", "rules.exhaustion");
   if (!has(ex, "stages") || ex.at("stages").empty()) bad("rules.exhaustion.stages needs at least one stage.");
   for (const auto& s : ex.at("stages")) {
     Stage st;

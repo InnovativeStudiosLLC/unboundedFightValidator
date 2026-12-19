@@ -83,6 +83,7 @@ struct ResourceDef {
   std::optional<Decay> decay;
   bool resetsAtRoundStart = false;
   std::optional<Int> blockedPercentOfHit;  // a blocked move pays this % of its on-hit gain (Kronus: 50)
+  std::optional<Int> damageTakenPer;       // +1 for every this-many health lost (Kronus gauge: 3)
 };
 
 struct Layer {
@@ -104,6 +105,10 @@ struct KitState {
   std::optional<CostPerUse> costPerUse;
   std::optional<ResourceAmount> exitBelow, drainPerSecond;
   bool aoe = false;
+  // Moves this state enhances, by input: damage % and whether a hit counts as a conversion for
+  // hit-count KOs (Stormform's R1→d+2 disperses a wraith outright; its R1→2 only launches).
+  struct Enhance { Int damagePercent = 100; bool koAsConversion = false; };
+  OrderedMap<Enhance> enhances;
 };
 
 struct Inflict {
@@ -142,7 +147,7 @@ struct Rules {
   std::optional<Int> guardRegenPerSecond;
   bool craterBounceStillBounces = false;
   bool recoveryPenaltyAffectsAdvantage = false;
-  struct Exhaustion { Int whiff = 0, blocked = 0, dash = 0, restFrames = 0, restDrainPerSecond = 0; std::vector<Stage> stages; } exhaustion;
+  struct Exhaustion { Int whiff = 0, blocked = 0, dash = 0, restFrames = 0, restDrainPerSecond = 0; std::optional<Int> interrupted; std::vector<Stage> stages; } exhaustion;
   OrderedMap<Movement> movement;
   // Between rounds: recovery is skill-based (a choreography input), capped here.
   std::optional<Int> recoveryHealthCap;     // health a fighter can recover between rounds

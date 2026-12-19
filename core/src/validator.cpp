@@ -126,6 +126,7 @@ struct F {
   OrderedMap<Int> res;
   OrderedSet conditions, inStates;
   OrderedMap<Stack> stacks;  // inflicted on this fighter
+  OrderedMap<Int> damageRemainder;  // health lost not yet converted by damageTakenPer
   Int hitsNormal = 0, hitsConversion = 0;
   std::optional<Vuln> vulnerable;
   std::optional<Int> adv;
@@ -147,6 +148,7 @@ struct Attack {
   Int recoveryPenalty = 0;
   std::optional<Int> advAtStart;
   std::optional<Vuln> wasVulnerable;
+  std::optional<KitState::Enhance> enhanced;  // set if a state the attacker was in enhances this move
   const Step* step = nullptr;
 };
 
@@ -668,7 +670,8 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       result.push_back(who + a.token + " whiffs");
       return;
     case Outcome::Interrupted:
-      warnOnce("interrupted-cost", IssueCode::RULE_UNDEFINED, loc, "The Exhaustion cost of an attack that gets interrupted is undefined (treated as none).");
+      if (ex.interrupted) addExh(att, *ex.interrupted);
+      else warnOnce("interrupted-cost", IssueCode::RULE_UNDEFINED, loc, "The Exhaustion cost of an attack that gets interrupted is undefined (treated as none).");
       result.push_back("interrupts " + att.name + "'s " + a.token);
       return;
     case Outcome::Block:
@@ -750,9 +753,20 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       Int denom = Fixed::kScale * Fixed::kScale;
       if (converting) { numer *= rules_.conversionMultiplier.raw; denom *= Fixed::kScale; }
       if (!hit && rules_.armourDamagePercent) { numer *= *rules_.armourDamagePercent; denom *= 100; }
+      if (a.enhanced && a.enhanced->damagePercent != 100) { numer *= a.enhanced->damagePercent; denom *= 100; }
       const Int total = roundHalfUp(numer, denom);
       const bool wasDown = def.ko;
+      const Int healthBefore = def.health;
       if (!def.kit->koByHits) def.health = std::max<Int>(0, def.health - total);
+      // Resources fed by taking damage (Kronus: +1 gauge per 3 health lost), remainder carried over.
+      for (const auto& [rid, rd] : def.resDefs) {
+        if (!rd.damageTakenPer || healthBefore <= def.health) continue;
+        Int& rem = def.damageRemainder[rid];
+        rem += healthBefore - def.health;
+        def.res[rid] = resOr0(def, rid) + rem / *rd.damageTakenPer;
+        rem %= *rd.damageTakenPer;
+        clampRes(def, rid);
+      }
       if (hit) {
         resourceEvent(att, "hit", loc);
         if (converting) resourceEvent(att, "convert:" + v->state, loc);
@@ -770,7 +784,8 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       }
       const auto& kb = def.kit->koByHits;
       if (kb) {
-        result.push_back(a.token + " " + (hit ? "hits" : "absorbed") + " " + def.name + (converting ? " (conversion on " + v->state + ")" : ""));
+        result.push_back(a.token + " " + (hit ? "hits" : "absorbed") + " " + def.name + (converting ? " (conversion on " + v->state + ")" : "") +
+                         (a.enhanced && a.enhanced->koAsConversion && !converting ? " (enhanced: counts as a conversion)" : ""));
       } else {
         const std::string dmgText = std::to_string(total) + (converting ? " (conversion ×" + formatFixed(rules_.conversionMultiplier) + " on " + v->state + ")" : "");
         result.push_back(a.token + " " + (hit ? "hits" : "absorbed") + " for " + dmgText);
@@ -779,7 +794,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       // KO
       bool koNow = false;
       if (kb && hit && !def.ko) {
-        if (converting) ++def.hitsConversion; else ++def.hitsNormal;
+        if (converting || (a.enhanced && a.enhanced->koAsConversion)) ++def.hitsConversion; else ++def.hitsNormal;
         if (def.hitsConversion >= kb->conversion || def.hitsNormal >= kb->normal) {
           def.ko = true; def.koAt = "#" + stepOrUndefined(loc); koNow = true;
           result.push_back(def.name + " " + kb->label.value_or("KO"));
@@ -1192,6 +1207,8 @@ Report Validator::run() {
           a.recoveryPenalty = rules_.recoveryPenaltyAffectsAdvantage ? stageOf(actor).recovery.value_or(0) : 0;
           a.advAtStart = actor.adv;
           a.wasVulnerable = target->vulnerable;
+          for (const auto& sid : statesAtStart)
+            if (const KitState* st = actor.kit->states.find(sid)) if (const auto* en = st->enhances.find(token)) { a.enhanced = *en; break; }
           a.step = &step;
           attacks.push_back(std::move(a));
         }

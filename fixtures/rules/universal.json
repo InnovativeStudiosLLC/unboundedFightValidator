@@ -81,6 +81,8 @@
   "exhaustion": {
     "whiff": 8,
     "blocked": 4,
+    "interrupted": 0,
+    "interruptedNote": "Decided 2026-12-19: an interrupted attack costs no Exhaustion; getting hit is the price. A per-frame cost would push Bia past the approved Zeus vs. Bia numbers from #26 on (she ends at 95, and +6 tips her toward Collapse).",
     "dash": 3,
     "restFrames": 60,
     "restDrainPerSecond": 10,

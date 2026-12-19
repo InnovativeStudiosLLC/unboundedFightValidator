@@ -29,7 +29,9 @@
         }
       },
       "estimate": "A blocked move pays half its Meter (Notion grid Meter column). Solved from the Zeus vs. Kronus draft: round 1's two blocked 2s (+8 each) account for the 8-gauge gap exactly (2026-12-19)",
-      "blockedPercentOfHit": 50
+      "blockedPercentOfHit": 50,
+      "damageTakenPer": 3,
+      "damageTakenNote": "+1 gauge per 3 health lost, estimated 2026-12-19 from the Zeus vs. Kronus draft: Round 5 has Kronus at 20 gauge after losing 61 health ('Seals at 20'); Round 2's 32-gauge gap after losing 100 also fits (33)."
     }
   },
   "states": {

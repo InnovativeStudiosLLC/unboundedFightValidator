@@ -2,7 +2,7 @@
 
 Fight Ledger No. 2 · Outcome: Stall / Delay · [Notion](https://app.notion.com/p/3d90596e1aaa81aa95afe8ddad447f04) · Checked 2026-12-19
 
-> **✅ Legal.** Every beat checks out under the current kits, with 5 open rule(s) noted below.
+> **✅ Legal.** Every beat checks out under the current kits, with 1 open rule(s) noted below.
 
 | Check | Result |
 | --- | --- |
@@ -21,10 +21,6 @@ Fight Ledger No. 2 · Outcome: Stall / Delay · [Notion](https://app.notion.com/
 Not errors. The rules don't define these yet, so the validator can't check them.
 
 - **Whole fight**: Exhaustion rest (60f idle, then −10%/s) and guard regen (60f without blocking, then +10/s, halved when Winded) aren't checked: steps carry no frame timing.
-- **#3 Zeus `b+1`**: The Exhaustion cost of an attack that gets interrupted is undefined (treated as none).
-- **#37 Zeus `R1→d+2`**: Accepted as written, not computed: W12 dispersed by one Stormform AoE hit. Enhanced damage is undefined, and one normal wouldn't disperse a wraith under the two-normals rule.
-- **#9 Zeus `R1→d+2`**: Accepted as written, not computed: Five dispersed by one Stormform AoE hit; enhanced damage is undefined.
-- **#25 Zeus `R1→d+2`**: Accepted as written, not computed: Five dispersed by one Stormform AoE hit; enhanced damage is undefined.
 
 ## Start → end
 
@@ -82,7 +78,7 @@ Arena: Section U1: layer 1, 0/1 cracks · Section U2: layer 1, 0/1 cracks
 | 34 | W12 | `1` | Perfect Guarded | 3 · 97 · 0 · Storm **30** · Air conv. 100 | 8 out |  |
 | 35 | Zeus | `R1+3` | Enters Stormform (Καταιγίδα) | 3 · 97 · 0 · Storm 30 · Air conv. 100 _enters stormform_ | 8 out | Καταιγίδα. Stormform I, first activation |
 | 36 | Zeus | `R1` | Sky Step | 3 · 97 · 0 · Storm 30 · Air conv. 100 | 8 out |  |
-| 37 | Zeus | `R1→d+2` | −25 stormCharge; hits W11; W11 dispersed → hard knockdown; hits W12 → hard knockdown; and 3 more; W12 out; Stormform (Καταιγίδα) ends | 3 · 97 · 0 · Storm **5** · Air conv. 100 _leaves stormform_ | **10 out** · W11 ✕, W12 ✕ | Enhanced, AoE. W11, W12 and three more dispersed. Stormform ends |
+| 37 | Zeus | `R1→d+2` | −25 stormCharge; hits W11 (enhanced: counts as a conversion); W11 dispersed → hard knockdown; hits W12 (enhanced: counts as a conversion); W12 dispersed → hard knockdown; and 3 more; Stormform (Καταιγίδα) ends | 3 · 97 · 0 · Storm **5** · Air conv. 100 _leaves stormform_ | **10 out** · W11 ✕, W12 ✕ | Enhanced, AoE. W11, W12 and three more dispersed. Stormform ends |
 | 38 | Zeus | `(landing)` | Lands (28f) | 3 · 97 · 0 · Storm 5 · Air conv. 100 | 10 out |  |
 | 39 | W13 | `1+2` | Hits for 3; Zeus down → latch | **0** · 97 · 0 · Storm 5 · Air conv. 100 _KO_ | 10 out | Latches in the landing. Third death |
 
@@ -105,7 +101,7 @@ Arena: Section U1: crater, layer-2 floor at 0/2 cracks · Section U2: layer 1, 0
 | 6 | W16 | `2` | Perfect Guarded | 30 · 97 · 0 · Storm **50** · Air conv. 101 | 11 out |  |
 | 7 | Zeus | `R1+3` | Enters Stormform (Καταιγίδα) | 30 · 97 · 0 · Storm 50 · Air conv. 101 _enters stormform_ | 11 out |  |
 | 8 | Zeus | `R1` | Sky Step | 30 · 97 · 0 · Storm 50 · Air conv. 101 | 11 out |  |
-| 9 | Zeus | `R1→d+2` | −25 stormCharge; hits W15; W15 dispersed → hard knockdown; hits W16 → hard knockdown; and 3 more; W16 out | 30 · 97 · 0 · Storm **25** · Air conv. 101 | **13 out** · W15 ✕, W16 ✕ | Enhanced, AoE. Five dispersed |
+| 9 | Zeus | `R1→d+2` | −25 stormCharge; hits W15 (enhanced: counts as a conversion); W15 dispersed → hard knockdown; hits W16 (enhanced: counts as a conversion); W16 dispersed → hard knockdown; and 3 more | 30 · 97 · 0 · Storm **25** · Air conv. 101 | **13 out** · W15 ✕, W16 ✕ | Enhanced, AoE. Five dispersed |
 | 10 | W17 | `1+2` | Hits for 3 → latch | **27** · 97 · 0 · Storm 25 · Air conv. 101 _latched_ | 13 out | Latches in the 28f landing |
 | 11 | W18 | `d+2` | Hits for 6; section U2 craters → ground bounce | **21** · 97 · 0 · Storm 25 · Air conv. 101 _ground bounce_ | 13 out | Drag. Crack 1 of 1, sphere forms |
 | 12 | W19 | `1` | Hits for 9 (conversion ×2.25 on ground bounce) → soft knockdown | **12** · 97 · 0 · Storm 25 · Air conv. 101 _downed_ | 13 out | Conversion inside the 30f bounce, 4 × 2.25. Pit 2 settles |
@@ -121,7 +117,7 @@ Arena: Section U1: crater, layer-2 floor at 0/2 cracks · Section U2: layer 1, 0
 | 22 | Zeus | `1` | Hits W22 (conversion on launch); W22 dispersed → soft knockdown | 12 · 97 · 0 · Storm 45 · Air conv. **102** | **16 out** · W22 ✕ | Converts one. The other two fall, downed |
 | 23 | W23 | `1+2` | Hits for 3 → latch | **9** · 97 · 0 · Storm 45 · Air conv. 102 _latched_ | 16 out | Latches after the jab |
 | 24 | Zeus | `R1` | Sky Step | 9 · 97 · 0 · Storm 45 · Air conv. 102 | 16 out | Mashes out |
-| 25 | Zeus | `R1→d+2` | −25 stormCharge; hits W23 → hard knockdown; and 4 more; W23 out; Stormform (Καταιγίδα) ends | 9 · 97 · 0 · Storm **20** · Air conv. 102 _leaves stormform_ | **17 out** · W23 ✕ | Enhanced, AoE. Five dispersed. Stormform ends |
+| 25 | Zeus | `R1→d+2` | −25 stormCharge; hits W23 (enhanced: counts as a conversion); W23 dispersed → hard knockdown; and 4 more; Stormform (Καταιγίδα) ends | 9 · 97 · 0 · Storm **20** · Air conv. 102 _leaves stormform_ | **17 out** · W23 ✕ | Enhanced, AoE. Five dispersed. Stormform ends |
 | 26 | W24 | `1+2` | Hits for 3 → latch | **6** · 97 · 0 · Storm 20 · Air conv. 102 _latched_ | 17 out | Latches in the 28f landing |
 | 27 | W25 | `1+2` | Whiffs | 6 · 97 · 0 · Storm 20 · Air conv. 102 | 17 out | Zeus sidesteps |
 | 28 | Zeus | `u+2` | Hits W25 → crumple | 6 · 97 · 0 · Storm 20 · Air conv. 102 | 17 out · W25 crumple |  |

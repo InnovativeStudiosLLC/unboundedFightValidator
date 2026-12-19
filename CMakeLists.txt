@@ -82,9 +82,9 @@ if(BUILD_TESTING)
   # (space step): the wall-splat range gate now computes instead of warning. Updated again
   # 2026-12-19 (rules and estimates): Zeus vs. Wraiths passes; estimates and new rules applied.
   foreach(golden
-      "zeus-vs-bia:0:e9de0293f331262e8d238dd06dff54f114a90c43ae32354c179b803a8f086dbb"
-      "zeus-vs-kronus:1:0f383e7a86b200ead118bda89ba7b56dc13ca68c74d1a1574dc8ba77dc25802f"
-      "zeus-vs-wraiths:0:6c83fa5b205ffcec1721326c9d4e42eca677381e68000a15193d473a550e8f15")
+      "zeus-vs-bia:0:59aad7782da391e3891072b3c51128163bb6553c81c7558a7c58d7c3951a96b8"
+      "zeus-vs-kronus:1:0cc4acd9f3f9bd4daf18afc3eb4e12524a1376b25b57e36c3890d29411815263"
+      "zeus-vs-wraiths:0:8d1a84f03732fd1f0330f7c73aac57807bffc1364ae3e2f7d6dee4b552b531f0")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
