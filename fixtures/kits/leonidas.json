@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "id": "leonidas",
+  "character": "Leonidas",
+  "status": "from-notion",
+  "source": {
+    "page": "King Leonidas / Move Grid",
+    "url": "https://app.notion.com/p/3fe0596e1aaa810ca03dff1061f1a521",
+    "edited": "2026-12-15"
+  },
+  "damageModel": "attrition",
+  "health": {
+    "max": 100
+  },
+  "guard": {
+    "max": 100
+  },
+  "respawn": {
+    "minTier": 2,
+    "input": "R1",
+    "restores": {
+      "health": 100,
+      "guard": 100,
+      "exhaustion": 0
+    }
+  },
+  "states": {
+    "hold": {
+      "name": "Hold (Κρατέω)",
+      "notes": "Up to 90f, 20f recovery. Blocked strikes deal their guard damage back to the attacker. Front arc only. Throws beat it. Ends on expiry, movement or launch. Costs 2%/s Exhaustion (stance), not timed in the engine."
+    }
+  },
+  "gaps": [
+    "Whiff recovery is missing on every move; the crown fight assumes Ὦθος's is long enough for a 15f u+2.",
+    "Advancing Guard and Perfect Parry windows are undefined.",
+    "Hold's guard reflection, front-arc rule and Ἐπιστροφή's two-sided hitbox aren't modelled (no positions).",
+    "Jump (4) has no frame data; the kit treats it as a 20f state move.",
+    "Ὑπομονά (guard regen after 60f with no block or hit) is folded into the universal guard regen.",
+    "Bodiless window length is undefined; the respawn's 60f rebuild is used as its startup."
+  ],
+  "moves": [
+    {
+      "input": "1",
+      "name": "Δόρατος Νύξ",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 9,
+      "onBlock": -2,
+      "onHit": 4,
+      "damage": 6,
+      "guardDamage": 8
+    },
+    {
+      "input": "b+1",
+      "name": "Ὀπίσθιος",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 12,
+      "onBlock": -2,
+      "onHit": 3,
+      "damage": 5,
+      "guardDamage": 10,
+      "notes": "Backstep evasive on startup; covers his rear arc"
+    },
+    {
+      "input": "2",
+      "name": "Δόρύ",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 14,
+      "onBlock": -4,
+      "onHit": 6,
+      "damage": 12,
+      "guardDamage": 18
+    },
+    {
+      "input": "f+2",
+      "name": "Ὦθος",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 18,
+      "onBlock": -8,
+      "hitState": "softKD",
+      "counterHitState": "launch",
+      "damage": 20,
+      "guardDamage": 25,
+      "notes": "Grid says KD; read as soft KD"
+    },
+    {
+      "input": "1+2",
+      "name": "Ἄγκαλη",
+      "tier": 0,
+      "kind": "throw",
+      "startup": 14,
+      "hitState": "softKD",
+      "damage": 22,
+      "guardDamage": 0
+    },
+    {
+      "input": "f+1+2",
+      "name": "Κρημνός",
+      "tier": 0,
+      "kind": "throw",
+      "startup": 18,
+      "hitState": "softKD",
+      "damage": 26,
+      "wall": {
+        "range": null
+      },
+      "notes": "26, or 32 with a wall splat near a wall"
+    },
+    {
+      "input": "4",
+      "name": "Jump",
+      "tier": 0,
+      "kind": "movement",
+      "startup": null,
+      "effects": [
+        "enterAir"
+      ],
+      "notes": "Universal jump; no frame data on the grid"
+    },
+    {
+      "input": "air 2",
+      "name": "Ἄνωθεν",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 20,
+      "onBlock": -14,
+      "hitState": "softKD",
+      "damage": 18,
+      "guardDamage": 20,
+      "requires": [
+        {
+          "type": "airborne"
+        }
+      ],
+      "effects": [
+        "land"
+      ],
+      "notes": "20f from apex. Grounded targets only"
+    },
+    {
+      "input": "WR 2",
+      "name": "Ἐπιστροφή",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 16,
+      "onBlock": -6,
+      "hitState": "softKD",
+      "damage": 14,
+      "guardDamage": 16,
+      "notes": "Hits both sides at once"
+    },
+    {
+      "input": "d+1",
+      "name": "Γαῖα",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 14,
+      "onHit": 12,
+      "damage": 5,
+      "guardDamage": 5,
+      "notes": "Pin on a downed opponent"
+    },
+    {
+      "input": "R1",
+      "name": "Respawn (the Hold)",
+      "tier": 2,
+      "kind": "state",
+      "startup": 60,
+      "requires": [
+        {
+          "type": "bodiless"
+        }
+      ],
+      "effects": [
+        "respawn"
+      ],
+      "notes": "The return is Hold: R1 in the bodiless state. 60f rebuild where he fell; full reset"
+    },
+    {
+      "input": "R1",
+      "name": "Κρατέω (Hold)",
+      "tier": 1,
+      "kind": "state",
+      "startup": 14,
+      "effects": [
+        "enterState:hold"
+      ]
+    },
+    {
+      "input": "3",
+      "name": "Ἀσπίς",
+      "tier": 2,
+      "kind": "parry",
+      "startup": 6,
+      "hitState": "stagger",
+      "whiffRecovery": 22,
+      "damage": 0,
+      "notes": "Shield-plant counter. 8f catch window. A caught strike staggers the attacker"
+    }
+  ],
+  "movement": {
+    "ratings": {},
+    "provisional": [
+      "walk",
+      "forwardDash",
+      "backDash",
+      "sidestep",
+      "run",
+      "air",
+      "burst",
+      "acceleration",
+      "range",
+      "pushback"
+    ],
+    "source": "No lever points on the grid yet; all baseline"
+  }
+}

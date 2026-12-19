@@ -35,7 +35,8 @@
       "damage": 5,
       "provisional": [
         "damage"
-      ]
+      ],
+      "guardDamage": 4
     },
     {
       "input": "f+1",
@@ -82,7 +83,8 @@
       "damage": 12,
       "provisional": [
         "damage"
-      ]
+      ],
+      "guardDamage": 10
     },
     {
       "input": "f+2",
@@ -93,7 +95,8 @@
       "hitState": "launch",
       "whiffRecovery": 32,
       "damage": 14,
-      "estimate": "estimated 2026-12-19, not from Notion"
+      "estimate": "estimated 2026-12-19, not from Notion",
+      "guardDamage": 10
     },
     {
       "input": "d+2",
@@ -101,7 +104,10 @@
       "kind": "strike",
       "startup": 18,
       "onBlock": -14,
-      "hitState": "hardKD"
+      "hitState": "hardKD",
+      "guardDamage": 10,
+      "damage": 14,
+      "estimate": "crown fight provisional (2026-12-14)"
     },
     {
       "input": "u+2",
@@ -113,7 +119,8 @@
       "damage": 13,
       "provisional": [
         "damage"
-      ]
+      ],
+      "guardDamage": 10
     },
     {
       "input": "b+2",
@@ -159,7 +166,8 @@
       "tier": 0,
       "kind": "throw",
       "startup": 11,
-      "damage": 22
+      "damage": 22,
+      "hitState": "softKD"
     },
     {
       "input": "R1",

@@ -60,6 +60,17 @@ The DRAFT from prose is replaced by a real choreography built in the sim: `fight
 | Round 5's Seal is paid for by Zeus | His 62 damage = 20 gauge = five seconds of Seal |
 | Gap: the Seal's 10f exit when the gauge runs out | Not modelled. The state just ends, so the exit punish's timing isn't checked |
 
+## What the crown fight showed (2026-12-19)
+
+Fight Ledger No. 4.5, `Zeus vs. Leonidas — the crown fight`, beat tables approved 2026-12-14. The new Leonidas kit comes from his Tier 0–2 Move Grid.
+
+- **Untimed, it passes** once two rules are settled. Jacob decided both on 2026-12-19:
+  - **A parried attack costs 4%,** the same as a blocked one. This keeps Life 2's Collapse finish. It also means Ἀσπίς catching Zeus's jab (Life 1 #7) costs Zeus 4%, which the approved tables missed, so Zeus ends at Exhaustion 12, not 8.
+  - **Rest and guard regen only pay out on neutral beats.** That means not while anyone is attacking, has an attack in startup, is in a vulnerable state (downed excepted) or is rebuilding (`rules.clock.neutralOnly`).
+- **On the clock**, the Collapse finish now holds: Leonidas reaches 100 at #35. The guard break at Life 2 #10 is still 10 guard short, because Zeus regains about 10 over the neutral walks and dashes. Zeus vs. Bia improves the same way: its #29 guard break misses by 6 (it was 36), and Bia ends Spent at 81 (she was Winded at 86). Both fights stay pinned untimed, as approved.
+- **Kit additions from the fight's Provisional Numbers:** Zeus's guard damage (light 4, heavies 10), d+2 damage 14, and a soft knockdown on his throw. Leonidas has a jump token `4`, which isn't on his grid, and `d` (crouch) is now a universal movement token.
+- **Not modelled:** Hold's guard reflection and front arc, Ἐπιστροφή hitting both sides, Hold's 2%/s Exhaustion (set by an event), and Ὑπομονά, which is folded into universal regen.
+
 ## What the clock showed (Phase 2, 2026-12-19)
 
 **Run forward already worked.** With every claim stripped, Zeus vs. Bia and Zeus vs. Wraiths produce the ledger the validator accepts, row for row. Claims were only ever checked, never used.

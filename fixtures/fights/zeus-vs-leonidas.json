@@ -1,0 +1,857 @@
+{
+  "schemaVersion": 1,
+  "id": "zeus-vs-leonidas",
+  "title": "Zeus vs. Leonidas — the crown fight",
+  "ledgerNo": "4.5",
+  "status": "from-notion",
+  "source": {
+    "page": "Fight Ledger: Zeus vs. Leonidas — the crown fight",
+    "url": "https://app.notion.com/p/4160596e1aaa810c930ddde090fd1f76",
+    "edited": "2026-12-15",
+    "outcome": "Decisive"
+  },
+  "rules": "../rules/universal.json",
+  "roundMode": "phases",
+  "fighters": [
+    {
+      "id": "zeus",
+      "kit": "../kits/zeus.json",
+      "tier": 0,
+      "start": {
+        "health": 88,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    },
+    {
+      "id": "leonidas",
+      "kit": "../kits/leonidas.json",
+      "tier": 2,
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    }
+  ],
+  "arena": {
+    "name": "The work yard",
+    "strata": [
+      {
+        "layer": 1,
+        "crackLimit": 3
+      },
+      {
+        "layer": 2,
+        "crackLimit": 2
+      }
+    ],
+    "sections": {
+      "yard": {
+        "layer": 1,
+        "cracks": 0
+      }
+    },
+    "walls": {
+      "storehouse": {
+        "state": "marked"
+      }
+    }
+  },
+  "rounds": [
+    {
+      "name": "Life 1 — The Wall",
+      "claims": {
+        "zeus": {
+          "health": 88,
+          "guard": 100,
+          "exhaustion": 0
+        },
+        "leonidas": {
+          "health": 100,
+          "guard": 100,
+          "exhaustion": 0
+        }
+      },
+      "steps": [
+        {
+          "n": 1,
+          "input": "R1",
+          "actor": "leonidas",
+          "startup": 14,
+          "note": "Κρατέω. Hold, front arc"
+        },
+        {
+          "n": 2,
+          "input": "walk in",
+          "actor": "zeus"
+        },
+        {
+          "n": 3,
+          "input": "1+2",
+          "actor": "zeus",
+          "startup": 11,
+          "outcome": "hit",
+          "claims": {
+            "leonidas": {
+              "health": 78,
+              "exhaustion": 1
+            }
+          },
+          "events": [
+            {
+              "type": "set",
+              "fighter": "leonidas",
+              "values": {
+                "exhaustion": 1
+              },
+              "reason": "Hold costs 2%/s; holding a stance isn't timed"
+            },
+            {
+              "type": "exitState",
+              "fighter": "leonidas",
+              "state": "hold",
+              "reason": "Thrown out of Hold"
+            }
+          ],
+          "note": "Throws beat Hold"
+        },
+        {
+          "n": 4,
+          "input": "quick-rise",
+          "actor": "leonidas"
+        },
+        {
+          "n": 5,
+          "input": "1",
+          "actor": "leonidas",
+          "startup": 9,
+          "outcome": "block",
+          "adv": {
+            "leonidas": -2
+          },
+          "claims": {
+            "zeus": {
+              "guard": 92
+            },
+            "leonidas": {
+              "exhaustion": 5
+            }
+          }
+        },
+        {
+          "n": 6,
+          "input": "1",
+          "actor": "zeus",
+          "startup": 9,
+          "at": 2,
+          "note": "The block-then-jab reset"
+        },
+        {
+          "n": 7,
+          "input": "3",
+          "actor": "leonidas",
+          "startup": 6,
+          "interrupts": true,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "state": "stagger",
+              "exhaustion": 4
+            }
+          },
+          "note": "Ἀσπίς catches the jab. A caught strike is a parried attack: 4% (rule 2026-12-19)"
+        },
+        {
+          "n": 8,
+          "input": "2",
+          "actor": "leonidas",
+          "startup": 14,
+          "outcome": "hit",
+          "adv": {
+            "leonidas": 6
+          },
+          "claims": {
+            "zeus": {
+              "health": 76
+            }
+          }
+        },
+        {
+          "n": 9,
+          "input": "2",
+          "actor": "leonidas",
+          "startup": 14,
+          "at": 6,
+          "outcome": "whiff",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 13
+            }
+          },
+          "note": "Zeus sidesteps"
+        },
+        {
+          "n": 10,
+          "input": "1",
+          "actor": "zeus",
+          "startup": 9,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 5
+          },
+          "claims": {
+            "leonidas": {
+              "health": 73
+            }
+          }
+        },
+        {
+          "n": 11,
+          "input": "1",
+          "actor": "zeus",
+          "startup": 9,
+          "at": 5,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 5
+          },
+          "claims": {
+            "leonidas": {
+              "health": 68
+            }
+          }
+        },
+        {
+          "n": 12,
+          "input": "3",
+          "actor": "leonidas",
+          "startup": 6,
+          "note": "Ἀσπίς, reading a heavy"
+        },
+        {
+          "n": 13,
+          "input": "—",
+          "actor": "zeus",
+          "resolves": "whiff",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 21
+            }
+          },
+          "note": "Doesn't press"
+        },
+        {
+          "n": 14,
+          "input": "u+2",
+          "actor": "zeus",
+          "startup": 15,
+          "outcome": "hit",
+          "claims": {
+            "leonidas": {
+              "health": 55,
+              "state": "crumple"
+            }
+          }
+        },
+        {
+          "n": 15,
+          "input": "u+2",
+          "actor": "zeus",
+          "startup": 15,
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "terminal": "softKD"
+          },
+          "claims": {
+            "leonidas": {
+              "health": 26
+            }
+          }
+        },
+        {
+          "n": 16,
+          "input": "quick-rise",
+          "actor": "leonidas"
+        },
+        {
+          "n": 17,
+          "input": "4, air 2",
+          "actor": "leonidas",
+          "startup": 20,
+          "outcome": "block",
+          "adv": {
+            "leonidas": -14
+          },
+          "claims": {
+            "zeus": {
+              "guard": 72
+            },
+            "leonidas": {
+              "exhaustion": 25
+            }
+          },
+          "note": "Ἄνωθεν. The jump token is the kit's provisional 4"
+        },
+        {
+          "n": 18,
+          "input": "1+2",
+          "actor": "zeus",
+          "startup": 11,
+          "outcome": "hit",
+          "claims": {
+            "leonidas": {
+              "health": 4
+            }
+          },
+          "note": "Block punish"
+        },
+        {
+          "n": 19,
+          "input": "quick-rise",
+          "actor": "leonidas"
+        },
+        {
+          "n": 20,
+          "input": "R1",
+          "actor": "leonidas",
+          "startup": 14,
+          "note": "Κρατέω"
+        },
+        {
+          "n": 21,
+          "input": "walk in",
+          "actor": "zeus"
+        },
+        {
+          "n": 22,
+          "input": "1+2",
+          "actor": "zeus",
+          "startup": 11,
+          "outcome": "hit",
+          "claims": {
+            "leonidas": {
+              "health": 0
+            }
+          },
+          "note": "Death"
+        }
+      ]
+    },
+    {
+      "name": "The Return",
+      "steps": [
+        {
+          "n": 23,
+          "input": "R1",
+          "actor": "leonidas",
+          "note": "Bodiless. He holds anyway: respawn"
+        },
+        {
+          "n": 24,
+          "input": "—",
+          "claims": {
+            "leonidas": {
+              "health": 100,
+              "guard": 100,
+              "exhaustion": 0
+            },
+            "zeus": {
+              "health": 76,
+              "guard": 72
+            }
+          },
+          "note": "60f rebuild where he fell"
+        }
+      ]
+    },
+    {
+      "name": "Life 2 — The Press",
+      "steps": [
+        {
+          "n": 1,
+          "input": "dash",
+          "actor": "leonidas",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 3
+            }
+          }
+        },
+        {
+          "n": 2,
+          "input": "2",
+          "actor": "leonidas",
+          "startup": 14,
+          "outcome": "block",
+          "adv": {
+            "leonidas": -4
+          },
+          "claims": {
+            "zeus": {
+              "guard": 54
+            },
+            "leonidas": {
+              "exhaustion": 7
+            }
+          }
+        },
+        {
+          "n": 3,
+          "input": "1",
+          "actor": "zeus",
+          "startup": 9,
+          "at": 4,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 5
+          },
+          "claims": {
+            "leonidas": {
+              "health": 95
+            }
+          }
+        },
+        {
+          "n": 4,
+          "input": "1",
+          "actor": "zeus",
+          "startup": 9,
+          "outcome": "block",
+          "adv": {
+            "zeus": -2
+          },
+          "claims": {
+            "leonidas": {
+              "guard": 96
+            },
+            "zeus": {
+              "exhaustion": 8
+            }
+          }
+        },
+        {
+          "n": 5,
+          "input": "f+2",
+          "actor": "leonidas",
+          "startup": 18,
+          "outcome": "block",
+          "adv": {
+            "leonidas": -8
+          },
+          "claims": {
+            "zeus": {
+              "guard": 29
+            },
+            "leonidas": {
+              "exhaustion": 11
+            }
+          }
+        },
+        {
+          "n": 6,
+          "input": "walk back",
+          "actor": "zeus"
+        },
+        {
+          "n": 7,
+          "input": "2",
+          "actor": "leonidas",
+          "startup": 14,
+          "outcome": "block",
+          "adv": {
+            "leonidas": -4
+          },
+          "claims": {
+            "zeus": {
+              "guard": 11
+            },
+            "leonidas": {
+              "exhaustion": 15
+            }
+          }
+        },
+        {
+          "n": 8,
+          "input": "1",
+          "actor": "zeus",
+          "startup": 9,
+          "at": 4,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 5
+          },
+          "claims": {
+            "leonidas": {
+              "health": 90
+            }
+          }
+        },
+        {
+          "n": 9,
+          "input": "1",
+          "actor": "zeus",
+          "startup": 9,
+          "outcome": "block",
+          "adv": {
+            "zeus": -2
+          },
+          "claims": {
+            "leonidas": {
+              "guard": 92
+            },
+            "zeus": {
+              "exhaustion": 12
+            }
+          }
+        },
+        {
+          "n": 10,
+          "input": "2",
+          "actor": "leonidas",
+          "startup": 14,
+          "outcome": "block",
+          "claims": {
+            "zeus": {
+              "guard": 50,
+              "state": "stagger"
+            },
+            "leonidas": {
+              "exhaustion": 19
+            }
+          },
+          "note": "Guard break"
+        },
+        {
+          "n": 11,
+          "input": "2",
+          "actor": "leonidas",
+          "startup": 14,
+          "outcome": "hit",
+          "adv": {
+            "leonidas": 6
+          },
+          "claims": {
+            "zeus": {
+              "health": 64
+            }
+          }
+        },
+        {
+          "n": 12,
+          "input": "d",
+          "actor": "leonidas",
+          "note": "Crouch. Zeus sidesteps"
+        },
+        {
+          "n": 13,
+          "input": "WR 2",
+          "actor": "leonidas",
+          "startup": 16,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 50
+            }
+          },
+          "note": "Ἐπιστροφή hits both sides"
+        },
+        {
+          "n": 14,
+          "input": "quick-rise",
+          "actor": "zeus",
+          "note": "Leonidas +3"
+        },
+        {
+          "n": 15,
+          "input": "1",
+          "actor": "leonidas",
+          "startup": 9,
+          "at": 3,
+          "outcome": "hit",
+          "counterHit": true,
+          "claims": {
+            "zeus": {
+              "health": 44
+            }
+          },
+          "note": "Counter-hit on Zeus's rising jab"
+        },
+        {
+          "n": 16,
+          "input": "dash",
+          "actor": "leonidas",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 22
+            }
+          }
+        },
+        {
+          "n": 17,
+          "input": "f+2",
+          "actor": "leonidas",
+          "startup": 18,
+          "outcome": "whiff",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 30
+            }
+          },
+          "note": "Zeus sidesteps"
+        },
+        {
+          "n": 18,
+          "input": "dash",
+          "actor": "leonidas",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 33
+            }
+          }
+        },
+        {
+          "n": 19,
+          "input": "f+2",
+          "actor": "leonidas",
+          "startup": 18,
+          "outcome": "whiff",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 41
+            }
+          }
+        },
+        {
+          "n": 20,
+          "input": "d, WR 2",
+          "actor": "leonidas",
+          "startup": 16,
+          "outcome": "block",
+          "adv": {
+            "leonidas": -6
+          },
+          "claims": {
+            "zeus": {
+              "guard": 34
+            },
+            "leonidas": {
+              "exhaustion": 45
+            }
+          }
+        },
+        {
+          "n": 21,
+          "input": "2",
+          "actor": "leonidas",
+          "startup": 14,
+          "outcome": "whiff",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 53
+            }
+          }
+        },
+        {
+          "n": 22,
+          "input": "f+2",
+          "actor": "leonidas",
+          "startup": 18
+        },
+        {
+          "n": 23,
+          "input": "b+1",
+          "actor": "zeus",
+          "startup": 7,
+          "interrupts": true,
+          "outcome": "hit",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 57,
+              "state": "crumple"
+            }
+          },
+          "note": "Parry → crumple"
+        },
+        {
+          "n": 24,
+          "input": "u+2",
+          "actor": "zeus",
+          "startup": 15,
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "terminal": "softKD"
+          },
+          "claims": {
+            "leonidas": {
+              "health": 61
+            }
+          }
+        },
+        {
+          "n": 25,
+          "input": "quick-rise, f+2",
+          "actor": "leonidas",
+          "startup": 18,
+          "outcome": "whiff",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 65
+            }
+          }
+        },
+        {
+          "n": 26,
+          "input": "u+2",
+          "actor": "zeus",
+          "startup": 15,
+          "outcome": "hit",
+          "claims": {
+            "leonidas": {
+              "health": 48,
+              "state": "crumple"
+            }
+          },
+          "note": "Whiff punish"
+        },
+        {
+          "n": 27,
+          "input": "2",
+          "actor": "zeus",
+          "startup": 16,
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "terminal": "softKD"
+          },
+          "claims": {
+            "leonidas": {
+              "health": 21
+            }
+          }
+        },
+        {
+          "n": 28,
+          "input": "dash",
+          "actor": "leonidas",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 68
+            }
+          }
+        },
+        {
+          "n": 29,
+          "input": "f+2",
+          "actor": "leonidas",
+          "startup": 18,
+          "outcome": "whiff",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 76
+            }
+          }
+        },
+        {
+          "n": 30,
+          "input": "—",
+          "note": "Zeus doesn't punish"
+        },
+        {
+          "n": 31,
+          "input": "dash",
+          "actor": "leonidas",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 79
+            }
+          }
+        },
+        {
+          "n": 32,
+          "input": "2",
+          "actor": "leonidas",
+          "startup": 16,
+          "outcome": "whiff",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 87
+            }
+          }
+        },
+        {
+          "n": 33,
+          "input": "d, WR 2",
+          "actor": "leonidas",
+          "startup": 18,
+          "outcome": "block",
+          "claims": {
+            "zeus": {
+              "guard": 18
+            },
+            "leonidas": {
+              "exhaustion": 91
+            }
+          }
+        },
+        {
+          "n": 34,
+          "input": "f+2",
+          "actor": "leonidas",
+          "startup": 20,
+          "outcome": "whiff",
+          "claims": {
+            "leonidas": {
+              "exhaustion": 99
+            }
+          }
+        },
+        {
+          "n": 35,
+          "input": "1",
+          "actor": "leonidas",
+          "startup": 11,
+          "outcome": "block",
+          "claims": {
+            "zeus": {
+              "guard": 10
+            },
+            "leonidas": {
+              "exhaustion": 100
+            }
+          },
+          "note": "Collapse"
+        },
+        {
+          "n": 36,
+          "input": "walk in",
+          "actor": "zeus"
+        },
+        {
+          "n": 37,
+          "input": "d+2",
+          "actor": "zeus",
+          "startup": 18,
+          "outcome": "hit",
+          "claims": {
+            "leonidas": {
+              "health": 7
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "final": {
+    "zeus": {
+      "health": 44,
+      "guard": 10,
+      "exhaustion": 12
+    },
+    "leonidas": {
+      "health": 7
+    }
+  }
+}

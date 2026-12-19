@@ -188,6 +188,8 @@ class Validator {
   Arena arena_;
   Int now_ = 0;    // clock: the current frame
   Int carry_ = 0;  // clock: frames the previous step took, applied when the next one starts
+  bool carryNeutral_ = true;  // clock: the previous step was neutral (no attack, respawn, pending attack or vulnerable fighter)
+  bool stepBusy_ = false;
   std::vector<Issue> errors_, warnings_;
   std::set<std::string> warnedOnce_, koReported_;
   OrderedMap<F> fighters_;
@@ -675,14 +677,17 @@ class Validator {
           updateStage(f);
           notes.push_back(f.name + " gets up from Collapse");
         }
+        const bool paused = rules_.clock.neutralOnly && !carryNeutral_;
         // Exhaustion rest: restFrames with no attack, block or dash, then restDrainPerSecond.
-        if (f.exhaustion > 0 && now_ - f.lastEffort > ex.restFrames) {
+        if (paused) {
+        } else if (f.exhaustion > 0 && now_ - f.lastEffort > ex.restFrames) {
           f.restAcc += ex.restDrainPerSecond;
           while (f.restAcc >= 60 && f.exhaustion > 0) { f.restAcc -= 60; --f.exhaustion; }
           updateStage(f);
         } else f.restAcc = 0;
         // Guard regen: after afterFrames without blocking, perSecond; Winded (or worse) halves it.
-        if (rules_.guardRegenPerSecond && f.guard < f.kit->guardMax && !f.conditions.has("Wither") &&
+        if (paused) {
+        } else if (rules_.guardRegenPerSecond && f.guard < f.kit->guardMax && !f.conditions.has("Wither") &&
             now_ - f.lastBlock > rules_.guardRegenAfterFrames.value_or(0)) {
           f.guardAcc += windedOrWorse(f) ? *rules_.guardRegenPerSecond : 2 * *rules_.guardRegenPerSecond;
           while (f.guardAcc >= 120 && f.guard < f.kit->guardMax) { f.guardAcc -= 120; ++f.guard; }
@@ -1314,6 +1319,7 @@ Report Validator::run() {
         }
         const bool respawns = move.hasEffect("respawn");
         if (respawns && actor.kit->respawn) {
+          stepBusy_ = true;
           actor.bodiless = false;
           actor.health = actor.kit->respawn->restoresHealth;
           if (actor.kit->respawn->restoresGuard) actor.guard = *actor.kit->respawn->restoresGuard;
@@ -1364,6 +1370,7 @@ Report Validator::run() {
             if (const KitState* st = actor.kit->states.find(sid)) if (const auto* en = st->enhances.find(token)) { a.enhanced = *en; break; }
           a.step = &step;
           attacks.push_back(std::move(a));
+          stepBusy_ = true;
         }
         if (move.hasEffect("land") && !(step.outcome == Outcome::Hit && move.hasHitEffect("rebound"))) {
           actor.airborne = false; actor.airUsed = false;
@@ -1407,6 +1414,12 @@ Report Validator::run() {
           }
           removePending(theirsA.serial);
           applyOutcome(theirsA, Outcome::Interrupted, loc, result);
+          // A parried attack costs what a blocked one does (Jacob, 2026-12-19); one interrupted by a hit costs `interrupted`.
+          if (mine.move->kind == "parry") {
+            addExh(*theirsA.attacker, rules_.exhaustion.parried.value_or(rules_.exhaustion.blocked));
+            collapseCheck(*theirsA.attacker);
+            effort(*theirsA.attacker);
+          }
         }
       }
 
@@ -1459,6 +1472,12 @@ Report Validator::run() {
       checkArenaClaims(step.arena, loc);
       pushRow(actor.name);
       carry_ = stepFrames;
+      {
+        bool busy = stepBusy_ || !pendings_.empty();
+        for (const auto& [id, f] : fighters_) if (f.bodiless || (f.vulnerable && f.vulnerable->state != "downed")) busy = true;
+        carryNeutral_ = !busy;
+        stepBusy_ = false;
+      }
       if (opts_.clock) settleMarks(stepFrames);
     }
     for (const auto& p : pendings_) {

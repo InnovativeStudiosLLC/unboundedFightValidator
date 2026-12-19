@@ -155,6 +155,7 @@ struct Clock {
   Int stateMoveFrames = 0;             // a state move with no startup (Rebound)
   Int haltedFrames = 0;                // Collapse: frames on one knee
   Int collapseReturnsTo = 0;           // Exhaustion after Collapse
+  bool neutralOnly = false;            // rest and guard regen pay out only on neutral beats (Jacob, 2026-12-19)
 };
 
 struct Rules {
@@ -167,7 +168,7 @@ struct Rules {
   std::optional<Int> guardRegenPerSecond;
   bool craterBounceStillBounces = false;
   bool recoveryPenaltyAffectsAdvantage = false;
-  struct Exhaustion { Int whiff = 0, blocked = 0, dash = 0, restFrames = 0, restDrainPerSecond = 0; std::optional<Int> interrupted; std::vector<Stage> stages; } exhaustion;
+  struct Exhaustion { Int whiff = 0, blocked = 0, dash = 0, restFrames = 0, restDrainPerSecond = 0; std::optional<Int> interrupted, parried; std::vector<Stage> stages; } exhaustion;
   OrderedMap<Movement> movement;
   // Between rounds: recovery is skill-based (a choreography input), capped here.
   std::optional<Int> recoveryHealthCap;     // health a fighter can recover between rounds

@@ -89,10 +89,13 @@ if(BUILD_TESTING)
   # 2026-12-19 (rules and estimates): Zeus vs. Wraiths passes; estimates and new rules applied.
   # 2026-12-19 (choreography): Zeus vs. Kronus rebuilt from the sim and checked on the clock (4th field
   # = extra flags); gods respawn with a full reset, so Zeus ends the Wraiths fight bodiless, not KO'd.
+  # Crown fight added (pinned untimed, as approved). Parried attacks cost 4%; rest and regen pay only on
+  # neutral beats (both Jacob, 2026-12-19).
   foreach(golden
       "zeus-vs-bia:0:59aad7782da391e3891072b3c51128163bb6553c81c7558a7c58d7c3951a96b8"
-      "zeus-vs-kronus:0:c6b80bd2d8ed7593952092b9e69022989a67018419597359ec2d27e749d8c806:--clock"
-      "zeus-vs-wraiths:0:4ba87b7c1a631a6d613b5fc0b677f8a3b3229e78984a284a462f4ed350f70e25")
+      "zeus-vs-kronus:0:f625e6bc20fa22f44a46b823a661b355ae2c3edfb08b822fb2b5267207f01e38:--clock"
+      "zeus-vs-leonidas:0:96e6dcf5d6365605243aeddb0cfe5fe6d5cc73f41aea36071917df2b4ff277b0"
+      "zeus-vs-wraiths:0:22eb3156f30d59f1c3a630e2e5379195b164d3901d3f848e1b38bb312ec9c550")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
@@ -110,9 +113,10 @@ if(BUILD_TESTING)
 
   # Phase 2 (2026-12-19): the simulator's output (claims ignored, clock on), pinned the same way.
   foreach(golden
-      "zeus-vs-bia:0:908bf40999bbb3c7ea5e50c81d25eb342a194aaebc7a80072ecd554faf1927c2"
-      "zeus-vs-wraiths:0:169cbe17a1f83a48cf46a7363e8a71ef85a23c1c3b0209380b886f13ead2aa6c"
-      "zeus-vs-kronus:0:c6b80bd2d8ed7593952092b9e69022989a67018419597359ec2d27e749d8c806")
+      "zeus-vs-bia:0:fdedb237253c806f7f8d40123150fdb21c6b3f09cb503b642d3e0b7f7041d68e"
+      "zeus-vs-wraiths:0:6befe1037aefbc4b113b21be8bb963d391e0249502f6e176be8391dde5ee3d9f"
+      "zeus-vs-kronus:0:f625e6bc20fa22f44a46b823a661b355ae2c3edfb08b822fb2b5267207f01e38"
+      "zeus-vs-leonidas:0:0f50db898252d81c9471d6dfa0475ea1199077ad86663fe1fc1208b0bbfb6d3c")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)

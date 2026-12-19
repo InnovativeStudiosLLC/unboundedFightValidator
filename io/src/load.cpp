@@ -690,6 +690,7 @@ Rules parseRules(const Json& j) {
   r.exhaustion.restFrames = reqInt(ex, "restFrames", "rules.exhaustion");
   r.exhaustion.restDrainPerSecond = reqInt(ex, "restDrainPerSecond", "rules.exhaustion");
   r.exhaustion.interrupted = optInt(ex, "interrupted", "rules.exhaustion");
+  r.exhaustion.parried = optInt(ex, "parried", "rules.exhaustion");
   if (!has(ex, "stages") || ex.at("stages").empty()) bad("rules.exhaustion.stages needs at least one stage.");
   for (const auto& s : ex.at("stages")) {
     Stage st;
@@ -727,6 +728,7 @@ Rules parseRules(const Json& j) {
     r.clock.activeFrames = reqInt(c, "activeFrames", ctx);
     r.clock.recovery = intMap(c, "recovery", ctx);
     r.clock.stateMoveFrames = reqInt(c, "stateMoveFrames", ctx);
+    r.clock.neutralOnly = flag(c, "neutralOnly");
     if (has(c, "collapse")) {
       r.clock.haltedFrames = reqInt(c.at("collapse"), "frames", ctx + ".collapse");
       r.clock.collapseReturnsTo = reqInt(c.at("collapse"), "returnsTo", ctx + ".collapse");
