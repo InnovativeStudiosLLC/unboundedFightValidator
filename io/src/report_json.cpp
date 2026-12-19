@@ -146,6 +146,7 @@ Json reportToJson(const Report& r) {
       x["result"] = row.result;
       if (row.note) x["note"] = *row.note;
       if (row.inferred) x["inferred"] = *row.inferred;
+      if (row.frame) x["frame"] = *row.frame;
       x["fighters"] = snapshotsJson(row.fighters);
       x["arena"] = row.arena;
       rows.push_back(std::move(x));

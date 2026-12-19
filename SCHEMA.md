@@ -142,6 +142,31 @@ A resource may set `blockedPercentOfHit` (a blocked move pays that % of its on-h
 
 A slam's floor impact is a **crack profile**: `cracks` added to every cell within `radius` cells of the landing cell. A cell at its threshold opens a crater sized by that threshold. Crater cells drop a layer with cracks reset, cracks past the threshold carry into the next layer, and the crater edge becomes lip walls. *(The fight validator still uses named `env.section`/`env.wall`; positions drive the grid from Phase 2.)*
 
+## 3b. Run forward and the beat clock (Phase 2)
+
+Claims never feed the computation: a fight with every claim removed (`claims`, `at`, `adv`, `startup`, `arena`, round-start claims, `final`) produces the same ledger. `fight-sim` (or `fight-validate --sim`) ignores claims and turns the clock on. `fight-validate --clock` checks claims against the timed ledger. With the clock off, output is unchanged from Phase 1.
+
+**The clock.** Steps carry no frame timing, so each step's length is computed, and the next step starts that many frames later. Each JSON ledger row gets a `frame` (the frame the step starts on).
+
+| Beat | Length |
+| --- | --- |
+| Attack | startup + `clock.activeFrames` + recovery. Recovery is the move's `recovery`, its `whiffRecovery` on a whiff, otherwise `clock.recovery.<kind>`. A Winded/Spent stage adds its recovery frames |
+| Pending attack | Counted when it resolves: the resolving step takes the longer of its own length and the attack's |
+| Movement token | `rules.movement.<token>.frames`: a number, or `forwardDash` / `backDash` / `sidestep` for the character's derived burst-move length (a Spent dash uses the Spent dash). Landing takes the last air move's `landing` |
+| State or movement move (Sky Step, Rebound) | Its startup, or `clock.stateMoveFrames` if it has none |
+
+Rest, regen and decay count from the **end** of the step that reset them. Each frame, in integers ("per second" rates add to an accumulator that pays a point per 60):
+
+| Rule | Reset by | Effect |
+| --- | --- | --- |
+| Exhaustion rest | an attack, a block, a dash | after `exhaustion.restFrames`, −`restDrainPerSecond`/s |
+| Guard regen | a block or Perfect Guard | after `guardRegen.afterFrames`, +`perSecond`/s, halved when Winded or worse. None under Wither |
+| Resource decay | contact: a hit, block, Perfect Guard or absorb | `decay.amount` at `afterFrames` without contact, then every `everyFrames` |
+| State drain | — | `drainPerSecond` while in the state. The state ends below `exitBelow` (or at 0) |
+| Collapse | reaching 100 | `clock.collapse.frames` on one knee, then Exhaustion `returnsTo` |
+
+Not timed yet: holding a stance (2%/s), condition timers (Burden, Numb, Wither, Pinned), recoverable health from armour.
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:

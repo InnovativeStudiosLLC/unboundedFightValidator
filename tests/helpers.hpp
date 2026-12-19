@@ -27,6 +27,7 @@ struct MiniOpts {
   Json startZeus = Json::object();  // merged over { health: 100, guard: 100, exhaustion: 0 }
   Json startBia = Json::object();
   Json arena = Json::object();      // merged over the default arena (top-level keys)
+  RunOptions options;               // Phase 2: claims on/off, clock on/off
 };
 
 // A Zeus vs. Bia fight built from the real kits, with only the steps a test needs.
@@ -36,7 +37,11 @@ Report run(const Json& steps, const MiniOpts& o = {});
 Report runWith(const Json& fighters, const Json& steps, const std::optional<Json>& arena = std::nullopt);
 
 // A fixture fight, loaded the way the CLI loads it.
-Report runFixture(const std::string& name);
+Report runFixture(const std::string& name, const RunOptions& opts = {});
+
+// The fixture with every claim removed: step claims, at, adv, startup, arena claims, round-start
+// claims and final. What's left are the inputs.
+Loaded inputsOnly(const std::string& name);
 
 std::vector<std::string> codes(const Report& r);
 std::vector<std::string> codesAt(const Report& r);  // "step:CODE"

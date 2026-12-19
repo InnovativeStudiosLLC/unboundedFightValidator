@@ -13,9 +13,9 @@ Json fixture(const std::string& relPath) {
   return Json::parse(ss.str());
 }
 
-static Report validate(const Json& fight) {
+static Report validate(const Json& fight, const RunOptions& opts = {}) {
   const Loaded l = resolveFight(fight, UNBOUNDED_ROOT);
-  return validateFight(l.fight, l.rules, l.kits);
+  return validateFight(l.fight, l.rules, l.kits, opts);
 }
 
 Report run(const Json& steps, const MiniOpts& o) {
@@ -38,7 +38,7 @@ Report run(const Json& steps, const MiniOpts& o) {
   });
   fight["arena"] = arena;
   fight["rounds"] = Json::array({Json{{"name", "Test"}, {"steps", steps}}});
-  return validate(fight);
+  return validate(fight, o.options);
 }
 
 Report runWith(const Json& fighters, const Json& steps, const std::optional<Json>& arena) {
@@ -55,9 +55,20 @@ Report runWith(const Json& fighters, const Json& steps, const std::optional<Json
   return validate(fight);
 }
 
-Report runFixture(const std::string& name) {
+Report runFixture(const std::string& name, const RunOptions& opts) {
   const Loaded l = loadFight(std::string(UNBOUNDED_ROOT) + "/fixtures/fights/" + name + ".json");
-  return validateFight(l.fight, l.rules, l.kits);
+  return validateFight(l.fight, l.rules, l.kits, opts);
+}
+
+Loaded inputsOnly(const std::string& name) {
+  Loaded l = loadFight(std::string(UNBOUNDED_ROOT) + "/fixtures/fights/" + name + ".json");
+  for (Round& r : l.fight.rounds) {
+    r.claims.reset();
+    r.arena.reset();
+    for (Step& s : r.steps) { s.claims.reset(); s.arena.reset(); s.adv = {}; s.at.reset(); s.startup.reset(); }
+  }
+  l.fight.final.reset();
+  return l;
 }
 
 std::vector<std::string> codes(const Report& r) {

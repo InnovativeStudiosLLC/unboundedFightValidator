@@ -1,4 +1,7 @@
-// fight-validate: same arguments, output and exit codes as `node src/cli.ts`.
+// fight-validate: same arguments, output and exit codes as `node src/cli.ts`, plus Phase 2's
+// `--clock` (run the beat clock and check claims against the timed ledger) and `--sim` (ignore
+// claims, run the clock: the ledger from inputs alone). Built a second time as `fight-sim`, which
+// defaults to `--sim`.
 // Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.
 
 #include <algorithm>
@@ -43,8 +46,11 @@ int main(int argc, char** argv) {
   for (const auto& a : args) if (a.rfind("--", 0) != 0 && a != mdOut) files.push_back(a);
 
   if (files.empty() || flags.count("--help")) {
-    std::cout << "Usage: fight-validate <fight.json> [--md [out.md]] [--json] [--no-ledger] [--rules <rules.json>]\n\n"
+    std::cout << "Usage: fight-validate <fight.json> [--md [out.md]] [--json] [--no-ledger] [--rules <rules.json>] [--clock] [--sim] [--untimed]\n\n"
                  "Validates one choreographed fight against the fighters' kits and the universal rules.\n"
+                 "--clock runs the beat clock (rest, guard regen, decay, drains) and checks claims against it.\n"
+                 "--sim ignores every claim and runs the clock: the ledger from inputs alone (fight-sim's default).\n"
+                 "--untimed turns the clock off for --sim.\n"
                  "Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.\n";
     return files.empty() ? 2 : 0;
   }
@@ -56,7 +62,15 @@ int main(int argc, char** argv) {
 
   try {
     const ub::Loaded loaded = ub::loadFight(fightPath, rulesOverride);
-    const ub::Report report = ub::validateFight(loaded.fight, loaded.rules, loaded.kits);
+#ifdef UB_SIM_DEFAULT
+    const bool sim = !flags.count("--validate");
+#else
+    const bool sim = flags.count("--sim") > 0;
+#endif
+    ub::RunOptions opts;
+    opts.checkClaims = !sim;
+    opts.clock = flags.count("--clock") > 0 || (sim && !flags.count("--untimed"));
+    const ub::Report report = ub::validateFight(loaded.fight, loaded.rules, loaded.kits, opts);
     if (flags.count("--md")) {
       const std::string md = ub::formatMarkdown(report, loaded.fight, today());
       if (mdOut) {

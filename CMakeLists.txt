@@ -59,6 +59,12 @@ target_link_libraries(fight-validate PRIVATE unbounded_io)
 unbounded_warnings(fight-validate)
 unbounded_sanitize(fight-validate)
 
+add_executable(fight-sim cli/main.cpp)
+target_link_libraries(fight-sim PRIVATE unbounded_io)
+target_compile_definitions(fight-sim PRIVATE UB_SIM_DEFAULT)
+unbounded_warnings(fight-sim)
+unbounded_sanitize(fight-sim)
+
 add_executable(movement-report cli/movement_report.cpp)
 target_link_libraries(movement-report PRIVATE unbounded_io)
 unbounded_warnings(movement-report)
@@ -71,7 +77,7 @@ if(BUILD_TESTING)
   target_include_directories(catch2_main SYSTEM PUBLIC third_party)
   unbounded_sanitize(catch2_main)
 
-  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp)
+  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp)
   target_link_libraries(unbounded_tests PRIVATE unbounded_io catch2_main)
   target_compile_definitions(unbounded_tests PRIVATE UNBOUNDED_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   unbounded_warnings(unbounded_tests)
@@ -92,6 +98,20 @@ if(BUILD_TESTING)
     add_test(NAME golden_${name} COMMAND ${CMAKE_COMMAND}
       -DEXE=$<TARGET_FILE:fight-validate> -DFIGHT=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/fights/${name}.json
       -DOUT=${CMAKE_CURRENT_BINARY_DIR}/golden-${name}.json -DSHA=${sha} -DRC=${rc}
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_golden.cmake)
+  endforeach()
+
+  # Phase 2 (2026-12-19): the simulator's output (claims ignored, clock on), pinned the same way.
+  foreach(golden
+      "zeus-vs-bia:0:908bf40999bbb3c7ea5e50c81d25eb342a194aaebc7a80072ecd554faf1927c2"
+      "zeus-vs-wraiths:0:bf7d9cc8647af636a3a1db2c3ecab58cb30a8f8f53ebb8a0ea21157962916d5e")
+    string(REPLACE ":" ";" golden "${golden}")
+    list(GET golden 0 name)
+    list(GET golden 1 rc)
+    list(GET golden 2 sha)
+    add_test(NAME sim_golden_${name} COMMAND ${CMAKE_COMMAND}
+      -DEXE=$<TARGET_FILE:fight-sim> -DFIGHT=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/fights/${name}.json
+      -DOUT=${CMAKE_CURRENT_BINARY_DIR}/sim-golden-${name}.json -DSHA=${sha} -DRC=${rc}
       -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_golden.cmake)
   endforeach()
 
