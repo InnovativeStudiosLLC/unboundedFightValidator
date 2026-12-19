@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "cellSize": 2000,
+  "strata": [
+    2,
+    3,
+    5,
+    8,
+    13
+  ],
+  "craterRadius": [
+    [
+      1,
+      0
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      1000,
+      2
+    ]
+  ],
+  "materials": {
+    "underworld": 1,
+    "standard": 3,
+    "marble": 5
+  },
+  "name": "The labour site",
+  "source": "Fight Ledger No. 6 (Zeus vs. Bia): an open work yard; Section A is standard ground and opens into a pit with a lip wall all round. Size, shape and positions are provisional guesses.",
+  "origin": [
+    -10000,
+    -10000
+  ],
+  "cols": 10,
+  "rows": 10,
+  "defaultMaterial": "standard",
+  "edge": {
+    "polygon": [
+      [
+        -10000,
+        -10000
+      ],
+      [
+        10000,
+        -10000
+      ],
+      [
+        10000,
+        10000
+      ],
+      [
+        -10000,
+        10000
+      ]
+    ]
+  },
+  "walls": [],
+  "columns": [],
+  "sections": {
+    "A": {
+      "col": 5,
+      "row": 5
+    }
+  },
+  "starts": {
+    "zeus": [
+      -1000,
+      1000
+    ],
+    "bia": [
+      3000,
+      1000
+    ],
+    "zelus": [
+      -8000,
+      -8000
+    ]
+  }
+}

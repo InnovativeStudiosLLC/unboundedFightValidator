@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "name": "Greek Arena",
+  "source": "Notion: Arena Destruction System (20 m circle, 6 columns 6 m apart in two arcs, marble floor). Column radius and positions are provisional.",
+  "cellSize": 2000,
+  "origin": [
+    -10000,
+    -10000
+  ],
+  "cols": 10,
+  "rows": 10,
+  "materials": {
+    "underworld": 1,
+    "standard": 3,
+    "marble": 5
+  },
+  "defaultMaterial": "marble",
+  "strata": [
+    2,
+    3,
+    5,
+    8,
+    13
+  ],
+  "craterRadius": [
+    [
+      1,
+      0
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      1000,
+      2
+    ]
+  ],
+  "edge": {
+    "circle": {
+      "x": 0,
+      "y": 0,
+      "r": 10000
+    }
+  },
+  "walls": [],
+  "columns": [
+    {
+      "id": "column east 1",
+      "x": 6469,
+      "y": -5514,
+      "r": 500
+    },
+    {
+      "id": "column east 2",
+      "x": 8500,
+      "y": 0,
+      "r": 500
+    },
+    {
+      "id": "column east 3",
+      "x": 6469,
+      "y": 5514,
+      "r": 500
+    },
+    {
+      "id": "column west 1",
+      "x": -6469,
+      "y": 5514,
+      "r": 500
+    },
+    {
+      "id": "column west 2",
+      "x": -8500,
+      "y": 0,
+      "r": 500
+    },
+    {
+      "id": "column west 3",
+      "x": -6469,
+      "y": -5514,
+      "r": 500
+    }
+  ],
+  "starts": {
+    "p1": [
+      -2000,
+      0
+    ],
+    "p2": [
+      2000,
+      0
+    ]
+  },
+  "sections": {}
+}

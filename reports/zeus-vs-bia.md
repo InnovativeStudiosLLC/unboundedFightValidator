@@ -2,7 +2,7 @@
 
 Fight Ledger No. 6 · Outcome: Stall / Delay · [Notion](https://app.notion.com/p/3d90596e1aaa81258b40c6e642618302) · Checked 2026-12-19
 
-> **✅ Legal.** Every beat checks out under the current kits, with 6 open rule(s) noted below.
+> **✅ Legal.** Every beat checks out under the current kits, with 5 open rule(s) noted below.
 
 | Check | Result |
 | --- | --- |
@@ -25,7 +25,12 @@ Not errors. The rules don't define these yet, so the validator can't check them.
 - **Whole fight**: Guard regeneration rate is undefined (Winded halves it). The validator assumes no regen.
 - **#19 Zeus `Rebound`**: Zeus Rebound has no frame values defined.
 - **#26 Zeus `1`**: The Exhaustion cost of an attack that gets interrupted is undefined (treated as none).
-- **#33 Bia `1+2`**: Wall splat after a carry (1.5 widths): the range gate for converting is undefined, so whether Bia can reach isn't checked.
+
+## Provisional numbers
+
+Checked, but with numbers that are still placeholders. Tune them in Notion.
+
+- **#33 Bia `1+2`**: Wall-splat reach after a carry is computed from provisional movement numbers (Space & Movement Baselines).
 
 ## Start → end
 
@@ -97,7 +102,7 @@ Arena: Section A: crater, layer-2 floor at 0/2 cracks · Wall A-lip: intact
 | 30 | Bia | `u+1` | Hits for 8 | **28** · 50 · 0 | 14 · 100 · 84 · M **1** | Her 2 (22f while Spent) doesn't fit the stagger |
 | 31 | Bia | `1` | Blocked | 28 · **46** · 0 | 14 · 100 · **88** · M 1 |  |
 | 32 | Zeus | `guard` | — | 28 · 46 · 0 | 14 · 100 · 88 · M 1 |  |
-| 33 | Bia | `1+2` | Hits for 20 → wall splat | **8** · 46 · 0 _wall splat_ | 14 · 100 · 88 · M **2** | Throws beat holding. Carried 1.5 widths into the lip |
+| 33 | Bia | `1+2` | Hits for 20; out of range (closes 800 mm in 15f, then 1 at 11f: 26f > 25f) → wall splat | **8** · 46 · 0 _wall splat_ | 14 · 100 · 88 · M **2** | Throws beat holding. Carried 1.5 widths into the lip |
 | 34 | Bia | `dash` | — | 8 · 46 · 0 _wall splat_ | 14 · 100 · **91** · M 2 | Spent dashes are shorter. Out of range. No conversion |
 | 35 | Zeus | `recover` | — | 8 · 46 · 0 | 14 · 100 · 91 · M 2 |  |
 | 36 | Bia | `R1` | Pending (16f), resolved later | 8 · 46 · 0 | 14 · 100 · 91 · M 2 |  |

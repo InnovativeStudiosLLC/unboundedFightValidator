@@ -410,5 +410,24 @@
       },
       "notes": "−28 on whiff. Fixed vertical. Range +30% in Seal. Hard KD and a Πέδων zone; never floor breaks"
     }
-  ]
+  ],
+  "movement": {
+    "ratings": {
+      "walk": 4,
+      "forwardDash": 2,
+      "backDash": 1,
+      "sidestep": 1,
+      "run": 2,
+      "air": 0,
+      "burst": 2,
+      "acceleration": 2,
+      "range": 14,
+      "pushback": 9
+    },
+    "provisional": [
+      "burst",
+      "acceleration"
+    ],
+    "source": "Notion: Character Construction Framework §6–7 lever points; burst and acceleration are guesses"
+  }
 }

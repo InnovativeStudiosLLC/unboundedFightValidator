@@ -38,7 +38,7 @@ function(unbounded_sanitize target)
 endfunction()
 
 # ---------- core ----------
-add_library(unbounded_core core/src/validator.cpp)
+add_library(unbounded_core core/src/validator.cpp core/src/movement.cpp core/src/space.cpp)
 target_include_directories(unbounded_core PUBLIC core/include)
 unbounded_warnings(unbounded_core)
 unbounded_sanitize(unbounded_core)
@@ -59,6 +59,11 @@ target_link_libraries(fight-validate PRIVATE unbounded_io)
 unbounded_warnings(fight-validate)
 unbounded_sanitize(fight-validate)
 
+add_executable(movement-report cli/movement_report.cpp)
+target_link_libraries(movement-report PRIVATE unbounded_io)
+unbounded_warnings(movement-report)
+unbounded_sanitize(movement-report)
+
 # ---------- tests ----------
 include(CTest)
 if(BUILD_TESTING)
@@ -66,17 +71,18 @@ if(BUILD_TESTING)
   target_include_directories(catch2_main SYSTEM PUBLIC third_party)
   unbounded_sanitize(catch2_main)
 
-  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp)
+  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp)
   target_link_libraries(unbounded_tests PRIVATE unbounded_io catch2_main)
   target_compile_definitions(unbounded_tests PRIVATE UNBOUNDED_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   unbounded_warnings(unbounded_tests)
   unbounded_sanitize(unbounded_tests)
   add_test(NAME unit COMMAND unbounded_tests)
 
-  # Golden reports: the TypeScript validator's --json output at Phase 1 parity, pinned by hash.
+  # Golden reports, pinned by hash. Phase 1: the TypeScript validator's output. Updated 2026-12-19
+  # (space step): the wall-splat range gate now computes instead of warning.
   foreach(golden
-      "zeus-vs-bia:0:af2fe5b1174e031870455620196a36f4ba69e424eff398150f8b71343f1668c8"
-      "zeus-vs-kronus:1:05c86084a47ea69b37cb0f7f383ea05ae836374e3a373eb0ae20d3a6bae2c5da"
+      "zeus-vs-bia:0:8cd9ff36d4d2345feb76d05ca4440645dbe761f288fc6dc02991ecef31de12ba"
+      "zeus-vs-kronus:1:7b3b06b1f722933aba7a4b05b7f558140b7ca563d4289845b4423cd5dc647120"
       "zeus-vs-wraiths:1:71e7813c5406af6506506da665323efe5559d93361ec4c9749c57e3fa104c296")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)

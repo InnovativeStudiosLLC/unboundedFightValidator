@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "cellSize": 2000,
+  "strata": [
+    2,
+    3,
+    5,
+    8,
+    13
+  ],
+  "craterRadius": [
+    [
+      1,
+      0
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      1000,
+      2
+    ]
+  ],
+  "materials": {
+    "underworld": 1,
+    "standard": 3,
+    "marble": 5
+  },
+  "name": "The Ashen Valley",
+  "source": "Zeus vs. Wraiths: underworld ground (1 crack: brittle, many small pits), sections U1 and U2. Shaped as a long valley with rock walls along both sides. Size and positions are provisional guesses.",
+  "origin": [
+    -16000,
+    -7000
+  ],
+  "cols": 16,
+  "rows": 7,
+  "defaultMaterial": "underworld",
+  "edge": {
+    "polygon": [
+      [
+        -16000,
+        -7000
+      ],
+      [
+        16000,
+        -7000
+      ],
+      [
+        16000,
+        7000
+      ],
+      [
+        -16000,
+        7000
+      ]
+    ]
+  },
+  "walls": [
+    {
+      "id": "north wall",
+      "a": [
+        -16000,
+        7000
+      ],
+      "b": [
+        16000,
+        7000
+      ]
+    },
+    {
+      "id": "south wall",
+      "a": [
+        -16000,
+        -7000
+      ],
+      "b": [
+        16000,
+        -7000
+      ]
+    }
+  ],
+  "columns": [],
+  "sections": {
+    "U1": {
+      "col": 6,
+      "row": 3
+    },
+    "U2": {
+      "col": 9,
+      "row": 3
+    }
+  },
+  "starts": {
+    "zeus": [
+      -3000,
+      0
+    ],
+    "W": [
+      3000,
+      0
+    ]
+  }
+}

@@ -28,6 +28,7 @@ const char* issueCodeName(IssueCode c) {
     case IssueCode::UNRESOLVED_ATTACK: return "UNRESOLVED_ATTACK";
     case IssueCode::RULE_UNDEFINED: return "RULE_UNDEFINED";
     case IssueCode::UNTIMED: return "UNTIMED";
+    case IssueCode::PROVISIONAL: return "PROVISIONAL";
   }
   return "?";
 }
@@ -108,6 +109,7 @@ struct Vuln {
   std::string state;
   std::optional<Int> window;
   bool convertible = false;
+  std::optional<std::string> outOfRange;  // set when the attacker can't reach this state in its window
 };
 
 struct LastAct { std::string input; std::optional<Outcome> outcome; };
@@ -116,6 +118,7 @@ struct Stack { Int n = 0; std::string by; };
 struct F {
   std::string id, name, group;
   const Kit* kit = nullptr;
+  MovementProfile move;
   OrderedMap<ResourceDef> resDefs;
   Int tier = 0;
   std::optional<TierUp> tierUp;
@@ -581,12 +584,49 @@ class Validator {
     }
   }
 
+  // ---------- space ----------
+  struct RangeGate { bool reachable = false; std::string text; };
+
+  // After a carry splats the target, can the attacker reach them inside the wall-splat window?
+  // The carry leaves a gap of carry × 1 width; the attacker closes (gap − reach extension) by walking
+  // or dashing, then needs the startup of their fastest usable strike. Spent uses the shorter dash.
+  std::optional<RangeGate> carryRangeGate(F& att, Fixed carryWidths, std::optional<Int> window, const Loc& loc) {
+    if (!window) return std::nullopt;
+    const MovementBaseline& mb = rules_.movementBaseline;
+    const Int gap = roundHalfUp(carryWidths.raw * mb.mmPerWidth, Fixed::kScale);
+    const bool spent = att.conditions.has("Spent");
+    std::optional<Int> bestTotal, bestCover, bestStartup, bestNeed;
+    std::string bestInput;
+    for (const Move& m : att.kit->moves) {
+      if (m.kind != "strike" || m.tier > att.tier) continue;
+      bool ok = true;
+      for (const auto& r : m.requirements) if (reqFailure(r, att)) ok = false;
+      if (!ok) continue;
+      const StartupInfo su = startupOf(m, att);
+      if (!su.total) continue;
+      const Int ext = m.input.find('2') != std::string::npos ? att.move.heavyExtension : att.move.lightExtension;
+      const Int need = std::max<Int>(0, gap - ext);
+      const Int cover = framesToCover(att.move, need, spent);
+      const Int total = cover + *su.total;
+      if (!bestTotal || total < *bestTotal) { bestTotal = total; bestCover = cover; bestStartup = su.total; bestNeed = need; bestInput = m.input; }
+    }
+    if (!bestTotal) return std::nullopt;
+    if (rules_.movementProvisional || !att.kit->movement.provisional.empty())
+      warnOnce("prov-reach", IssueCode::PROVISIONAL, loc, "Wall-splat reach after a carry is computed from provisional movement numbers (Space & Movement Baselines).");
+    RangeGate g;
+    g.reachable = *bestTotal <= *window;
+    const std::string how = *bestNeed == 0 ? "already in reach" : "closes " + std::to_string(*bestNeed) + " mm in " + std::to_string(*bestCover) + "f";
+    g.text = std::string(g.reachable ? "in range" : "out of range") + " (" + how + ", then " + bestInput + " at " + std::to_string(*bestStartup) + "f: " +
+             std::to_string(*bestTotal) + "f " + (g.reachable ? "≤" : ">") + " " + std::to_string(*window) + "f)";
+    return g;
+  }
+
   // ---------- outcomes ----------
   void applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, std::vector<std::string>& result, bool fromDefender = false);
 
   void setVulnerableFromState(F& def, const std::string& state) {
     const StateRule* st = rules_.states.find(state);
-    def.vulnerable = Vuln{state, st->window, st->convertible};
+    def.vulnerable = Vuln{state, st->window, st->convertible, std::nullopt};
   }
 };
 
@@ -651,7 +691,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       if (def.guard <= 0) {
         def.guard = rules_.guardBreakRefill;
         const StateRule* st = rules_.states.find(rules_.guardBreakState);
-        def.vulnerable = Vuln{rules_.guardBreakState, st ? st->window : std::nullopt, st ? st->convertible : false};
+        def.vulnerable = Vuln{rules_.guardBreakState, st ? st->window : std::nullopt, st ? st->convertible : false, std::nullopt};
         result.push_back("guard break → " + rules_.guardBreakState + ", guard refills to " + std::to_string(rules_.guardBreakRefill));
       } else if (def.vulnerable) def.vulnerable.reset();
       return;
@@ -670,6 +710,9 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       }
       if (v && v->window && a.startup && *a.startup > *v->window && hit) {
         err(IssueCode::WINDOW_MISS, loc, a.token + " (" + std::to_string(*a.startup) + "f) doesn't fit " + def.name + "'s " + v->state + " window (~" + std::to_string(*v->window) + "f).");
+      }
+      if (v && v->outOfRange && hit) {
+        err(IssueCode::WINDOW_MISS, loc, a.token + " can't reach " + def.name + "'s " + v->state + ": " + *v->outOfRange + ".");
       }
       Int dmg;
       if (!move.damage) {
@@ -741,6 +784,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       if (!koNow) def.vulnerable.reset();
       const std::optional<Env>& env = a.step->env;
       std::optional<std::string> state;
+      std::optional<RangeGate> splatRange;
       if (converting) state = env && env->terminal ? *env->terminal : std::string("softKD");  // `??`: an empty string is kept
       else if (a.step->counterHit && truthy(move.counterHitState)) state = move.counterHitState;
       else if (truthy(move.hitState)) state = move.hitState;
@@ -757,10 +801,9 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
           if (w == WallResult::Splat) {
             state = "wallSplat";
             const StateRule* ws = rules_.states.find("wallSplat");
-            if (!converting && !(move.wall && move.wall->range) && !(ws && ws->carryRange)) {
-              warn(IssueCode::RULE_UNDEFINED, loc,
-                   "Wall splat after a carry" + (move.carry && move.carry->raw != 0 ? " (" + formatFixed(*move.carry) + " widths)" : std::string()) +
-                       ": the range gate for converting is undefined, so whether " + att.name + " can reach isn't checked.");
+            if (!converting && !(move.wall && move.wall->range) && !(ws && ws->carryRange) && move.carry && move.carry->raw != 0) {
+              splatRange = carryRangeGate(att, *move.carry, ws ? ws->window : std::nullopt, loc);
+              if (splatRange) result.push_back(splatRange->text);
             }
           } else if (w == WallResult::Break) {
             state = "wallBreak";
@@ -778,12 +821,13 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       }
       if (truthy(state) && rules_.states.find(*state)) {
         setVulnerableFromState(def, *state);
+        if (splatRange && !splatRange->reachable && *state == "wallSplat") def.vulnerable->outOfRange = splatRange->text;
         att.adv.reset(); def.adv.reset();
         result.push_back("→ " + *state);
       } else if (truthy(state) && rules_.terminal.find(*state)) {
         const Terminal& t = *rules_.terminal.find(*state);
         att.adv = t.advantage; def.adv = -t.advantage;
-        if (*state != "wallBreak") def.vulnerable = Vuln{"downed", std::nullopt, false};
+        if (*state != "wallBreak") def.vulnerable = Vuln{"downed", std::nullopt, false, std::nullopt};
         result.push_back("→ " + *state);
       } else if (move.onHit) {
         const Int adv = *move.onHit - a.recoveryPenalty;
@@ -813,6 +857,7 @@ Report Validator::run() {
       f.name = entry.count && *entry.count != 0 ? id : entry.name.value_or(kit->character);
       f.group = entry.group.value_or(id);
       f.kit = kit;
+      f.move = deriveMovement(rules_.movementBaseline, kit->movement);
       f.resDefs = kit->resources;
       for (const auto& [rid, def] : entry.resources) f.resDefs.set(rid, def);
       for (const auto& [rid, def] : f.resDefs) {

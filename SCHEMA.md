@@ -106,6 +106,31 @@ One per Fight Ledger row, from its beat tables.
 | `arenaEvents[]` / `events[]` | Things no move produces: `crack`, `wall`, `ko` (with `reason`), `set` (values + `reason`), `exitState`, `tier`, `note`. `ko` and `set` are applied and reported as warnings |
 | `note` | Free text, ignored |
 
+## 3a. Space and movement
+
+**Rules: `space`** (all provisional; tuned in Notion's *Space & Movement Baselines*). Universal numbers at rating 5. Distances are integer mm, speeds mm/frame, and fractions allow up to 4 decimals.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `mmPerWidth`, `bodyRadius`, `clearance` | 800, 400, 400 | 1 width; body radius; lateral distance that clears a linear attack |
+| `ratingBase`, `ratingPerPoint` | 50, 10 | multiplier % = base + perPoint × rating |
+| `walkForward`, `walkBack`, `run`, `airDrift` | 30, 20, 100, 20 | top speeds (× multiplier) |
+| `sidestepDistance`/`Speed`, `forwardDashDistance`/`Speed`, `backDashDistance`/`Speed` | 600/47, 1600/125, 1200/72 | burst moves: distance × m, peak speed × m². Baseline durations are 16f, 16f and 20f |
+| `burstFrames` | 4 | **initial acceleration**: frames from rest to a burst move's peak (÷ m, fractional) |
+| `accelerationFrames` | 30 | **sustained acceleration**: frames from rest to run speed (÷ m) |
+| `lightExtension`, `heavyExtension`, `throwExtension`, `pushback` | 400, 600, 200, 400 | reach beyond body contact (× Range m); pushback (× Pushback m) |
+| `spentDashPercent` | 75 | a Spent dash covers this % of the distance in the same time |
+| `dashCancelPercent` | 0 | how far through a forward dash an attack can start. **Decided 2026-12-19: all movement cancels into movement or an attack at any frame (0)** |
+| `arenaCross` | 20000 | distance for the "cross the arena" stat |
+
+**Kit: `movement`.** `ratings` holds Notion lever points: `walk`, `forwardDash`, `backDash`, `sidestep`, `run`, `air` (0 = no air mobility), `burst`, `acceleration`, `range`, `pushback`. A missing lever is 5. `provisional` lists the ratings that are guesses. `overrides` sets absolute per-character values, which replace the derived ones (`walkForward`, `walkBack`, `run`, `airDrift`, `burstFrames`, `accelerationFrames`, `sidestepDistance`, `sidestepSpeed`, `forwardDashDistance`, `forwardDashSpeed`, `backDashDistance`, `backDashSpeed`, `lightExtension`, `heavyExtension`, `throwExtension`, `pushback`).
+
+**Wall-splat range gate.** After a carry splats the target (`carry` in widths), the attacker must close the gap minus their fastest usable strike's reach extension, by walking or dashing (movement cancels at any frame), then hit within the wall-splat window. The ledger row says `in range` or `out of range` with the frames. Converting an out-of-range splat is a `WINDOW_MISS`. A check that used provisional numbers adds one `PROVISIONAL` warning.
+
+**Map (`fixtures/maps/<id>.json`).** `cellSize` (mm), `origin` [x, y], `cols`, `rows`, `materials` (name → cracks to break layer 1), `defaultMaterial`, `strata` (cracks for layers 2, 3, …; default Fibonacci 2, 3, 5, 8, 13), `craterRadius` ([threshold ≤ N, radius in cells] pairs), `edge` (`circle` {x, y, r} or `polygon` [[x, y], …]), `walls` [{id, a, b}], `columns` [{id, x, y, r}], `cells` (per-cell `material`/`layer`/`cracks` overrides), `starts` (named start points, which must be inside the edge), and `sections` (a fight ledger's section name → its centre cell {col, row}). Maps are at most 38 m across.
+
+A slam's floor impact is a **crack profile**: `cracks` added to every cell within `radius` cells of the landing cell. A cell at its threshold opens a crater sized by that threshold. Crater cells drop a layer with cracks reset, cracks past the threshold carry into the next layer, and the crater edge becomes lip walls. *(The fight validator still uses named `env.section`/`env.wall`; positions drive the grid from Phase 2.)*
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:
@@ -126,5 +151,6 @@ One per Fight Ledger row, from its beat tables.
 | `LEDGER_MISMATCH` | error | A health, guard, Exhaustion, resource, condition or state claim is wrong |
 | `WINDOW_MISS` | error | The follow-up's startup doesn't fit the vulnerable state's window |
 | `UNRESOLVED_ATTACK` | warning / error | An attack never gets an outcome, or a step resolves one that doesn't exist |
-| `RULE_UNDEFINED` | warning | The rules don't define what's needed (null damage, carry range, etc.) |
+| `RULE_UNDEFINED` | warning | The rules don't define what's needed (null damage, armour damage, etc.) |
 | `UNTIMED` | warning | A time-based rule (decay, rest) can't be checked because steps have no timing |
+| `PROVISIONAL` | warning | A check was computed, but with provisional numbers (listed separately in Markdown reports) |

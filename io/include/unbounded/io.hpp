@@ -8,6 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "unbounded/space.hpp"
 #include "unbounded/types.hpp"
 
 namespace ub {
@@ -28,6 +29,8 @@ Loaded resolveFight(const Json& fight, const std::filesystem::path& base, const 
 
 Kit parseKit(const Json& j);
 Rules parseRules(const Json& j);
+Map parseMap(const Json& j);
+Map loadMap(const std::filesystem::path& p);
 
 // Same shape and key order as the TypeScript `JSON.stringify(report, null, 2)`.
 Json reportToJson(const Report& r);

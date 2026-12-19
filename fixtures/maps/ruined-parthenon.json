@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "cellSize": 2000,
+  "strata": [
+    3,
+    3,
+    5,
+    8,
+    13
+  ],
+  "craterRadius": [
+    [
+      1,
+      0
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      1000,
+      2
+    ]
+  ],
+  "materials": {
+    "underworld": 1,
+    "standard": 3,
+    "marble": 5
+  },
+  "name": "The ruined Parthenon",
+  "source": "Zeus vs. Kronus (DRAFT): marble floor (5 cracks), standard ground beneath (3), two named pillars. The real stylobate is ~69 × 31 m; this is a 30 × 16 m stretch of it. Size and pillar positions are provisional guesses.",
+  "origin": [
+    -15000,
+    -8000
+  ],
+  "cols": 15,
+  "rows": 8,
+  "defaultMaterial": "marble",
+  "edge": {
+    "polygon": [
+      [
+        -15000,
+        -8000
+      ],
+      [
+        15000,
+        -8000
+      ],
+      [
+        15000,
+        8000
+      ],
+      [
+        -15000,
+        8000
+      ]
+    ]
+  },
+  "walls": [],
+  "columns": [
+    {
+      "id": "pillar A",
+      "x": -6000,
+      "y": 5000,
+      "r": 900
+    },
+    {
+      "id": "pillar B",
+      "x": 6000,
+      "y": 5000,
+      "r": 900
+    }
+  ],
+  "sections": {
+    "marble": {
+      "col": 7,
+      "row": 4
+    }
+  },
+  "starts": {
+    "zeus": [
+      -2000,
+      0
+    ],
+    "kronus": [
+      2000,
+      0
+    ]
+  }
+}

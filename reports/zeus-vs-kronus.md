@@ -57,7 +57,6 @@ Not errors. The rules don't define these yet, so the validator can't check them.
 - **Round 3 — The Seal**: Kronus starts the round with health 100, gauge 176: set by the choreography (Kronus rebuilds; gauge as the prose states), not computed.
 - **#1 Kronus `R1`**: Kronus R1: Seal entry costs "meter to enter". No number is written, so nothing is charged.
 - **#5 Kronus `d+2`**: Kronus d+2 has no damage value (treated as 0).
-- **#8 Kronus `3→f+3`**: Wall splat after a carry (1 widths): the range gate for converting is undefined, so whether Kronus can reach isn't checked.
 - **#9 Kronus `2`**: Kronus 2 has no damage value (treated as 0).
 - **#14**: Accepted as written, not computed: Round 3 to Kronus.
 - **#14**: Step 14: Kronus gauge claimed 169, computed 198 before Seal (Ἄναξ)'s untimed drain. Can't check.
@@ -67,6 +66,12 @@ Not errors. The rules don't define these yet, so the validator can't check them.
 - **Round 5 — The Exit**: Zeus starts the round with health 100: set by the choreography (Zeus rebuilds; no number in the prose), not computed.
 - **#14**: Set by the choreography, not computed: Gauge from damage taken has no rate; the prose says Kronus Seals at 20
 - **#17**: Set by the choreography, not computed: Ἄναξ drains 4/s; 20 gauge lasts five seconds
+
+## Provisional numbers
+
+Checked, but with numbers that are still placeholders. Tune them in Notion.
+
+- **#8 Kronus `3→f+3`**: Wall-splat reach after a carry is computed from provisional movement numbers (Space & Movement Baselines).
 
 ## Start → end
 
@@ -160,7 +165,7 @@ Arena: Section marble: layer 1, 3/5 cracks · Wall pillar A: broken · Wall pill
 | ❌ 5 | Kronus | `d+2` | Hits for 0; section marble cracks → ground bounce | 0 · 40 · 9 · Χρόνος 2 _KO_ | 100 · 100 · 32 · Gauge **162** | Kronus cracks his own floor on purpose |
 | 6 | Kronus | `d+2` | Hits for 0 (conversion ×2.25 on ground bounce); section marble craters → soft knockdown | 0 · 40 · 9 · Χρόνος 2 _KO_ | 100 · 100 · 32 · Gauge **168** | Marble breaks. Both land in the pit |
 | 7 | Kronus | `3` | Χρόνος 3; hits for 35 | 0 · 40 · 9 · Χρόνος **3** _KO_ | 100 · 100 · 32 · Gauge **193** | Δεσμός |
-| 8 | Kronus | `3→f+3` | −14 gauge; hits for 22 → wall splat | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge **179** | Wall carry into the lip: his first wall splat of the fight |
+| 8 | Kronus | `3→f+3` | −14 gauge; hits for 22; in range (closes 40 mm in 3f, then b+1 at 11f: 14f ≤ 25f) → wall splat | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge **179** | Wall carry into the lip: his first wall splat of the fight |
 | 9 | Kronus | `2` | Hits for 0 (conversion ×2.25 on wall splat) → soft knockdown | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge **187** | 22f heavy at 2.25x |
 | 10 | Zeus | `R1` | Sky Step | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge 187 | Tries the vertical escape |
 | 11 | Kronus | `R1+1+2` | −20 gauge; hits for 55 → hard knockdown | 0 · 40 · 9 · Χρόνος 3 _KO_ | 100 · 100 · 32 · Gauge **167** | Ἅρπαγος pulls him back down |

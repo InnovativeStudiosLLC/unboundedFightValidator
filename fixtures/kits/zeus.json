@@ -439,5 +439,24 @@
       "aoe": true,
       "notes": "Provisional numbers from Zeus vs. Wraiths (2026-10-12): Perfect Guard +15, entry needs 30, each enhanced air normal spends 25. Enhanced damage, chip and guard damage are not written."
     }
+  },
+  "movement": {
+    "ratings": {
+      "walk": 1,
+      "forwardDash": 7,
+      "backDash": 1,
+      "sidestep": 3,
+      "run": 2,
+      "air": 6,
+      "burst": 6,
+      "acceleration": 6,
+      "range": 10,
+      "pushback": 5
+    },
+    "provisional": [
+      "burst",
+      "acceleration"
+    ],
+    "source": "Notion: Character Construction Framework §6–7 lever points; burst and acceleration are guesses"
   }
 }
