@@ -79,11 +79,12 @@ if(BUILD_TESTING)
   add_test(NAME unit COMMAND unbounded_tests)
 
   # Golden reports, pinned by hash. Phase 1: the TypeScript validator's output. Updated 2026-12-19
-  # (space step): the wall-splat range gate now computes instead of warning.
+  # (space step): the wall-splat range gate now computes instead of warning. Updated again
+  # 2026-12-19 (rules and estimates): Zeus vs. Wraiths passes; estimates and new rules applied.
   foreach(golden
-      "zeus-vs-bia:0:8cd9ff36d4d2345feb76d05ca4440645dbe761f288fc6dc02991ecef31de12ba"
-      "zeus-vs-kronus:1:7b3b06b1f722933aba7a4b05b7f558140b7ca563d4289845b4423cd5dc647120"
-      "zeus-vs-wraiths:1:71e7813c5406af6506506da665323efe5559d93361ec4c9749c57e3fa104c296")
+      "zeus-vs-bia:0:59aad7782da391e3891072b3c51128163bb6553c81c7558a7c58d7c3951a96b8"
+      "zeus-vs-kronus:1:0cc4acd9f3f9bd4daf18afc3eb4e12524a1376b25b57e36c3890d29411815263"
+      "zeus-vs-wraiths:0:8d1a84f03732fd1f0330f7c73aac57807bffc1364ae3e2f7d6dee4b552b531f0")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)

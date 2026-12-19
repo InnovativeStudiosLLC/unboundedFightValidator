@@ -184,6 +184,7 @@ Move parseMove(const Json& j, const std::string& ctx0) {
   m.carry = optFixed(j, "carry", ctx);
   if (has(j, "wall")) { WallSpec w; w.range = optFixed(j.at("wall"), "range", ctx + ".wall"); m.wall = w; }
   m.landing = optInt(j, "landing", ctx);
+  m.advantage = optInt(j, "advantage", ctx);
   if (has(j, "requires")) for (const auto& r : j.at("requires")) m.requirements.push_back(parseRequirement(r, ctx + ".requires[]"));
   m.cost = intMap(j, "cost", ctx);
   m.effects = strList(j, "effects", ctx);
@@ -225,6 +226,9 @@ ResourceDef parseResourceDef(const Json& j, const std::string& ctx) {
     d.decay = Decay{reqInt(x, "afterFrames", ctx + ".decay"), reqInt(x, "everyFrames", ctx + ".decay"), reqInt(x, "amount", ctx + ".decay")};
   }
   d.resetsAtRoundStart = flag(j, "resetsAtRoundStart");
+  d.blockedPercentOfHit = optInt(j, "blockedPercentOfHit", ctx);
+  d.damageTakenPer = optInt(j, "damageTakenPer", ctx);
+  if (d.damageTakenPer && *d.damageTakenPer <= 0) bad(ctx + ".damageTakenPer must be positive.");
   return d;
 }
 
@@ -601,6 +605,12 @@ Kit parseKit(const Json& j) {
     if (has(s, "exitBelow")) st.exitBelow = KitState::ResourceAmount{reqStr(s.at("exitBelow"), "resource", sctx), reqInt(s.at("exitBelow"), "amount", sctx)};
     if (has(s, "drainPerSecond")) st.drainPerSecond = KitState::ResourceAmount{reqStr(s.at("drainPerSecond"), "resource", sctx), reqInt(s.at("drainPerSecond"), "amount", sctx)};
     st.aoe = flag(s, "aoe");
+    if (has(s, "enhances")) for (const auto& [input, e] : s.at("enhances").items()) {
+      KitState::Enhance en;
+      en.damagePercent = optInt(e, "damagePercent", sctx + ".enhances").value_or(100);
+      en.koAsConversion = flag(e, "koAsConversion");
+      st.enhances.set(input, en);
+    }
     k.states.set(sid, std::move(st));
   }
   if (has(j, "inflicts")) for (const auto& i : j.at("inflicts")) {
@@ -640,6 +650,22 @@ Rules parseRules(const Json& j) {
   r.guardBreakState = reqStr(j.at("guardBreak"), "state", "rules.guardBreak");
   r.guardBreakRefill = reqInt(j.at("guardBreak"), "refill", "rules.guardBreak");
   r.guardRegenPerSecond = optInt(j, "guardRegenPerSecond", "rules");
+  if (has(j, "guardRegen")) {
+    const Json& g = j.at("guardRegen");
+    r.guardRegenPerSecond = optInt(g, "perSecond", "rules.guardRegen");
+    r.guardRegenAfterFrames = optInt(g, "afterFrames", "rules.guardRegen");
+    r.guardRegenProvisional = flag(g, "provisional");
+  }
+  if (has(j, "recovery")) {
+    r.recoveryHealthCap = optInt(j.at("recovery"), "maxHealthBetweenRounds", "rules.recovery");
+    r.recoveryLimbCap = optInt(j.at("recovery"), "maxLimbBetweenRounds", "rules.recovery");
+  }
+  if (has(j, "armour")) {
+    r.armourDamagePercent = optInt(j.at("armour"), "damagePercent", "rules.armour");
+    r.armourDamageRecoverable = flag(j.at("armour"), "recoverable");
+    r.armourProvisional = flag(j.at("armour"), "provisional");
+  }
+  r.multipleAttackersIndependent = optStr(j, "multipleAttackers", "rules") == std::optional<std::string>("independent");
   r.craterBounceStillBounces = flag(j, "craterBounceStillBounces");
   r.recoveryPenaltyAffectsAdvantage = flag(j, "recoveryPenaltyAffectsAdvantage");
   if (!has(j, "exhaustion")) bad("rules.exhaustion is required.");
@@ -649,6 +675,7 @@ Rules parseRules(const Json& j) {
   r.exhaustion.dash = reqInt(ex, "dash", "rules.exhaustion");
   r.exhaustion.restFrames = reqInt(ex, "restFrames", "rules.exhaustion");
   r.exhaustion.restDrainPerSecond = reqInt(ex, "restDrainPerSecond", "rules.exhaustion");
+  r.exhaustion.interrupted = optInt(ex, "interrupted", "rules.exhaustion");
   if (!has(ex, "stages") || ex.at("stages").empty()) bad("rules.exhaustion.stages needs at least one stage.");
   for (const auto& s : ex.at("stages")) {
     Stage st;

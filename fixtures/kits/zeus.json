@@ -68,7 +68,9 @@
       "kind": "parry",
       "startup": 7,
       "hitState": "crumple",
-      "notes": "3f active, 24f on whiff. Zeus-specific."
+      "notes": "3f active, 24f on whiff. Zeus-specific.",
+      "damage": 0,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "2",
@@ -89,7 +91,9 @@
       "startup": 20,
       "onBlock": -13,
       "hitState": "launch",
-      "whiffRecovery": 32
+      "whiffRecovery": 32,
+      "damage": 14,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "d+2",
@@ -253,7 +257,9 @@
       ],
       "effects": [
         "land"
-      ]
+      ],
+      "damage": 12,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "R1→f+2",
@@ -295,7 +301,9 @@
       ],
       "effects": [
         "land"
-      ]
+      ],
+      "damage": 16,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "R1→b+2",
@@ -344,7 +352,9 @@
       "effects": [
         "resetAirLimit"
       ],
-      "notes": "Counts as touching ground. Act with any air move, including a new Sky Step. Frame values undefined."
+      "notes": "Counts as touching ground. Act with any air move, including a new Sky Step. Frame values undefined.",
+      "advantage": 20,
+      "estimate": "Jacob 2026-12-19: launcher-like, +20"
     },
     {
       "input": "3",
@@ -361,7 +371,9 @@
         {
           "type": "afterPerfectGuard"
         }
-      ]
+      ],
+      "damage": 10,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "3",
@@ -373,7 +385,9 @@
       "onHit": 6,
       "wall": {
         "range": 1.5
-      }
+      },
+      "damage": 10,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "R1→3",
@@ -410,7 +424,9 @@
       "provisional": [
         "requires"
       ],
-      "notes": "Meter-gated on Storm Charge. Entry needs 30 and spends nothing (Zeus vs. Wraiths)."
+      "notes": "Meter-gated on Storm Charge. Entry needs 30 and spends nothing (Zeus vs. Wraiths).",
+      "advantage": 20,
+      "estimate": "Jacob 2026-12-19: launcher-like, +20"
     }
   ],
   "resources": {
@@ -437,7 +453,23 @@
         "amount": 25
       },
       "aoe": true,
-      "notes": "Provisional numbers from Zeus vs. Wraiths (2026-10-12): Perfect Guard +15, entry needs 30, each enhanced air normal spends 25. Enhanced damage, chip and guard damage are not written."
+      "notes": "Provisional numbers from Zeus vs. Wraiths (2026-10-12): Perfect Guard +15, entry needs 30, each enhanced air normal spends 25. Enhanced damage, chip and guard damage are not written.",
+      "enhances": {
+        "R1→d+2": {
+          "damagePercent": 150,
+          "koAsConversion": true
+        },
+        "R1→2": {
+          "damagePercent": 150
+        },
+        "R1→1": {
+          "damagePercent": 150
+        },
+        "R1→f+2": {
+          "damagePercent": 150
+        }
+      },
+      "enhancesNote": "Estimated 2026-12-19: Stormform air normals deal 150% damage. Its R1→d+2 lightning slam disperses a wraith outright (Zeus vs. Wraiths: five gone in one button), while its R1→2 only launches (#21 launches three at the rim and converts one)."
     }
   },
   "movement": {

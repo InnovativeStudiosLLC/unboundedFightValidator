@@ -1058,20 +1058,6 @@
           "note": "Conversion"
         },
         {
-          "n": 14,
-          "input": "—",
-          "events": [
-            {
-              "type": "set",
-              "fighter": "kronus",
-              "values": {
-                "gauge": 20
-              },
-              "reason": "Gauge from damage taken has no rate; the prose says Kronus Seals at 20"
-            }
-          ]
-        },
-        {
           "n": 15,
           "actor": "kronus",
           "input": "rise, R1",

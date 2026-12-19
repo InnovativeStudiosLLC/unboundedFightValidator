@@ -106,6 +106,17 @@ One per Fight Ledger row, from its beat tables.
 | `arenaEvents[]` / `events[]` | Things no move produces: `crack`, `wall`, `ko` (with `reason`), `set` (values + `reason`), `exitState`, `tier`, `note`. `ko` and `set` are applied and reported as warnings |
 | `note` | Free text, ignored |
 
+**Rules decided 2026-12-19** (in `universal.json`):
+
+| Field | Value | Meaning |
+| --- | --- | --- |
+| `recovery` | `maxHealthBetweenRounds` 50, `maxLimbBetweenRounds` 100 | Recovery between rounds is skill-based, so the amount is a round `sets` input. Going over the cap is a `REQUIREMENT_UNMET`. Limbs aren't modelled yet |
+| `guardRegen` | `afterFrames` 60, `perSecond` 10 (provisional) | Guard regenerates after 60f without blocking, halved when Winded. Untimed until Phase 2 |
+| `armour` | `damagePercent` 50, `recoverable` true (provisional) | Share of a hit's damage taken through armour |
+| `multipleAttackers` | `"independent"` | No limit on attackers in startup; every attack resolves on its own frames |
+
+A resource may set `blockedPercentOfHit` (a blocked move pays that % of its on-hit gain; Kronus 50) and `damageTakenPer` (+1 for every N health lost, remainder carried; Kronus gauge 3). A kit state may list `enhances` by input: `damagePercent` and `koAsConversion` (a hit counts as a conversion for hit-count KOs; Stormform's R1→d+2). `exhaustion.interrupted` is the cost of an attack that gets interrupted (0). A **move** may carry `advantage` (state moves: the actor's frame advantage once the move resolves, e.g. Rebound +20) and `estimate` (a note that its numbers are estimates, not Notion values).
+
 ## 3a. Space and movement
 
 **Rules: `space`** (all provisional; tuned in Notion's *Space & Movement Baselines*). Universal numbers at rating 5. Distances are integer mm, speeds mm/frame, and fractions allow up to 4 decimals.

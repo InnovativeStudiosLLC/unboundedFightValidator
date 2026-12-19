@@ -28,9 +28,10 @@
           "absorb": 30
         }
       },
-      "undefinedEvents": [
-        "blocked"
-      ]
+      "estimate": "A blocked move pays half its Meter (Notion grid Meter column). Solved from the Zeus vs. Kronus draft: round 1's two blocked 2s (+8 each) account for the 8-gauge gap exactly (2026-12-19)",
+      "blockedPercentOfHit": 50,
+      "damageTakenPer": 3,
+      "damageTakenNote": "+1 gauge per 3 health lost, estimated 2026-12-19 from the Zeus vs. Kronus draft: Round 5 has Kronus at 20 gauge after losing 61 health ('Seals at 20'); Round 2's 32-gauge gap after losing 100 also fits (33)."
     }
   },
   "states": {
@@ -80,7 +81,9 @@
       "onHitGain": {
         "gauge": 4
       },
-      "notes": "Armour absorbs anything"
+      "notes": "Armour absorbs anything",
+      "damage": 7,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "f+1",
@@ -128,7 +131,9 @@
       ],
       "onHitGain": {
         "gauge": 5
-      }
+      },
+      "damage": 8,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "2",
@@ -141,7 +146,9 @@
       "onHitGain": {
         "gauge": 8
       },
-      "notes": "Guard breaker, 30% guard meter"
+      "notes": "Guard breaker, 30% guard meter",
+      "damage": 20,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "f+2",
@@ -152,7 +159,9 @@
       "hitState": "stagger",
       "onHitGain": {
         "gauge": 6
-      }
+      },
+      "damage": 12,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "d+2",
@@ -164,7 +173,9 @@
       "onHitGain": {
         "gauge": 6
       },
-      "notes": "Destruction trigger"
+      "notes": "Destruction trigger",
+      "damage": 18,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "u+2",
@@ -175,7 +186,9 @@
       "hitState": "crumple",
       "onHitGain": {
         "gauge": 6
-      }
+      },
+      "damage": 20,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "b+2",
@@ -190,7 +203,9 @@
       ],
       "onHitGain": {
         "gauge": 8
-      }
+      },
+      "damage": 16,
+      "estimate": "estimated 2026-12-19, not from Notion"
     },
     {
       "input": "air 1",
@@ -260,7 +275,14 @@
         "enterState:seal"
       ],
       "notes": "Entry cost unwritten",
-      "costUndefined": "Seal entry costs \"meter to enter\"."
+      "requires": [
+        {
+          "type": "minResource",
+          "resource": "gauge",
+          "amount": 20
+        }
+      ],
+      "estimate": "Seal needs 20 gauge to enter and costs nothing up front; the drain is the cost. The draft's prose has Kronus Seal at 20 and last five seconds at 4/s (2026-12-19)"
     },
     {
       "input": "seal exit",

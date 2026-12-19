@@ -14,119 +14,1028 @@
   "roundMode": "phases",
   "fighters": [
     {
-      "id": "zeus", "kit": "../kits/zeus.json", "tier": 3,
-      "start": { "health": 20, "guard": 100, "exhaustion": 0, "resources": { "stormCharge": 0, "airConversions": 95 } },
-      "resources": { "airConversions": { "min": 0, "max": null, "start": 0, "events": { "convert:launch": 1 } } },
-      "tierUp": { "resource": "airConversions", "at": 100, "tier": 4 }
+      "id": "zeus",
+      "kit": "../kits/zeus.json",
+      "tier": 3,
+      "start": {
+        "health": 20,
+        "guard": 100,
+        "exhaustion": 0,
+        "resources": {
+          "stormCharge": 0,
+          "airConversions": 95
+        }
+      },
+      "resources": {
+        "airConversions": {
+          "min": 0,
+          "max": null,
+          "start": 0,
+          "events": {
+            "convert:launch": 1
+          }
+        }
+      },
+      "tierUp": {
+        "resource": "airConversions",
+        "at": 100,
+        "tier": 4
+      }
     },
-    { "id": "W", "kit": "../kits/wraith.json", "tier": 2, "count": 27, "group": "Wraiths", "start": { "health": 100, "guard": 100, "exhaustion": 0 } }
+    {
+      "id": "W",
+      "kit": "../kits/wraith.json",
+      "tier": 2,
+      "count": 27,
+      "group": "Wraiths",
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    }
   ],
   "arena": {
     "name": "The Ashen Valley",
-    "strata": [ { "layer": 1, "crackLimit": 1 }, { "layer": 2, "crackLimit": 2 } ],
+    "strata": [
+      {
+        "layer": 1,
+        "crackLimit": 1
+      },
+      {
+        "layer": 2,
+        "crackLimit": 2
+      }
+    ],
     "sections": {
-      "U1": { "layer": 1, "cracks": 0, "lip": ["lip A"] },
-      "U2": { "layer": 1, "cracks": 0, "lip": ["lip B", "lip C"] }
+      "U1": {
+        "layer": 1,
+        "cracks": 0,
+        "lip": [
+          "lip A"
+        ]
+      },
+      "U2": {
+        "layer": 1,
+        "cracks": 0,
+        "lip": [
+          "lip B",
+          "lip C"
+        ]
+      }
     },
     "walls": {}
   },
   "rounds": [
     {
       "name": "Round 1",
-      "claims": { "zeus": { "health": 20, "tier": 3, "airConversions": 95 } },
+      "claims": {
+        "zeus": {
+          "health": 20,
+          "tier": 3,
+          "airConversions": 95
+        }
+      },
       "steps": [
-        { "n": 1,  "actor": "zeus", "input": "f+3", "expect": "empty", "note": "He opens by pressing a button he doesn't own" },
-        { "n": 2,  "actor": "W1",   "input": "1", "startup": 18, "note": "Incoming" },
-        { "n": 3,  "actor": "zeus", "input": "b+1", "target": "W1", "startup": 7, "outcome": "hit", "interrupts": true, "claims": { "W1": { "state": "crumple" } } },
-        { "n": 4,  "actor": "zeus", "input": "2", "target": "W1", "startup": 16, "outcome": "hit", "conversion": true, "claims": { "W1": { "state": "dispersed" }, "zeus": { "airConversions": 95 } } },
-        { "n": 5,  "actor": "zeus", "input": "1", "target": "W2", "startup": 9, "outcome": "hit", "adv": { "zeus": 5 } },
-        { "n": 6,  "actor": "zeus", "input": "2", "target": "W2", "startup": 16, "outcome": "hit", "note": "Launches W2" },
-        { "n": 7,  "actor": "W3",   "input": "1", "startup": 18, "note": "Started during beat 6" },
-        { "n": 8,  "actor": "zeus", "input": "1", "target": "W2", "startup": 9, "outcome": "hit", "conversion": true, "claims": { "W2": { "state": "dispersed" }, "zeus": { "airConversions": 96 } }, "note": "Air conversion" },
-        { "n": 9,  "actor": "W3",   "input": "—", "resolves": "hit", "adv": { "W3": 2 }, "claims": { "zeus": { "health": 16 } }, "note": "The reach from beat 7 lands in jab recovery" },
-        { "n": 10, "actor": "W3",   "input": "1+2", "startup": 22, "outcome": "whiff", "note": "Zeus sidesteps" },
-        { "n": 11, "actor": "zeus", "input": "u+2", "target": "W3", "startup": 15, "outcome": "hit", "claims": { "W3": { "state": "crumple" } } },
-        { "n": 12, "actor": "zeus", "input": "f+2", "target": "W3", "startup": 20, "outcome": "hit", "conversion": true, "claims": { "W3": { "state": "dispersed" }, "zeus": { "airConversions": 96 } } },
-        { "n": 13, "actor": "zeus", "input": "R1", "startup": 6 },
-        { "n": 14, "actor": "zeus", "input": "R1→f+2", "target": "W4", "startup": 19, "outcome": "hit", "env": { "section": "U1" }, "arena": { "U1": { "state": "crater" } }, "note": "Crack 1 of 1. Floor breaks, sphere forms" },
-        { "n": 15, "actor": "zeus", "input": "(landing)", "startup": 30, "note": "Landing flattens the sphere into Pit 1. W4's bounce window expires unconverted" },
-        { "n": 16, "actor": "W5",   "input": "2", "startup": 24, "outcome": "hit", "claims": { "zeus": { "health": 10 } }, "note": "Lands in the landing recovery. Soft KD" },
-        { "n": 17, "actor": "W6",   "input": "1", "startup": 18, "outcome": "block", "adv": { "W6": -6 }, "note": "Zeus quick-rises and blocks" },
-        { "n": 18, "actor": "zeus", "input": "3", "target": "W6", "startup": 12, "outcome": "hit", "env": { "wall": "lip A" }, "arena": { "lip A": { "state": "marked" } }, "note": "Κεραυνός. W6 wall splats on lip segment A" },
-        { "n": 19, "actor": "zeus", "input": "2", "target": "W6", "startup": 16, "outcome": "hit", "conversion": true, "claims": { "W6": { "state": "dispersed" }, "zeus": { "airConversions": 96 } } },
-        { "n": 20, "actor": "W4",   "input": "1+2", "startup": 22, "outcome": "hit", "claims": { "zeus": { "health": 7 } }, "note": "Started at beat 18. Latches in the heavy's recovery" },
-        { "n": 21, "actor": "zeus", "input": "R1", "startup": 6, "note": "Mashes out, Sky Steps, clears the lip" },
-        { "n": 22, "actor": "zeus", "input": "R1→2", "target": "W7", "startup": 15, "outcome": "hit", "note": "Launches W7 at the rim. 22f landing" },
-        { "n": 23, "actor": "zeus", "input": "1", "target": "W7", "startup": 9, "outcome": "hit", "conversion": true, "claims": { "W7": { "state": "dispersed" }, "zeus": { "airConversions": 97 } }, "note": "22 + 9 fits the 35f launch" },
-        { "n": 24, "actor": "zeus", "input": "2", "target": "W8", "startup": 16, "outcome": "hit" },
-        { "n": 25, "actor": "zeus", "input": "1", "target": "W8", "startup": 9, "outcome": "hit", "conversion": true, "claims": { "W8": { "state": "dispersed" }, "zeus": { "airConversions": 98 } } },
-        { "n": 26, "actor": "W9",   "input": "1", "startup": 18, "outcome": "hit", "adv": { "W9": 2 }, "claims": { "zeus": { "health": 3 } }, "note": "Lands in jab recovery" },
-        { "n": 27, "actor": "zeus", "input": "1", "target": "W9", "startup": 9, "at": -2, "outcome": "hit", "adv": { "zeus": 5 }, "note": "Beats any 18f button even from −2" },
-        { "n": 28, "actor": "zeus", "input": "2", "target": "W9", "startup": 16, "outcome": "hit" },
-        { "n": 29, "actor": "zeus", "input": "1", "target": "W9", "startup": 9, "outcome": "hit", "conversion": true, "claims": { "zeus": { "airConversions": 99 } } },
-        { "n": 30, "actor": "zeus", "input": "2", "target": "W10", "startup": 16, "outcome": "hit" },
-        { "n": 31, "actor": "zeus", "input": "1", "target": "W10", "startup": 9, "outcome": "hit", "conversion": true, "claims": { "zeus": { "airConversions": 100, "tier": 4, "stormCharge": 0 } }, "note": "Tier 4 unlocks" },
-        { "n": 32, "actor": "W11",  "input": "1", "startup": 18, "outcome": "perfect-guard", "claims": { "zeus": { "stormCharge": 15 } } },
-        { "n": 33, "actor": "zeus", "input": "3", "target": "W11", "startup": 8, "outcome": "hit", "adv": { "zeus": 6 }, "note": "Κεραυνός from Perfect Guard" },
-        { "n": 34, "actor": "W12",  "input": "1", "startup": 18, "outcome": "perfect-guard", "claims": { "zeus": { "stormCharge": 30 } } },
-        { "n": 35, "actor": "zeus", "input": "R1+3", "claims": { "zeus": { "stormCharge": 30, "inState": "stormform" } }, "note": "Καταιγίδα. Stormform I, first activation" },
-        { "n": 36, "actor": "zeus", "input": "R1", "startup": 6 },
-        { "n": 37, "actor": "zeus", "input": "R1→d+2", "targets": ["W11", "W12"], "extraTargets": 3, "startup": 17, "outcome": "hit",
-          "events": [ { "type": "ko", "fighters": ["W12"], "reason": "W12 dispersed by one Stormform AoE hit. Enhanced damage is undefined, and one normal wouldn't disperse a wraith under the two-normals rule." } ],
-          "claims": { "W11": { "state": "dispersed" }, "zeus": { "stormCharge": 5 } }, "note": "Enhanced, AoE. W11, W12 and three more dispersed. Stormform ends" },
-        { "n": 38, "actor": "zeus", "input": "(landing)", "startup": 28 },
-        { "n": 39, "actor": "W13",  "input": "1+2", "startup": 22, "outcome": "hit", "claims": { "zeus": { "health": 0 } }, "note": "Latches in the landing. Third death" }
+        {
+          "n": 1,
+          "actor": "zeus",
+          "input": "f+3",
+          "expect": "empty",
+          "note": "He opens by pressing a button he doesn't own"
+        },
+        {
+          "n": 2,
+          "actor": "W1",
+          "input": "1",
+          "startup": 18,
+          "note": "Incoming"
+        },
+        {
+          "n": 3,
+          "actor": "zeus",
+          "input": "b+1",
+          "target": "W1",
+          "startup": 7,
+          "outcome": "hit",
+          "interrupts": true,
+          "claims": {
+            "W1": {
+              "state": "crumple"
+            }
+          }
+        },
+        {
+          "n": 4,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W1",
+          "startup": 16,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W1": {
+              "state": "dispersed"
+            },
+            "zeus": {
+              "airConversions": 95
+            }
+          }
+        },
+        {
+          "n": 5,
+          "actor": "zeus",
+          "input": "1",
+          "target": "W5",
+          "startup": 9,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 5
+          },
+          "note": "Jabs W5 (was W2: a jab plus the launcher would disperse W2 before the conversion)"
+        },
+        {
+          "n": 6,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W2",
+          "startup": 16,
+          "outcome": "hit",
+          "note": "Launches W2"
+        },
+        {
+          "n": 7,
+          "actor": "W3",
+          "input": "1",
+          "startup": 18,
+          "note": "Started during beat 6"
+        },
+        {
+          "n": 8,
+          "actor": "zeus",
+          "input": "1",
+          "target": "W2",
+          "startup": 9,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W2": {
+              "state": "dispersed"
+            },
+            "zeus": {
+              "airConversions": 96
+            }
+          },
+          "note": "Air conversion"
+        },
+        {
+          "n": 9,
+          "actor": "W3",
+          "input": "—",
+          "resolves": "hit",
+          "adv": {
+            "W3": 2
+          },
+          "claims": {
+            "zeus": {
+              "health": 16
+            }
+          },
+          "note": "The reach from beat 7 lands in jab recovery"
+        },
+        {
+          "n": 10,
+          "actor": "W3",
+          "input": "1+2",
+          "startup": 22,
+          "outcome": "whiff",
+          "note": "Zeus sidesteps"
+        },
+        {
+          "n": 11,
+          "actor": "zeus",
+          "input": "u+2",
+          "target": "W3",
+          "startup": 15,
+          "outcome": "hit",
+          "claims": {
+            "W3": {
+              "state": "crumple"
+            }
+          }
+        },
+        {
+          "n": 12,
+          "actor": "zeus",
+          "input": "f+2",
+          "target": "W3",
+          "startup": 20,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W3": {
+              "state": "dispersed"
+            },
+            "zeus": {
+              "airConversions": 96
+            }
+          }
+        },
+        {
+          "n": 13,
+          "actor": "zeus",
+          "input": "R1",
+          "startup": 6
+        },
+        {
+          "n": 14,
+          "actor": "zeus",
+          "input": "R1→f+2",
+          "target": "W4",
+          "startup": 19,
+          "outcome": "hit",
+          "env": {
+            "section": "U1"
+          },
+          "arena": {
+            "U1": {
+              "state": "crater"
+            }
+          },
+          "note": "Crack 1 of 1. Floor breaks, sphere forms"
+        },
+        {
+          "n": 15,
+          "actor": "zeus",
+          "input": "Rebound",
+          "note": "Rebound: no landing recovery (approved 2026-12-15). He doesn't take the conversion; the landing flattens the sphere into Pit 1 and W4's bounce window expires"
+        },
+        {
+          "n": 16,
+          "actor": "W5",
+          "input": "2",
+          "startup": 24,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 10
+            }
+          },
+          "note": "Catches him as he comes down from the Rebound. Soft KD"
+        },
+        {
+          "n": 17,
+          "actor": "W6",
+          "input": "1",
+          "startup": 18,
+          "outcome": "block",
+          "adv": {
+            "W6": -6
+          },
+          "note": "Zeus quick-rises and blocks"
+        },
+        {
+          "n": 18,
+          "actor": "zeus",
+          "input": "3",
+          "target": "W6",
+          "startup": 12,
+          "outcome": "hit",
+          "env": {
+            "wall": "lip A"
+          },
+          "arena": {
+            "lip A": {
+              "state": "marked"
+            }
+          },
+          "note": "Κεραυνός. W6 wall splats on lip segment A"
+        },
+        {
+          "n": 19,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W6",
+          "startup": 16,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W6": {
+              "state": "dispersed"
+            },
+            "zeus": {
+              "airConversions": 96
+            }
+          }
+        },
+        {
+          "n": 20,
+          "actor": "W4",
+          "input": "1+2",
+          "startup": 22,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 7
+            }
+          },
+          "note": "Started at beat 18. Latches in the heavy's recovery"
+        },
+        {
+          "n": 21,
+          "actor": "zeus",
+          "input": "R1",
+          "startup": 6,
+          "note": "Mashes out, Sky Steps, clears the lip"
+        },
+        {
+          "n": 22,
+          "actor": "zeus",
+          "input": "R1→2",
+          "target": "W7",
+          "startup": 15,
+          "outcome": "hit",
+          "note": "Launches W7 at the rim. 22f landing"
+        },
+        {
+          "n": 23,
+          "actor": "zeus",
+          "input": "1",
+          "target": "W7",
+          "startup": 9,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W7": {
+              "state": "dispersed"
+            },
+            "zeus": {
+              "airConversions": 97
+            }
+          },
+          "note": "22 + 9 fits the 35f launch"
+        },
+        {
+          "n": 24,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W8",
+          "startup": 16,
+          "outcome": "hit"
+        },
+        {
+          "n": 25,
+          "actor": "zeus",
+          "input": "1",
+          "target": "W8",
+          "startup": 9,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W8": {
+              "state": "dispersed"
+            },
+            "zeus": {
+              "airConversions": 98
+            }
+          }
+        },
+        {
+          "n": 26,
+          "actor": "W9",
+          "input": "1",
+          "startup": 18,
+          "outcome": "hit",
+          "adv": {
+            "W9": 2
+          },
+          "claims": {
+            "zeus": {
+              "health": 3
+            }
+          },
+          "note": "Lands in jab recovery"
+        },
+        {
+          "n": 27,
+          "actor": "zeus",
+          "input": "1",
+          "target": "W13",
+          "startup": 9,
+          "at": -2,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 5
+          },
+          "note": "Jabs W13 (was W9, for the same reason). Beats any 18f button even from −2"
+        },
+        {
+          "n": 28,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W9",
+          "startup": 16,
+          "outcome": "hit"
+        },
+        {
+          "n": 29,
+          "actor": "zeus",
+          "input": "1",
+          "target": "W9",
+          "startup": 9,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "zeus": {
+              "airConversions": 99
+            }
+          }
+        },
+        {
+          "n": 30,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W10",
+          "startup": 16,
+          "outcome": "hit"
+        },
+        {
+          "n": 31,
+          "actor": "zeus",
+          "input": "1",
+          "target": "W10",
+          "startup": 9,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "zeus": {
+              "airConversions": 100,
+              "tier": 4,
+              "stormCharge": 0
+            }
+          },
+          "note": "Tier 4 unlocks"
+        },
+        {
+          "n": 32,
+          "actor": "W11",
+          "input": "1",
+          "startup": 18,
+          "outcome": "perfect-guard",
+          "claims": {
+            "zeus": {
+              "stormCharge": 15
+            }
+          }
+        },
+        {
+          "n": 33,
+          "actor": "zeus",
+          "input": "3",
+          "target": "W11",
+          "startup": 8,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 6
+          },
+          "note": "Κεραυνός from Perfect Guard"
+        },
+        {
+          "n": 34,
+          "actor": "W12",
+          "input": "1",
+          "startup": 18,
+          "outcome": "perfect-guard",
+          "claims": {
+            "zeus": {
+              "stormCharge": 30
+            }
+          }
+        },
+        {
+          "n": 35,
+          "actor": "zeus",
+          "input": "R1+3",
+          "claims": {
+            "zeus": {
+              "stormCharge": 30,
+              "inState": "stormform"
+            }
+          },
+          "note": "Καταιγίδα. Stormform I, first activation"
+        },
+        {
+          "n": 36,
+          "actor": "zeus",
+          "input": "R1",
+          "startup": 6
+        },
+        {
+          "n": 37,
+          "actor": "zeus",
+          "input": "R1→d+2",
+          "targets": [
+            "W11",
+            "W12"
+          ],
+          "extraTargets": 3,
+          "startup": 17,
+          "outcome": "hit",
+          "claims": {
+            "W11": {
+              "state": "dispersed"
+            },
+            "zeus": {
+              "stormCharge": 5
+            }
+          },
+          "note": "Enhanced, AoE. W11, W12 and three more dispersed. Stormform ends"
+        },
+        {
+          "n": 38,
+          "actor": "zeus",
+          "input": "(landing)",
+          "startup": 28
+        },
+        {
+          "n": 39,
+          "actor": "W13",
+          "input": "1+2",
+          "startup": 22,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 0
+            }
+          },
+          "note": "Latches in the landing. Third death"
+        }
       ],
       "end": "Thirteen wraiths dispersed. Zeus is Tier 4 with Storm Charge 5. Pit 1 open. Lip A marked."
     },
     {
       "name": "Round 2",
-      "sets": { "zeus": { "health": 30 } },
+      "sets": {
+        "zeus": {
+          "health": 30
+        }
+      },
       "setReason": "rebuilt after the third death; 30 is the provisional loser's budget",
-      "claims": { "zeus": { "health": 30, "stormCharge": 5, "tier": 4 } },
-      "arena": { "U1": { "state": "crater", "layer": 2, "cracks": 0 } },
+      "claims": {
+        "zeus": {
+          "health": 30,
+          "stormCharge": 5,
+          "tier": 4
+        }
+      },
+      "arena": {
+        "U1": {
+          "state": "crater",
+          "layer": 2,
+          "cracks": 0
+        }
+      },
       "steps": [
-        { "n": 1,  "actor": "W14",  "input": "1", "startup": 18, "outcome": "perfect-guard", "claims": { "zeus": { "stormCharge": 20 } } },
-        { "n": 2,  "actor": "zeus", "input": "3", "target": "W14", "startup": 8, "outcome": "hit", "adv": { "zeus": 6 } },
-        { "n": 3,  "actor": "zeus", "input": "2", "target": "W14", "startup": 16, "outcome": "hit", "note": "Launches W14" },
-        { "n": 4,  "actor": "zeus", "input": "1", "target": "W14", "startup": 9, "outcome": "hit", "conversion": true, "note": "Air conversion. W14 dispersed" },
-        { "n": 5,  "actor": "W15",  "input": "1", "startup": 18, "outcome": "perfect-guard", "claims": { "zeus": { "stormCharge": 35 } } },
-        { "n": 6,  "actor": "W16",  "input": "2", "startup": 24, "outcome": "perfect-guard", "claims": { "zeus": { "stormCharge": 50 } } },
-        { "n": 7,  "actor": "zeus", "input": "R1+3", "claims": { "zeus": { "inState": "stormform" } } },
-        { "n": 8,  "actor": "zeus", "input": "R1", "startup": 6 },
-        { "n": 9,  "actor": "zeus", "input": "R1→d+2", "targets": ["W15", "W16"], "extraTargets": 3, "startup": 17, "outcome": "hit",
-          "events": [ { "type": "ko", "fighters": ["W15", "W16"], "reason": "Five dispersed by one Stormform AoE hit; enhanced damage is undefined." } ],
-          "claims": { "zeus": { "stormCharge": 25, "inState": "stormform" } }, "note": "Enhanced, AoE. Five dispersed" },
-        { "n": 10, "actor": "W17",  "input": "1+2", "startup": 22, "outcome": "hit", "claims": { "zeus": { "health": 27 } }, "note": "Latches in the 28f landing" },
-        { "n": 11, "actor": "W18",  "input": "d+2", "startup": 22, "outcome": "hit", "env": { "section": "U2" }, "arena": { "U2": { "state": "crater" } }, "claims": { "zeus": { "health": 21, "state": "groundBounce" } }, "note": "Drag. Crack 1 of 1, sphere forms" },
-        { "n": 12, "actor": "W19",  "input": "1", "startup": 18, "outcome": "hit", "conversion": true, "claims": { "zeus": { "health": 12 } }, "note": "Conversion inside the 30f bounce, 4 × 2.25. Pit 2 settles" },
-        { "n": 13, "actor": "W20",  "input": "1", "startup": 18, "outcome": "perfect-guard", "claims": { "zeus": { "stormCharge": 40 } } },
-        { "n": 14, "actor": "zeus", "input": "3", "target": "W20", "startup": 8, "outcome": "hit", "env": { "wall": "lip B" }, "arena": { "lip B": { "state": "marked" } } },
-        { "n": 15, "actor": "zeus", "input": "2", "target": "W20", "startup": 16, "outcome": "hit", "conversion": true, "claims": { "W20": { "state": "dispersed" } } },
-        { "n": 16, "actor": "W21",  "input": "2", "startup": 24, "outcome": "perfect-guard", "claims": { "zeus": { "stormCharge": 55 } } },
-        { "n": 17, "actor": "zeus", "input": "3", "target": "W21", "startup": 8, "outcome": "hit", "env": { "wall": "lip C" }, "arena": { "lip C": { "state": "marked" } } },
-        { "n": 18, "actor": "zeus", "input": "2", "target": "W21", "startup": 16, "outcome": "hit", "conversion": true, "claims": { "W21": { "state": "dispersed" } } },
-        { "n": 19, "actor": "W22",  "input": "1", "startup": 18, "outcome": "perfect-guard", "claims": { "zeus": { "stormCharge": 70 } } },
-        { "n": 20, "actor": "zeus", "input": "R1", "startup": 6, "note": "Sky Step, clears the lip" },
-        { "n": 21, "actor": "zeus", "input": "R1→2", "targets": ["W22"], "extraTargets": 2, "startup": 15, "outcome": "hit", "claims": { "zeus": { "stormCharge": 45 } }, "note": "Enhanced, AoE. Three launched at the rim. 22f landing" },
-        { "n": 22, "actor": "zeus", "input": "1", "target": "W22", "startup": 9, "outcome": "hit", "conversion": true, "claims": { "W22": { "state": "dispersed" } }, "note": "Converts one. The other two fall, downed" },
-        { "n": 23, "actor": "W23",  "input": "1+2", "startup": 22, "outcome": "hit", "claims": { "zeus": { "health": 9 } }, "note": "Latches after the jab" },
-        { "n": 24, "actor": "zeus", "input": "R1", "startup": 6, "note": "Mashes out" },
-        { "n": 25, "actor": "zeus", "input": "R1→d+2", "targets": ["W23"], "extraTargets": 4, "startup": 17, "outcome": "hit",
-          "events": [ { "type": "ko", "fighters": ["W23"], "reason": "Five dispersed by one Stormform AoE hit; enhanced damage is undefined." } ],
-          "claims": { "zeus": { "stormCharge": 20 } }, "note": "Enhanced, AoE. Five dispersed. Stormform ends" },
-        { "n": 26, "actor": "W24",  "input": "1+2", "startup": 22, "outcome": "hit", "claims": { "zeus": { "health": 6 } }, "note": "Latches in the 28f landing" },
-        { "n": 27, "actor": "W25",  "input": "1+2", "startup": 22, "outcome": "whiff", "note": "Zeus sidesteps" },
-        { "n": 28, "actor": "zeus", "input": "u+2", "target": "W25", "startup": 15, "outcome": "hit" },
-        { "n": 29, "actor": "zeus", "input": "f+2", "target": "W25", "startup": 20, "outcome": "hit", "conversion": true, "claims": { "W25": { "state": "dispersed" } } },
-        { "n": 30, "actor": "W26",  "input": "1+2", "startup": 22, "outcome": "hit", "claims": { "zeus": { "health": 3 } }, "note": "Latches in f+2 recovery" },
-        { "n": "31a", "actor": "W27", "input": "2", "startup": 24, "note": "The one strike in the ring (Notion beat 31, split in two)" },
-        { "n": "31b", "actor": "zeus", "input": "b+1", "target": "W27", "startup": 7, "outcome": "hit", "interrupts": true, "claims": { "W27": { "state": "crumple" }, "zeus": { "stormCharge": 20 } }, "note": "Parry pays no charge" },
-        { "n": 32, "actor": "zeus", "input": "2", "target": "W27", "startup": 16, "outcome": "hit", "conversion": true, "claims": { "W27": { "state": "dispersed" }, "zeus": { "stormCharge": 20 } } },
-        { "n": 33, "input": "—", "events": [ { "type": "note", "reason": "Hades: every wraith startup freezes" } ] }
+        {
+          "n": 1,
+          "actor": "W14",
+          "input": "1",
+          "startup": 18,
+          "outcome": "perfect-guard",
+          "claims": {
+            "zeus": {
+              "stormCharge": 20
+            }
+          }
+        },
+        {
+          "n": 2,
+          "actor": "zeus",
+          "input": "3",
+          "target": "W15",
+          "startup": 8,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 6
+          },
+          "note": "Κεραυνός from the Perfect Guard catches W15 (was W14, for the same reason)"
+        },
+        {
+          "n": 3,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W14",
+          "startup": 16,
+          "outcome": "hit",
+          "note": "Launches W14"
+        },
+        {
+          "n": 4,
+          "actor": "zeus",
+          "input": "1",
+          "target": "W14",
+          "startup": 9,
+          "outcome": "hit",
+          "conversion": true,
+          "note": "Air conversion. W14 dispersed"
+        },
+        {
+          "n": 5,
+          "actor": "W15",
+          "input": "1",
+          "startup": 18,
+          "outcome": "perfect-guard",
+          "claims": {
+            "zeus": {
+              "stormCharge": 35
+            }
+          }
+        },
+        {
+          "n": 6,
+          "actor": "W16",
+          "input": "2",
+          "startup": 24,
+          "outcome": "perfect-guard",
+          "claims": {
+            "zeus": {
+              "stormCharge": 50
+            }
+          }
+        },
+        {
+          "n": 7,
+          "actor": "zeus",
+          "input": "R1+3",
+          "claims": {
+            "zeus": {
+              "inState": "stormform"
+            }
+          }
+        },
+        {
+          "n": 8,
+          "actor": "zeus",
+          "input": "R1",
+          "startup": 6
+        },
+        {
+          "n": 9,
+          "actor": "zeus",
+          "input": "R1→d+2",
+          "targets": [
+            "W15",
+            "W16"
+          ],
+          "extraTargets": 3,
+          "startup": 17,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "stormCharge": 25,
+              "inState": "stormform"
+            }
+          },
+          "note": "Enhanced, AoE. Five dispersed"
+        },
+        {
+          "n": 10,
+          "actor": "W17",
+          "input": "1+2",
+          "startup": 22,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 27
+            }
+          },
+          "note": "Latches in the 28f landing"
+        },
+        {
+          "n": 11,
+          "actor": "W18",
+          "input": "d+2",
+          "startup": 22,
+          "outcome": "hit",
+          "env": {
+            "section": "U2"
+          },
+          "arena": {
+            "U2": {
+              "state": "crater"
+            }
+          },
+          "claims": {
+            "zeus": {
+              "health": 21,
+              "state": "groundBounce"
+            }
+          },
+          "note": "Drag. Crack 1 of 1, sphere forms"
+        },
+        {
+          "n": 12,
+          "actor": "W19",
+          "input": "1",
+          "startup": 18,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "zeus": {
+              "health": 12
+            }
+          },
+          "note": "Conversion inside the 30f bounce, 4 × 2.25. Pit 2 settles"
+        },
+        {
+          "n": 13,
+          "actor": "W20",
+          "input": "1",
+          "startup": 18,
+          "outcome": "perfect-guard",
+          "claims": {
+            "zeus": {
+              "stormCharge": 40
+            }
+          }
+        },
+        {
+          "n": 14,
+          "actor": "zeus",
+          "input": "3",
+          "target": "W20",
+          "startup": 8,
+          "outcome": "hit",
+          "env": {
+            "wall": "lip B"
+          },
+          "arena": {
+            "lip B": {
+              "state": "marked"
+            }
+          }
+        },
+        {
+          "n": 15,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W20",
+          "startup": 16,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W20": {
+              "state": "dispersed"
+            }
+          }
+        },
+        {
+          "n": 16,
+          "actor": "W21",
+          "input": "2",
+          "startup": 24,
+          "outcome": "perfect-guard",
+          "claims": {
+            "zeus": {
+              "stormCharge": 55
+            }
+          }
+        },
+        {
+          "n": 17,
+          "actor": "zeus",
+          "input": "3",
+          "target": "W21",
+          "startup": 8,
+          "outcome": "hit",
+          "env": {
+            "wall": "lip C"
+          },
+          "arena": {
+            "lip C": {
+              "state": "marked"
+            }
+          }
+        },
+        {
+          "n": 18,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W21",
+          "startup": 16,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W21": {
+              "state": "dispersed"
+            }
+          }
+        },
+        {
+          "n": 19,
+          "actor": "W22",
+          "input": "1",
+          "startup": 18,
+          "outcome": "perfect-guard",
+          "claims": {
+            "zeus": {
+              "stormCharge": 70
+            }
+          }
+        },
+        {
+          "n": 20,
+          "actor": "zeus",
+          "input": "R1",
+          "startup": 6,
+          "note": "Sky Step, clears the lip"
+        },
+        {
+          "n": 21,
+          "actor": "zeus",
+          "input": "R1→2",
+          "targets": [
+            "W22"
+          ],
+          "extraTargets": 2,
+          "startup": 15,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "stormCharge": 45
+            }
+          },
+          "note": "Enhanced, AoE. Three launched at the rim. 22f landing"
+        },
+        {
+          "n": 22,
+          "actor": "zeus",
+          "input": "1",
+          "target": "W22",
+          "startup": 9,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W22": {
+              "state": "dispersed"
+            }
+          },
+          "note": "Converts one. The other two fall, downed"
+        },
+        {
+          "n": 23,
+          "actor": "W23",
+          "input": "1+2",
+          "startup": 22,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 9
+            }
+          },
+          "note": "Latches after the jab"
+        },
+        {
+          "n": 24,
+          "actor": "zeus",
+          "input": "R1",
+          "startup": 6,
+          "note": "Mashes out"
+        },
+        {
+          "n": 25,
+          "actor": "zeus",
+          "input": "R1→d+2",
+          "targets": [
+            "W23"
+          ],
+          "extraTargets": 4,
+          "startup": 17,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "stormCharge": 20
+            }
+          },
+          "note": "Enhanced, AoE. Five dispersed. Stormform ends"
+        },
+        {
+          "n": 26,
+          "actor": "W24",
+          "input": "1+2",
+          "startup": 22,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 6
+            }
+          },
+          "note": "Latches in the 28f landing"
+        },
+        {
+          "n": 27,
+          "actor": "W25",
+          "input": "1+2",
+          "startup": 22,
+          "outcome": "whiff",
+          "note": "Zeus sidesteps"
+        },
+        {
+          "n": 28,
+          "actor": "zeus",
+          "input": "u+2",
+          "target": "W25",
+          "startup": 15,
+          "outcome": "hit"
+        },
+        {
+          "n": 29,
+          "actor": "zeus",
+          "input": "f+2",
+          "target": "W25",
+          "startup": 20,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W25": {
+              "state": "dispersed"
+            }
+          }
+        },
+        {
+          "n": 30,
+          "actor": "W26",
+          "input": "1+2",
+          "startup": 22,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 3
+            }
+          },
+          "note": "Latches in f+2 recovery"
+        },
+        {
+          "n": "31a",
+          "actor": "W27",
+          "input": "2",
+          "startup": 24,
+          "note": "The one strike in the ring (Notion beat 31, split in two)"
+        },
+        {
+          "n": "31b",
+          "actor": "zeus",
+          "input": "b+1",
+          "target": "W27",
+          "startup": 7,
+          "outcome": "hit",
+          "interrupts": true,
+          "claims": {
+            "W27": {
+              "state": "crumple"
+            },
+            "zeus": {
+              "stormCharge": 20
+            }
+          },
+          "note": "Parry pays no charge"
+        },
+        {
+          "n": 32,
+          "actor": "zeus",
+          "input": "2",
+          "target": "W27",
+          "startup": 16,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "W27": {
+              "state": "dispersed"
+            },
+            "zeus": {
+              "stormCharge": 20
+            }
+          }
+        },
+        {
+          "n": 33,
+          "input": "—",
+          "events": [
+            {
+              "type": "note",
+              "reason": "Hades: every wraith startup freezes"
+            }
+          ]
+        }
       ],
       "end": "No winner. Zeus at health 3, Storm Charge 20, five short of Stormform. Pits 1 and 2 open. Lips A, B, C marked."
     }
   ],
-  "final": { "zeus": { "health": 3, "stormCharge": 20, "tier": 4 } }
+  "final": {
+    "zeus": {
+      "health": 3,
+      "stormCharge": 20,
+      "tier": 4
+    }
+  }
 }

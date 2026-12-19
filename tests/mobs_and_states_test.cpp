@@ -130,23 +130,42 @@ TEST_CASE("a crater makes the lips named for that layer") {
   CHECK(r.errors.empty());
 }
 
-TEST_CASE("Zeus vs. Wraiths: the real problems are 3 already-dispersed wraiths and a pre-Rebound landing") {
+TEST_CASE("Zeus vs. Wraiths passes: opening hits retargeted, #15 is a Rebound (fixed 2026-12-19)") {
   const Report r = runFixture("zeus-vs-wraiths");
-  std::vector<std::string> got;
-  for (const auto& e : r.errors) got.push_back(std::to_string(e.round) + ":" + stepText(*e.step) + ":" + issueCodeName(e.code));
-  CHECK(got == V{"1:8:REQUIREMENT_UNMET", "1:15:FRAME_MISMATCH", "1:29:REQUIREMENT_UNMET", "2:4:REQUIREMENT_UNMET"});
+  CHECK(r.errors.empty());
   const Snapshot& z = *r.final.find("zeus");
   CHECK(z.tier == 4);
   CHECK(z.health == 3);
   CHECK(*z.resources.find("stormCharge") == 20);
+  // multiple attackers resolve independently: no "1v1 only" open rule
+  CHECK(std::none_of(r.warnings.begin(), r.warnings.end(), [](const Issue& w) { return contains(w.message, "All frame data is 1v1"); }));
+  CHECK(r.warnings.size() == 1);  // only the untimed rest/regen note is left
 }
 
-TEST_CASE("Zeus vs. Kronus (DRAFT): gauge totals, health, Χρόνος count and the pit lip are flagged") {
+TEST_CASE("Stormform: the enhanced R1→d+2 disperses a wraith in one hit; the enhanced R1→2 only launches") {
+  const Json st = j(R"({ "stormCharge": 60 })");
+  auto zeusWith = [&] { Json z = Json{{"id", "zeus"}, {"kit", zeus()}, {"tier", 4}, {"start", base()}}; z["start"]["resources"] = st; return z; };
+  const Report slam = runWith(pair(zeusWith(), wraiths(2)), j(R"([
+    { "n": 1, "actor": "zeus", "input": "R1+3" },
+    { "n": 2, "actor": "zeus", "input": "R1" },
+    { "n": 3, "actor": "zeus", "input": "R1→d+2", "targets": ["W1", "W2"], "outcome": "hit", "claims": { "W1": { "state": "dispersed" }, "W2": { "state": "dispersed" } } }
+  ])"));
+  CHECK(slam.errors.empty());
+  const Report launch = runWith(pair(zeusWith(), wraiths(1)), j(R"([
+    { "n": 1, "actor": "zeus", "input": "R1+3" },
+    { "n": 2, "actor": "zeus", "input": "R1" },
+    { "n": 3, "actor": "zeus", "input": "R1→2", "target": "W1", "outcome": "hit", "claims": { "W1": { "state": "launch" } } }
+  ])"));
+  CHECK(launch.errors.empty());
+}
+
+TEST_CASE("Zeus vs. Kronus (DRAFT): gauge, the recovery cap, Χρόνος count and the pit lip are flagged") {
   const Report r = runFixture("zeus-vs-kronus");
   std::string msgs;
   for (const auto& e : r.errors) msgs += e.message + "\n";
-  CHECK(contains(msgs, "gauge claimed 87, computed 79"));
-  CHECK(contains(msgs, "gauge claimed 176, computed 136"));
+  CHECK(contains(msgs, "gauge claimed 176, computed 177"));  // half Meter on block + 1 per 3 damage taken: round 2 within 1
+  CHECK(contains(msgs, "gauge claimed 87, computed 120"));   // round 1's prose ignored gauge from damage taken
+  CHECK(contains(msgs, "comes back from a KO with 100 health; recovery between rounds is capped at 50"));
   CHECK(contains(msgs, "chronos claimed 5, computed 6"));
   CHECK(contains(msgs, "Wall \"pit lip\" is already broken"));
   CHECK(std::any_of(r.warnings.begin(), r.warnings.end(), [](const Issue& w) { return contains(w.message, "gauge claimed 169") && w.code == IssueCode::UNTIMED; }));
