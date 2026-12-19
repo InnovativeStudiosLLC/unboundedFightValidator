@@ -52,6 +52,7 @@ struct Move {
   std::optional<Fixed> carry;
   std::optional<WallSpec> wall;
   std::optional<Int> landing;
+  std::optional<Int> recovery, whiffRecovery;  // clock: frames after the active frames (whiff: kit value if given)
   std::optional<Int> advantage;  // state moves: the actor's frame advantage once it resolves (e.g. Rebound +20)
   std::vector<Requirement> requirements;  // "requires" in JSON (a C++20 keyword)
   OrderedMap<Int> cost;
@@ -135,7 +136,24 @@ struct Kit {
 struct StateRule { std::optional<Int> window; bool convertible = false; std::optional<bool> rangeGated; std::optional<Fixed> carryRange; };
 struct Terminal { Int advantage = 0; };
 struct Stage { std::string name; Int min = 0; std::optional<Int> recovery, startup; bool cannotAct = false; };
-struct Movement { bool dash = false, guarding = false, landing = false; };
+struct Movement {
+  bool dash = false, guarding = false, landing = false;
+  // Clock: how long the token takes. `framesFrom` names a derived burst move instead
+  // (forwardDash, backDash, sidestep), so each character's dash length comes from its ratings.
+  std::optional<Int> frames;
+  std::string framesFrom;
+};
+
+// The beat clock (Phase 2). Steps carry no frame timing, so every beat's length comes from these
+// defaults plus kit data. All provisional until Jacob tunes them.
+struct Clock {
+  bool defined = false, provisional = true;
+  Int activeFrames = 0;                // frames an attack is active, between startup and recovery
+  OrderedMap<Int> recovery;            // by move kind (strike, throw, parry): frames after the active frames
+  Int stateMoveFrames = 0;             // a state move with no startup (Rebound)
+  Int haltedFrames = 0;                // Collapse: frames on one knee
+  Int collapseReturnsTo = 0;           // Exhaustion after Collapse
+};
 
 struct Rules {
   Fixed conversionMultiplier;
@@ -159,6 +177,7 @@ struct Rules {
   bool multipleAttackersIndependent = false;  // every attack resolves on its own frames; no cap
   MovementBaseline movementBaseline;  // "space" in the rules file
   bool movementProvisional = true;
+  Clock clock;
 };
 
 // ---------- arena ----------
@@ -314,6 +333,7 @@ struct LedgerRow {
   std::string actor, input, result;
   std::optional<std::string> note;
   std::optional<bool> inferred;
+  std::optional<Int> frame;  // clock only: the frame the step starts on
   OrderedMap<Snapshot> fighters;
   std::string arena;
 };

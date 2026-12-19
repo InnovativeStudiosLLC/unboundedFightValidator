@@ -1,6 +1,6 @@
 # Unbounded rules core
 
-The deterministic rules engine for every Unbounded game: standard C++20, integer and fixed-point only, with no platform APIs and no global state. Today it validates choreographed fights. It checks that every input exists in the character's kit at their tier, that every requirement and cost is met, that the arena state stays consistent, and that the resource ledgers the choreography claims match what the rules compute. Later phases add run-forward simulation, AI decisions and batch balance runs.
+The deterministic rules engine for every Unbounded game: standard C++20, integer and fixed-point only, with no platform APIs and no global state. It validates choreographed fights and runs them forward. Validation checks that every input exists in the character's kit at their tier, that every requirement and cost is met, that the arena state stays consistent, and that the resource ledgers the choreography claims match what the rules compute. Run forward (Phase 2) computes the same ledger from the inputs alone, and the beat clock applies the time-based rules: Exhaustion rest, guard regen, Momentum decay, state drains and Collapse. Later phases add AI decisions and batch balance runs.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug   # Debug = ASan + UBSan on
@@ -10,12 +10,15 @@ ctest --test-dir build --output-on-failure     # Catch2 suite, golden reports, "
 build/fight-validate fixtures/fights/zeus-vs-bia.json                 # report + round-by-round ledgers
 build/fight-validate fixtures/fights/zeus-vs-bia.json --json          # machine-readable
 build/fight-validate fixtures/fights/zeus-vs-bia.json --md reports/zeus-vs-bia.md
+build/fight-validate fixtures/fights/zeus-vs-bia.json --clock         # check claims against the timed ledger
+build/fight-sim fixtures/fights/zeus-vs-bia.json                      # ignore claims, clock on: the ledger from inputs alone
+build/fight-sim fixtures/fights/zeus-vs-bia.json --untimed            # ignore claims, no clock
 build/movement-report fixtures/rules/universal.json fixtures/kits/*.json  # derived movement per character
 ```
 
 Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.
 
-The C++ engine replaced a TypeScript validator in December 2026. It was proven byte-identical to the TypeScript output (JSON, text and Markdown reports on every fixture) before the TypeScript was deleted. The `golden_*` ctest cases pin each fight's `--json` report by SHA-256. If a deliberate rules change alters a report, check the diff and update the hash in `CMakeLists.txt`.
+The C++ engine replaced a TypeScript validator in December 2026. It was proven byte-identical to the TypeScript output (JSON, text and Markdown reports on every fixture) before the TypeScript was deleted. The `golden_*` ctest cases pin each fight's `--json` report by SHA-256. `sim_golden_*` pin `fight-sim --json` the same way. If a deliberate rules change alters a report, check the diff and update the hash in `CMakeLists.txt`.
 
 ## Layout
 
@@ -23,7 +26,7 @@ The C++ engine replaced a TypeScript validator in December 2026. It was proven b
 | --- | --- |
 | `core/` | The rules library: typed structs in, report out. No JSON, no I/O, no `float`/`double` (a CMake test enforces this). Fractions such as 2.25× or 1.5 widths are fixed-point at 1/10000. `movement` derives each character's movement from baselines × lever ratings (two accelerations: burst and sustained). `space` holds maps, positions and the per-cell floor |
 | `io/` | The JSON boundary (nlohmann/json): loading fights, kits and rules, and writing the JSON, text and Markdown reports |
-| `cli/` | `fight-validate`, `movement-report` |
+| `cli/` | `fight-validate`, `fight-sim` (the same program, claims off and clock on by default), `movement-report` |
 | `tests/` | Catch2. Ports of the original TypeScript tests, plus fixed-point, determinism and rule-decision tests |
 | `tools/` | Golden-report and no-floats checks (run by ctest) |
 | `fixtures/` | Universal rules (including the provisional `space` baselines); Zeus, Bia, Kronus and Wraith kits; four map drafts (Greek Arena, the labour site, the ruined Parthenon, the Ashen Valley); three fights from Notion (Zeus vs. Kronus is a DRAFT from prose) |

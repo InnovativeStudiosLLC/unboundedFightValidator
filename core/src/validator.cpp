@@ -136,6 +136,12 @@ struct F {
   std::optional<std::string> koAt;
   std::optional<LastAct> last;
   bool lastPG = false;
+  // clock (Phase 2): the frame of the last effort (attack, block, dash), block, and contact
+  Int lastEffort = 0, lastBlock = 0, lastContact = 0;
+  Int restAcc = 0, guardAcc = 0;  // sub-point accumulators: 60 = one point
+  bool effortMark = false, blockMark = false, contactMark = false;  // set this step; timers start when the step ends
+  OrderedMap<Int> drainAcc;
+  std::optional<Int> haltedUntil;  // Collapse
 };
 
 struct Attack {
@@ -146,6 +152,7 @@ struct Attack {
   std::string token;
   std::optional<Int> startup;
   Int recoveryPenalty = 0;
+  Int stageRecovery = 0;  // clock: the stage's extra recovery frames when the attack started
   std::optional<Int> advAtStart;
   std::optional<Vuln> wasVulnerable;
   std::optional<KitState::Enhance> enhanced;  // set if a state the attacker was in enhances this move
@@ -166,8 +173,8 @@ struct StartupInfo { std::optional<Int> total, base; std::vector<std::string> mo
 
 class Validator {
  public:
-  Validator(const Fight& fight, const Rules& rules, const OrderedMap<Kit>& kits)
-      : fight_(fight), rules_(rules), kits_(kits), arena_(fight.arena) {
+  Validator(const Fight& fight, const Rules& rules, const OrderedMap<Kit>& kits, const RunOptions& opts)
+      : fight_(fight), rules_(rules), kits_(kits), opts_(opts), arena_(fight.arena) {
     arena_.hasWalls = true;  // `arena.walls ??= {}`
   }
 
@@ -177,7 +184,10 @@ class Validator {
   const Fight& fight_;
   const Rules& rules_;
   const OrderedMap<Kit>& kits_;
+  const RunOptions opts_;
   Arena arena_;
+  Int now_ = 0;    // clock: the current frame
+  Int carry_ = 0;  // clock: frames the previous step took, applied when the next one starts
   std::vector<Issue> errors_, warnings_;
   std::set<std::string> warnedOnce_, koReported_;
   OrderedMap<F> fighters_;
@@ -454,7 +464,7 @@ class Validator {
     return WallResult::Break;
   }
   void checkArenaClaims(const std::optional<ArenaClaims>& claims, const Loc& loc) {
-    if (!claims) return;
+    if (!claims || !opts_.checkClaims) return;
     for (const auto& [id, claim] : *claims) {
       const Section* s = arena_.sections.find(id);
       const Wall* w = s ? nullptr : arena_.walls.find(id);
@@ -539,7 +549,7 @@ class Validator {
     return false;
   }
   void checkClaims(const std::optional<Claims>& claims, const Loc& loc, const std::string& what) {
-    if (!claims) return;
+    if (!claims || !opts_.checkClaims) return;
     for (const auto& [fid, claim] : *claims) {
       F* fp = fighter(fid);
       if (!fp) { err(IssueCode::LEDGER_MISMATCH, loc, what + " names \"" + fid + "\", who isn't in this fight."); continue; }
@@ -576,7 +586,7 @@ class Validator {
             const KitState* st = f.kit->states.find(sid);
             if (st && st->drainPerSecond && st->drainPerSecond->resource == k) { draining = st; break; }
           }
-          if (draining) {
+          if (draining && !opts_.clock) {
             warn(IssueCode::UNTIMED, loc, what + ": " + f.name + " " + k + " claimed " + jsString(v) + ", computed " + jsString(actual) + " before " + draining->name + "'s untimed drain. Can't check.");
           } else {
             err(IssueCode::LEDGER_MISMATCH, loc, what + ": " + f.name + " " + k + " claimed " + jsString(v) + ", computed " + jsString(actual) + ".");
@@ -623,6 +633,115 @@ class Validator {
     return g;
   }
 
+  // ---------- clock ----------
+  // Frames an attack takes from its first frame until the attacker can act again.
+  Int attackFrames(const Attack& a, Outcome outcome, const Loc& loc) {
+    const Move& m = *a.move;
+    std::optional<Int> rec = outcome == Outcome::Whiff && m.whiffRecovery ? m.whiffRecovery : m.recovery;
+    if (!rec) {
+      if (const Int* d = rules_.clock.recovery.find(m.kind)) rec = *d;
+      else warnOnce("clock-rec-" + m.kind, IssueCode::RULE_UNDEFINED, loc, "The clock has no recovery default for " + m.kind + " moves (treated as 0).");
+    }
+    return a.startup.value_or(0) + rules_.clock.activeFrames + rec.value_or(0) + a.stageRecovery;
+  }
+  Int movementFrames(const Movement& mv, const std::string& token, const F& f, const Loc& loc) {
+    if (mv.landing) return f.landingDue.value_or(0);
+    if (mv.framesFrom == "forwardDash") return f.conditions.has("Spent") ? f.move.spentForwardDash.frames : f.move.forwardDash.frames;
+    if (mv.framesFrom == "backDash") return f.move.backDash.frames;
+    if (mv.framesFrom == "sidestep") return f.move.sidestep.frames;
+    if (mv.frames) return *mv.frames;
+    warnOnce("clock-tok-" + token, IssueCode::RULE_UNDEFINED, loc, "The clock has no length for \"" + token + "\" (treated as 0f).");
+    return 0;
+  }
+  static bool windedOrWorse(const F& f) { return f.conditions.has("Winded") || f.conditions.has("Spent") || f.conditions.has("Collapse"); }
+
+  // Advance the clock one frame at a time, applying every time-based rule. Integer only:
+  // a "per second" rate adds rate to an accumulator each frame and pays out a point per 60.
+  void tick(Int frames, std::vector<std::string>& notes) {
+    if (frames <= 0) return;
+    struct Before { Int guard, exh; OrderedMap<Int> res; OrderedSet states; };
+    OrderedMap<Before> before;
+    for (const auto& [id, f] : fighters_) before.set(id, Before{f.guard, f.exhaustion, f.res, f.inStates});
+    const auto& ex = rules_.exhaustion;
+    for (Int i = 0; i < frames; ++i) {
+      ++now_;
+      for (auto& [id, f] : fighters_) {
+        if (f.ko) continue;
+        if (f.haltedUntil) {
+          if (now_ < *f.haltedUntil) continue;
+          f.haltedUntil.reset();
+          f.exhaustion = rules_.clock.collapseReturnsTo;
+          f.lastEffort = now_;
+          updateStage(f);
+          notes.push_back(f.name + " gets up from Collapse");
+        }
+        // Exhaustion rest: restFrames with no attack, block or dash, then restDrainPerSecond.
+        if (f.exhaustion > 0 && now_ - f.lastEffort > ex.restFrames) {
+          f.restAcc += ex.restDrainPerSecond;
+          while (f.restAcc >= 60 && f.exhaustion > 0) { f.restAcc -= 60; --f.exhaustion; }
+          updateStage(f);
+        } else f.restAcc = 0;
+        // Guard regen: after afterFrames without blocking, perSecond; Winded (or worse) halves it.
+        if (rules_.guardRegenPerSecond && f.guard < f.kit->guardMax && !f.conditions.has("Wither") &&
+            now_ - f.lastBlock > rules_.guardRegenAfterFrames.value_or(0)) {
+          f.guardAcc += windedOrWorse(f) ? *rules_.guardRegenPerSecond : 2 * *rules_.guardRegenPerSecond;
+          while (f.guardAcc >= 120 && f.guard < f.kit->guardMax) { f.guardAcc -= 120; ++f.guard; }
+        } else f.guardAcc = 0;
+        // Resource decay: the first step at afterFrames without contact, then every everyFrames.
+        for (const auto& [rid, def] : f.resDefs) {
+          if (!def.decay || def.decay->everyFrames <= 0 || (def.minTier && f.tier < *def.minTier)) continue;
+          const Int since = now_ - f.lastContact;
+          if (since >= def.decay->afterFrames && (since - def.decay->afterFrames) % def.decay->everyFrames == 0) {
+            f.res[rid] = resOr0(f, rid) + def.decay->amount;
+            clampRes(f, rid);
+          }
+        }
+        // State drains (Seal: gauge per second), and the state ends when its resource runs out.
+        std::vector<std::string> ended;
+        for (const auto& sid : f.inStates) {
+          const KitState* st = f.kit->states.find(sid);
+          if (!st || !st->drainPerSecond) continue;
+          const std::string& rid = st->drainPerSecond->resource;
+          Int& acc = f.drainAcc[sid];
+          acc += st->drainPerSecond->amount;
+          while (acc >= 60) { acc -= 60; f.res[rid] = resOr0(f, rid) - 1; clampRes(f, rid); }
+          const bool below = st->exitBelow ? resOr0(f, st->exitBelow->resource) < st->exitBelow->amount : resOr0(f, rid) <= 0;
+          if (below) ended.push_back(sid);
+        }
+        for (const auto& sid : ended) { f.inStates.erase(sid); f.drainAcc.erase(sid); notes.push_back(stateName(f, sid) + " ends"); }
+      }
+    }
+    std::vector<std::string> parts;
+    auto delta = [](Int d) { return d > 0 ? "+" + std::to_string(d) : "−" + std::to_string(-d); };
+    for (const auto& [id, f] : fighters_) {
+      const Before& b = *before.find(id);
+      std::vector<std::string> mine;
+      if (f.guard != b.guard) mine.push_back("guard " + delta(f.guard - b.guard));
+      if (f.exhaustion != b.exh) mine.push_back("Exhaustion " + delta(f.exhaustion - b.exh));
+      for (const auto& [rid, v] : f.res) {
+        const Int* was = b.res.find(rid);
+        if (was && *was != v) mine.push_back(rid + " " + delta(v - *was));
+      }
+      if (!mine.empty()) parts.push_back(f.name + " " + join(mine, ", "));
+    }
+    if (!parts.empty()) notes.insert(notes.begin(), "after " + std::to_string(frames) + "f: " + join(parts, "; "));
+  }
+  void effort(F& f) { f.effortMark = true; }
+  // Marks set during a step take effect when it ends: rest, regen and decay count from the end of
+  // the effort, not its first frame.
+  void settleMarks(Int stepFrames) {
+    const Int end = now_ + stepFrames;
+    for (auto& [id, f] : fighters_) {
+      if (f.effortMark) { f.lastEffort = end; f.restAcc = 0; }
+      if (f.blockMark) { f.lastBlock = end; f.guardAcc = 0; }
+      if (f.contactMark) f.lastContact = end;
+      f.effortMark = f.blockMark = f.contactMark = false;
+    }
+  }
+  void collapseCheck(F& f) {
+    if (opts_.clock && rules_.clock.haltedFrames && f.exhaustion >= 100 && !f.haltedUntil) f.haltedUntil = now_ + rules_.clock.haltedFrames;
+  }
+
   // ---------- outcomes ----------
   void applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, std::vector<std::string>& result, bool fromDefender = false);
 
@@ -665,6 +784,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
   switch (outcome) {
     case Outcome::Whiff:
       addExh(att, ex.whiff);
+      collapseCheck(att);
       att.adv.reset(); def.adv.reset();
       if (def.vulnerable && !fromDefender) def.vulnerable.reset();
       result.push_back(who + a.token + " whiffs");
@@ -677,6 +797,9 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
     case Outcome::Block:
     case Outcome::PerfectGuard: {
       addExh(att, ex.blocked);
+      collapseCheck(att);
+      def.blockMark = true; effort(def);
+      att.contactMark = def.contactMark = true;
       if (outcome == Outcome::Block) {
         if (!move.guardDamage)
           warnOnce("gd-" + att.kit->id + "-" + a.token, IssueCode::RULE_UNDEFINED, loc, att.kit->character + " " + a.token + " has no guard damage value (treated as 0).");
@@ -709,6 +832,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
     case Outcome::Absorbed:
     case Outcome::Hit: {
       const bool hit = outcome == Outcome::Hit;
+      att.contactMark = def.contactMark = true;
       if (!hit) {
         resourceEvent(def, "absorb", loc);
         if (!rules_.armourDamagePercent)
@@ -908,6 +1032,7 @@ Report Validator::run() {
   std::set<std::string> seenKits;
   for (auto& [fid, f] : fighters_) {
     if (!seenKits.insert(f.kit->id).second) continue;
+    if (opts_.clock) continue;  // the clock computes decay and drains
     for (const auto& [rid, def] : f.resDefs) {
       if (def.decay)
         warn(IssueCode::UNTIMED, fightLoc, f.kit->character + "'s " + rid + " decays after " + std::to_string(def.decay->afterFrames) +
@@ -920,7 +1045,21 @@ Report Validator::run() {
                  "/s, but steps carry no frame timing, so the drain isn't computed. " + st.drainPerSecond->resource + " claims made while it's active are downgraded to warnings.");
     }
   }
-  if (rules_.guardRegenPerSecond) {
+  if (opts_.clock) {
+    if (!rules_.clock.defined) {
+      warn(IssueCode::RULE_UNDEFINED, fightLoc, "The rules have no clock section, so every beat takes 0 frames and nothing time-based happens.");
+    } else if (rules_.clock.provisional) {
+      std::vector<std::string> rec;
+      for (const auto& [k, v] : rules_.clock.recovery) rec.push_back(k + " " + std::to_string(v) + "f");
+      warn(IssueCode::PROVISIONAL, fightLoc,
+           "Clock on. Steps carry no timing, so beat lengths are provisional defaults: attacks take startup + " + std::to_string(rules_.clock.activeFrames) +
+               "f active + recovery (" + join(rec, ", ") + ", or the kit's own), movement tokens take rules.movement frames, dashes and sidesteps use each character's derived length.");
+    }
+    if (!rules_.guardRegenPerSecond) warn(IssueCode::RULE_UNDEFINED, fightLoc, "Guard regeneration rate is undefined. The clock applies no regen.");
+    else if (rules_.guardRegenProvisional)
+      warn(IssueCode::PROVISIONAL, fightLoc, "Guard regen is provisional: " + std::to_string(rules_.guardRegenAfterFrames.value_or(0)) + "f without blocking, then +" +
+                                              std::to_string(*rules_.guardRegenPerSecond) + "/s, halved when Winded.");
+  } else if (rules_.guardRegenPerSecond) {
     warn(IssueCode::UNTIMED, fightLoc,
          "Exhaustion rest (" + std::to_string(rules_.exhaustion.restFrames) + "f idle, then −" + std::to_string(rules_.exhaustion.restDrainPerSecond) +
              "%/s) and guard regen (" + std::to_string(rules_.guardRegenAfterFrames.value_or(0)) + "f without blocking, then +" +
@@ -1000,6 +1139,9 @@ Report Validator::run() {
       loc.inferred = step.inferred.value_or(false);
       std::vector<std::string> result;
       pendingNotes_.clear();
+      if (opts_.clock) { tick(carry_, result); carry_ = 0; }
+      const Int stepFrame = now_;
+      Int stepFrames = 0;
 
       auto pushRow = [&](const std::string& actorName) {
         LedgerRow row;
@@ -1010,6 +1152,7 @@ Report Validator::run() {
         row.result = join(result, "; ");
         row.note = step.note;
         row.inferred = step.inferred;
+        if (opts_.clock) row.frame = stepFrame;
         for (const auto& [id, f] : fighters_) row.fighters.set(id, snapshot(f));
         row.arena = arenaSummary();
         rr.rows.push_back(std::move(row));
@@ -1030,7 +1173,7 @@ Report Validator::run() {
       }
       F& actor = *actorP;
 
-      if (step.at && actor.adv != step.at) {
+      if (opts_.checkClaims && step.at && actor.adv != step.at) {
         err(IssueCode::ADVANTAGE_MISMATCH, loc, actor.name + " claimed to act at " + fmt(*step.at) + ", computed " + (actor.adv ? fmt(*actor.adv) : "unknown") + ".");
       }
       const std::string koKey = std::to_string(loc.round) + ":" + actor.id;
@@ -1061,11 +1204,12 @@ Report Validator::run() {
       }
       for (const std::string& token : tokens) {
         if (const Movement* mv = rules_.movement.find(token)) {
+          if (opts_.clock) stepFrames += movementFrames(*mv, token, actor, loc);
           if (actor.bodiless) err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is bodiless: only a respawn is possible.");
           if (mv->landing) {
             if (actor.rebound) {
               err(IssueCode::FRAME_MISMATCH, loc, "Landing recovery after a landed R1→f+2: it now grants Rebound (no landing recovery, approved 2026-12-15). This beat predates that rule.");
-            } else if (step.startup && actor.landingDue && *step.startup != *actor.landingDue) {
+            } else if (opts_.checkClaims && step.startup && actor.landingDue && *step.startup != *actor.landingDue) {
               err(IssueCode::FRAME_MISMATCH, loc, "Landing claimed " + std::to_string(*step.startup) + "f; the last air move lands in " + std::to_string(*actor.landingDue) + "f.");
             } else if (!actor.landingDue && !actor.airborne) {
               warn(IssueCode::RULE_UNDEFINED, loc, actor.name + " lands, but no air move with a landing value preceded it.");
@@ -1074,7 +1218,7 @@ Report Validator::run() {
             actor.airborne = false; actor.airUsed = false; actor.landingDue.reset(); actor.rebound = false;
             continue;
           }
-          if (mv->dash) addExh(actor, rules_.exhaustion.dash);
+          if (mv->dash) { addExh(actor, rules_.exhaustion.dash); effort(actor); collapseCheck(actor); }
           if (mv->guarding) actor.guarding = true;
           if (token != "—" && token != "guard" && actor.airborne) { actor.airborne = false; actor.airUsed = false; actor.rebound = false; }
           continue;
@@ -1180,7 +1324,8 @@ Report Validator::run() {
         const std::string modsText = su.mods.empty() ? std::string() : " (" + std::to_string(*su.base) + " base " + join(su.mods, ", ") + ")";
         if (enterAir || move.kind == "state" || move.kind == "movement") {
           actor.last = LastAct{token, std::nullopt};
-          if (step.startup && tokens.back() == token && su.total && *su.total != *step.startup) {
+          if (opts_.clock) stepFrames += su.total ? *su.total : rules_.clock.stateMoveFrames;
+          if (opts_.checkClaims && step.startup && tokens.back() == token && su.total && *su.total != *step.startup) {
             err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f, computed " + std::to_string(*su.total) + "f" + modsText + ".");
           }
           if (!entersState && !respawns) result.push_back(token == "R1" && enterAir ? "Sky Step" : token);
@@ -1192,10 +1337,11 @@ Report Validator::run() {
         bool aoeState = false;
         for (const auto& s : statesAtStart) if (const KitState* st = actor.kit->states.find(s); st && st->aoe) aoeState = true;
         if (isAoE && !aoeState) err(IssueCode::REQUIREMENT_UNMET, loc, token + " hits several targets, but " + actor.name + " isn't in an area-of-effect state.");
-        if (step.startup && su.total && *su.total != *step.startup) {
+        if (opts_.checkClaims && step.startup && su.total && *su.total != *step.startup) {
           err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f startup, computed " + std::to_string(*su.total) + "f" + modsText + ".");
         }
         if (isAir) actor.landingDue = move.landing;
+        effort(actor);
         for (F* target : tgts) {
           Attack a;
           a.serial = nextSerial_++;
@@ -1205,6 +1351,7 @@ Report Validator::run() {
           a.token = token;
           a.startup = su.total;
           a.recoveryPenalty = rules_.recoveryPenaltyAffectsAdvantage ? stageOf(actor).recovery.value_or(0) : 0;
+          a.stageRecovery = stageOf(actor).recovery.value_or(0);
           a.advAtStart = actor.adv;
           a.wasVulnerable = target->vulnerable;
           for (const auto& sid : statesAtStart)
@@ -1235,6 +1382,7 @@ Report Validator::run() {
           const Attack copy = *p;
           removePending(copy.serial);
           applyOutcome(copy, *step.resolves, loc, result, copy.attacker != &actor);
+          if (opts_.clock) stepFrames = std::max(stepFrames, attackFrames(copy, *step.resolves, loc));
         }
       }
       if (step.interrupts) {
@@ -1258,7 +1406,12 @@ Report Validator::run() {
 
       if (!attacks.empty()) {
         if (step.outcome) {
-          for (const auto& a : attacks) applyOutcome(a, *step.outcome, loc, result);
+          Int longest = 0;
+          for (const auto& a : attacks) {
+            applyOutcome(a, *step.outcome, loc, result);
+            if (opts_.clock) longest = std::max(longest, attackFrames(a, *step.outcome, loc));
+          }
+          stepFrames += longest;
           if (step.extraTargets && *step.extraTargets != 0) result.push_back("and " + std::to_string(*step.extraTargets) + " more");
         } else if (!step.resolves) {
           for (const auto& old : pendings_) {
@@ -1286,7 +1439,7 @@ Report Validator::run() {
       for (auto& [id, f] : fighters_) checkTierUp(f);
       result.insert(result.end(), pendingNotes_.begin(), pendingNotes_.end());
 
-      for (const auto& [fid, v] : step.adv) {
+      if (opts_.checkClaims) for (const auto& [fid, v] : step.adv) {
         F* f = fighter(fid);
         if (!f) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "Advantage claim for \"" + fid + "\", who isn't in this fight."); continue; }
         if (f->adv != v) {
@@ -1299,6 +1452,8 @@ Report Validator::run() {
       checkClaims(step.claims, loc, "Step " + stepText(step.n));
       checkArenaClaims(step.arena, loc);
       pushRow(actor.name);
+      carry_ = stepFrames;
+      if (opts_.clock) settleMarks(stepFrames);
     }
     for (const auto& p : pendings_) {
       warn(IssueCode::UNRESOLVED_ATTACK, rloc, p.attacker->name + "'s " + p.token + " from step " + stepText(p.step->n) + " never resolved by round end.");
@@ -1320,8 +1475,8 @@ Report Validator::run() {
 
 }  // namespace
 
-Report validateFight(const Fight& fight, const Rules& rules, const OrderedMap<Kit>& kits) {
-  return Validator(fight, rules, kits).run();
+Report validateFight(const Fight& fight, const Rules& rules, const OrderedMap<Kit>& kits, const RunOptions& opts) {
+  return Validator(fight, rules, kits, opts).run();
 }
 
 }  // namespace ub

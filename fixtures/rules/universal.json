@@ -114,35 +114,27 @@
     ]
   },
   "movement": {
-    "walk in": {},
-    "walk back": {},
-    "walk": {},
-    "sidestep": {},
-    "dash": {
-      "exhaustion": "dash"
-    },
-    "side dash": {
-      "exhaustion": "dash"
-    },
-    "guard": {
-      "guarding": true
-    },
-    "quick-rise": {
-      "rises": true
-    },
-    "rise": {
-      "rises": true
-    },
-    "recover": {
-      "rises": true
-    },
-    "—": {},
-    "landing": {
-      "landing": true
-    },
-    "(landing)": {
-      "landing": true
-    }
+    "walk in": { "frames": 30 },
+    "walk back": { "frames": 30 },
+    "walk": { "frames": 30 },
+    "sidestep": { "frames": "sidestep" },
+    "dash": { "exhaustion": "dash", "frames": "forwardDash" },
+    "side dash": { "exhaustion": "dash", "frames": "sidestep" },
+    "guard": { "guarding": true, "frames": 0 },
+    "quick-rise": { "rises": true, "frames": 20 },
+    "rise": { "rises": true, "frames": 30 },
+    "recover": { "rises": true, "frames": 25 },
+    "—": { "frames": 0 },
+    "landing": { "landing": true },
+    "(landing)": { "landing": true }
+  },
+  "clock": {
+    "provisional": true,
+    "activeFrames": 2,
+    "recovery": { "strike": 16, "throw": 24, "parry": 20 },
+    "stateMoveFrames": 20,
+    "collapse": { "frames": 90, "returnsTo": 60 },
+    "note": "Phase 2 (2026-12-19). Steps carry no frame timing, so each beat's length is computed: an attack is startup + active + recovery (a kit's own recovery or whiffRecovery wins; Winded/Spent add their +2f), a movement token takes its frames here, and dash/sidestep lengths come from each character's ratings. Walk tokens are 30f, quick-rise 20f, rise 30f, recover 25f, guard and — take no time of their own. Every number except Collapse (90f, back at 60%, Combat State System) is a provisional default."
   },
   "space": {
     "provisional": true,

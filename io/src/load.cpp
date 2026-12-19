@@ -184,6 +184,8 @@ Move parseMove(const Json& j, const std::string& ctx0) {
   m.carry = optFixed(j, "carry", ctx);
   if (has(j, "wall")) { WallSpec w; w.range = optFixed(j.at("wall"), "range", ctx + ".wall"); m.wall = w; }
   m.landing = optInt(j, "landing", ctx);
+  m.recovery = optInt(j, "recovery", ctx);
+  m.whiffRecovery = optInt(j, "whiffRecovery", ctx);
   m.advantage = optInt(j, "advantage", ctx);
   if (has(j, "requires")) for (const auto& r : j.at("requires")) m.requirements.push_back(parseRequirement(r, ctx + ".requires[]"));
   m.cost = intMap(j, "cost", ctx);
@@ -695,7 +697,28 @@ Rules parseRules(const Json& j) {
     mv.dash = optStr(m, "exhaustion", "rules.movement." + tok) == std::optional<std::string>("dash");
     mv.guarding = flag(m, "guarding");
     mv.landing = flag(m, "landing");
+    if (has(m, "frames")) {
+      const Json& fr = m.at("frames");
+      if (fr.is_string()) {
+        mv.framesFrom = fr.get<std::string>();
+        if (mv.framesFrom != "forwardDash" && mv.framesFrom != "backDash" && mv.framesFrom != "sidestep")
+          bad("rules.movement." + tok + ".frames: \"" + mv.framesFrom + "\" isn't forwardDash, backDash or sidestep.");
+      } else mv.frames = optInt(m, "frames", "rules.movement." + tok);
+    }
     r.movement.set(tok, mv);
+  }
+  if (has(j, "clock")) {
+    const Json& c = j.at("clock");
+    const std::string ctx = "rules.clock";
+    r.clock.defined = true;
+    r.clock.provisional = flag(c, "provisional");
+    r.clock.activeFrames = reqInt(c, "activeFrames", ctx);
+    r.clock.recovery = intMap(c, "recovery", ctx);
+    r.clock.stateMoveFrames = reqInt(c, "stateMoveFrames", ctx);
+    if (has(c, "collapse")) {
+      r.clock.haltedFrames = reqInt(c.at("collapse"), "frames", ctx + ".collapse");
+      r.clock.collapseReturnsTo = reqInt(c.at("collapse"), "returnsTo", ctx + ".collapse");
+    }
   }
   return r;
 }

@@ -61,6 +61,14 @@ Notion has **no beat tables** for this fight. The fixture follows the prose in o
 | R5 start | Χρόνος: the prose says five stacks. Round 4 lands a throw (5) and a Δεσμός grab (6), and Καταπίνω is a grab too, so it's 6 (Tier 10 max) |
 | R5 #19 | Kronus is computed down by the exit punish. That rests on inferred conversion inputs, so it's weak |
 
+## What the clock showed (Phase 2, 2026-12-19)
+
+**Run forward already worked.** With every claim stripped, Zeus vs. Bia and Zeus vs. Wraiths produce the ledger the validator accepts, row for row. Claims were only ever checked, never used.
+
+**Zeus vs. Bia on the clock** (`reports/zeus-vs-bia-clock.md`, all provisional numbers): the approved beats assume no time passes between them. With 60f-then-10/s guard regen, Zeus regains about 40 guard over the fight (77 → 59 at #11 becomes 78, and #23 is 60, not 19). **Bia's guard break at #29 never happens:** Zeus is at 36, not 0, so there's no stagger. With rest, Bia ends at Exhaustion 86 (Winded) instead of 95 (Spent), so her Spent +2f startups at #28–#29 don't apply. Momentum never decays: she makes contact too often. Zeus vs. Wraiths still passes on the clock.
+
+**Your call:** the guard-break route needs one of these: slower regen (5/s, or a longer delay), regen only in neutral (not while attacking), or Zeus vs. Bia beats that let time pass less. The same choice decides how much Exhaustion matters at all, since rest clears it fast between exchanges.
+
 ## How Notion maps to the schema
 
 | Notion | Schema |
