@@ -1,0 +1,75 @@
+// fight-validate: same arguments, output and exit codes as `node src/cli.ts`.
+// Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.
+
+#include <algorithm>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "unbounded/io.hpp"
+#include "unbounded/validator.hpp"
+
+namespace {
+
+bool endsWith(const std::string& s, const std::string& suf) { return s.size() >= suf.size() && s.compare(s.size() - suf.size(), suf.size(), suf) == 0; }
+
+// new Date().toLocaleDateString("en-CA"): the local date as YYYY-MM-DD.
+std::string today() {
+  std::time_t t = std::time(nullptr);
+  std::tm tm{};
+#if defined(_WIN32)
+  localtime_s(&tm, &t);
+#else
+  localtime_r(&t, &tm);
+#endif
+  char buf[16];
+  std::strftime(buf, sizeof buf, "%Y-%m-%d", &tm);
+  return buf;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  const std::vector<std::string> args(argv + 1, argv + argc);
+  std::set<std::string> flags;
+  for (const auto& a : args) if (a.rfind("--", 0) == 0) flags.insert(a);
+  std::optional<std::string> mdOut;
+  if (auto it = std::find(args.begin(), args.end(), "--md"); it != args.end() && it + 1 != args.end() && endsWith(*(it + 1), ".md")) mdOut = *(it + 1);
+  std::vector<std::string> files;
+  for (const auto& a : args) if (a.rfind("--", 0) != 0 && a != mdOut) files.push_back(a);
+
+  if (files.empty() || flags.count("--help")) {
+    std::cout << "Usage: fight-validate <fight.json> [--md [out.md]] [--json] [--no-ledger] [--rules <rules.json>]\n\n"
+                 "Validates one choreographed fight against the fighters' kits and the universal rules.\n"
+                 "Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.\n";
+    return files.empty() ? 2 : 0;
+  }
+
+  std::optional<std::string> rulesOverride;
+  if (auto it = std::find(args.begin(), args.end(), "--rules"); it != args.end() && it + 1 != args.end()) rulesOverride = *(it + 1);
+  std::string fightPath;
+  for (const auto& f : files) if (f != rulesOverride) { fightPath = f; break; }
+
+  try {
+    const ub::Loaded loaded = ub::loadFight(fightPath, rulesOverride);
+    const ub::Report report = ub::validateFight(loaded.fight, loaded.rules, loaded.kits);
+    if (flags.count("--md")) {
+      const std::string md = ub::formatMarkdown(report, loaded.fight, today());
+      if (mdOut) {
+        const std::filesystem::path p(*mdOut);
+        if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path());
+        std::ofstream(p, std::ios::binary) << md << "\n";
+        std::cout << (report.pass ? "PASS" : "FAIL") << " — " << report.errors.size() << " error(s), " << report.warnings.size() << " warning(s). Report: " << *mdOut << "\n";
+      } else std::cout << md << "\n";
+    } else if (flags.count("--json")) std::cout << ub::reportJsonText(report) << "\n";
+    else std::cout << ub::formatReport(report, !flags.count("--no-ledger")) << "\n";
+    return report.pass ? 0 : 1;
+  } catch (const std::exception& e) {
+    std::cerr << "Couldn't validate " << fightPath << ": " << e.what() << "\n";
+    return 2;
+  }
+}

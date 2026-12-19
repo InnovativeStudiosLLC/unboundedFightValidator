@@ -1,6 +1,6 @@
 # Zeus vs. Kronus (Prequel Act 1)
 
-Fight Ledger No. 1 · Outcome: Escape (Zeus leaves after Round 5) · [Notion](https://app.notion.com/p/3d60596e1aaa81a5b02dcd98b70cd1ee) · Checked 2026-12-16
+Fight Ledger No. 1 · Outcome: Escape (Zeus leaves after Round 5) · [Notion](https://app.notion.com/p/3d60596e1aaa81a5b02dcd98b70cd1ee) · Checked 2026-12-19
 
 > ⚠️ **DRAFT fixture.** Notion has prose only, no beat tables. Steps follow the prose in order; inputs the prose doesn't name are marked inferred. Numbers asserted are only the ones the prose states: gauge totals, Χρόνος stacks, jab startup, guard chip, arena cracks.
 

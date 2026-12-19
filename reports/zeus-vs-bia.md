@@ -1,9 +1,8 @@
 # Zeus vs. Bia (the hold)
 
-Fight Ledger No. 6 · Outcome: Stall / Delay · [Notion](https://app.notion.com/p/3d90596e1aaa81258b40c6e642618302) · Checked 2026-12-16
+Fight Ledger No. 6 · Outcome: Stall / Delay · [Notion](https://app.notion.com/p/3d90596e1aaa81258b40c6e642618302) · Checked 2026-12-19
 
-> **❌ Not legal yet: 4 beats break the rules.** Frame advantage (4).
-> Everything else checks out, including arena state (sections, cracks, walls) and ledger claims (health, guard, exhaustion, resources, stacks).
+> **✅ Legal.** Every beat checks out under the current kits, with 6 open rule(s) noted below.
 
 | Check | Result |
 | --- | --- |
@@ -12,19 +11,10 @@ Fight Ledger No. 6 · Outcome: Stall / Delay · [Notion](https://app.notion.com/
 | Resource costs | ✅ |
 | Arena state (sections, cracks, walls) | ✅ |
 | Startup and landing frames | ✅ |
-| Frame advantage | ❌ 4 |
+| Frame advantage | ✅ |
 | Ledger claims (health, guard, Exhaustion, resources, stacks) | ✅ |
 | Follow-ups fit their windows | ✅ |
 | Every attack resolves | ✅ |
-
-## Problems
-
-| Beat | Phase | Problem |
-| --- | --- | --- |
-| #23 Bia `1` | The Pit | Bia claimed −2, computed −4 — Winded adds +2f recovery, which the claim leaves out |
-| #25 Bia `1+2` | The Pit | Bia claimed to act at −4, computed −6 |
-| #30 Bia `u+1` | The Pit | Bia claimed +3, computed +1 — Spent adds +2f recovery, which the claim leaves out |
-| #31 Bia `1` | The Pit | Bia claimed −2, computed −4 — Spent adds +2f recovery, which the claim leaves out |
 
 ## Open rules
 
@@ -97,15 +87,15 @@ Arena: Section A: crater, layer-2 floor at 0/2 cracks · Wall A-lip: intact
 | 20 | Bia | `rise, dash` | — | 36 · 23 · 0 | 19 · 100 · **52** · M 0 _now Winded_ |  |
 | 21 | Bia | `f+2` | Whiffs | 36 · 23 · 0 | 19 · 100 · **60** · M 0 | Zeus sidesteps |
 | 22 | Zeus | — | — | 36 · 23 · 0 | 19 · 100 · 60 · M 0 | Doesn't punish |
-| ❌ 23 | Bia | `1` | Blocked | 36 · **19** · 0 | 19 · 100 · **64** · M 0 |  |
+| 23 | Bia | `1` | Blocked | 36 · **19** · 0 | 19 · 100 · **64** · M 0 |  |
 | 24 | Bia | `R1` | Perfect Guarded | 36 · 19 · 0 | 19 · 100 · **68** · M 0 |  |
-| ❌ 25 | Bia | `1+2` | Pending (12f), resolved later | 36 · 19 · 0 | 19 · 100 · 68 · M 0 |  |
+| 25 | Bia | `1+2` | Pending (12f), resolved later | 36 · 19 · 0 | 19 · 100 · 68 · M 0 |  |
 | 26 | Zeus | `1` | Interrupts Bia's 1+2; hits for 5 | 36 · 19 · 0 | **14** · 100 · 68 · M 0 |  |
 | 27 | Bia | `u+2` | Whiffs | 36 · 19 · 0 | 14 · 100 · **76** · M 0 _now Spent_ | Sidestep |
 | 28 | Bia | `f+1` | Blocked | 36 · **13** · 0 | 14 · 100 · **80** · M 0 |  |
 | 29 | Bia | `f+3` | Blocked; guard break → stagger, guard refills to 50 | 36 · **50** · 0 _stagger_ | 14 · 100 · **84** · M 0 | Guard break → stagger |
-| ❌ 30 | Bia | `u+1` | Hits for 8 | **28** · 50 · 0 | 14 · 100 · 84 · M **1** | Her 2 (22f while Spent) doesn't fit the stagger |
-| ❌ 31 | Bia | `1` | Blocked | 28 · **46** · 0 | 14 · 100 · **88** · M 1 |  |
+| 30 | Bia | `u+1` | Hits for 8 | **28** · 50 · 0 | 14 · 100 · 84 · M **1** | Her 2 (22f while Spent) doesn't fit the stagger |
+| 31 | Bia | `1` | Blocked | 28 · **46** · 0 | 14 · 100 · **88** · M 1 |  |
 | 32 | Zeus | `guard` | — | 28 · 46 · 0 | 14 · 100 · 88 · M 1 |  |
 | 33 | Bia | `1+2` | Hits for 20 → wall splat | **8** · 46 · 0 _wall splat_ | 14 · 100 · 88 · M **2** | Throws beat holding. Carried 1.5 widths into the lip |
 | 34 | Bia | `dash` | — | 8 · 46 · 0 _wall splat_ | 14 · 100 · **91** · M 2 | Spent dashes are shorter. Out of range. No conversion |

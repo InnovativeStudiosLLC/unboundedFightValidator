@@ -1,6 +1,6 @@
 # Zeus vs. Wraiths (Underworld)
 
-Fight Ledger No. 2 · Outcome: Stall / Delay · [Notion](https://app.notion.com/p/3d90596e1aaa81aa95afe8ddad447f04) · Checked 2026-12-16
+Fight Ledger No. 2 · Outcome: Stall / Delay · [Notion](https://app.notion.com/p/3d90596e1aaa81aa95afe8ddad447f04) · Checked 2026-12-19
 
 > **❌ Not legal yet: 4 beats break the rules.** Tier, requirements, Sky Step limit, throws, interrupts, KOs (3); Startup and landing frames (1).
 > Everything else checks out, including arena state (sections, cracks, walls) and ledger claims (health, guard, exhaustion, resources, stacks).

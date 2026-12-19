@@ -1,21 +1,34 @@
-# Unbounded fight validator
+# Unbounded rules core
 
-Checks that a choreographed Unbounded fight is mechanically legal: every input exists in the character's kit at their tier, every requirement and cost is met, the arena state stays consistent, and the resource ledgers the choreography claims match what the rules compute. Private tool.
+The deterministic rules engine for every Unbounded game: standard C++20, integer and fixed-point only, with no platform APIs and no global state. Today it validates choreographed fights. It checks that every input exists in the character's kit at their tier, that every requirement and cost is met, that the arena state stays consistent, and that the resource ledgers the choreography claims match what the rules compute. Later phases add run-forward simulation, AI decisions and batch balance runs.
 
 ```sh
-npm install                # dev only: typescript + @types/node for the type-check
-npm test                   # node --test
-npm run typecheck
-node src/cli.ts fixtures/fights/zeus-vs-bia.json            # report + round-by-round ledgers
-node src/cli.ts fixtures/fights/zeus-vs-bia.json --md reports/zeus-vs-bia.md   # readable Markdown report
-npm run report                                               # Markdown report for every fight in fixtures/fights
-node src/cli.ts fixtures/fights/zeus-vs-bia.json --json     # machine-readable
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug   # Debug = ASan + UBSan on
+cmake --build build -j
+ctest --test-dir build --output-on-failure     # Catch2 suite, golden reports, "no floats in the core" check
+
+build/fight-validate fixtures/fights/zeus-vs-bia.json                 # report + round-by-round ledgers
+build/fight-validate fixtures/fights/zeus-vs-bia.json --json          # machine-readable
+build/fight-validate fixtures/fights/zeus-vs-bia.json --md reports/zeus-vs-bia.md
 ```
 
-Node ≥ 22.18 runs the TypeScript directly (type stripping). There's no build step and no runtime dependencies.
+Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.
 
-- `SCHEMA.md`: kit, fight and rules formats, and the report codes
-- `RETURN.md`: how Notion maps to the schema, what the real fight showed, and Notion gaps
-- `src/engine.ts`: the validator
-- `fixtures/`: universal rules; Zeus, Bia, Kronus and Wraith kits; three fights from Notion (Zeus vs. Kronus as a DRAFT from prose, Zeus vs. Wraiths, Zeus vs. Bia)
-- `reports/`: generated Markdown reports, one per fight (`npm run report`)
+The C++ engine replaced a TypeScript validator in December 2026. It was proven byte-identical to the TypeScript output (JSON, text and Markdown reports on every fixture) before the TypeScript was deleted. The `golden_*` ctest cases pin each fight's `--json` report by SHA-256. If a deliberate rules change alters a report, check the diff and update the hash in `CMakeLists.txt`.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `core/` | The rules library: typed structs in, report out. No JSON, no I/O, no `float`/`double` (a CMake test enforces this). Fractions such as 2.25× or 1.5 widths are fixed-point at 1/10000 |
+| `io/` | The JSON boundary (nlohmann/json): loading fights, kits and rules, and writing the JSON, text and Markdown reports |
+| `cli/` | `fight-validate` |
+| `tests/` | Catch2. Ports of the original TypeScript tests, plus fixed-point, determinism and rule-decision tests |
+| `tools/` | Golden-report and no-floats checks (run by ctest) |
+| `fixtures/` | Universal rules; Zeus, Bia, Kronus and Wraith kits; three fights from Notion (Zeus vs. Kronus is a DRAFT from prose) |
+| `reports/` | Generated Markdown reports, one per fight |
+| `third_party/` | Vendored single headers: nlohmann/json 3.11.3, Catch2 2.13.10 |
+| `SCHEMA.md` | Kit, fight and rules formats, and the report codes |
+| `RETURN.md` | How Notion maps to the schema, what the fights showed, and Notion gaps |
+
+The loader rejects a fraction anywhere the core needs a whole number (exit 2). The TypeScript accepted one silently.

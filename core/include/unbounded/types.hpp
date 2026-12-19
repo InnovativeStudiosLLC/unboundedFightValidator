@@ -1,0 +1,314 @@
+#pragma once
+// Kits, fights, rules and reports as typed structs. SCHEMA.md documents the JSON forms; the io library
+// converts between the two. Nothing in the core knows about JSON, Notion, Unreal or the UI.
+//
+// C++ notes for a .NET reader:
+// - Every struct here is a plain value type (like a C# struct or record). Copying copies everything;
+//   there are no hidden references, no shared ownership and no garbage collector to think about.
+// - std::optional<T> is Nullable<T>, and also stands in for "the key was missing" in the JSON.
+// - OrderedMap/OrderedSet (ordered.hpp) keep insertion order, like JS objects and Sets.
+
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
+
+#include "unbounded/fixed.hpp"
+#include "unbounded/ordered.hpp"
+
+namespace ub {
+
+enum class Outcome { Hit, Block, PerfectGuard, Whiff, Absorbed, Interrupted };
+
+// ---------- kits ----------
+
+struct Startup {
+  enum class Kind { None, Number, Split } kind = Kind::None;  // None = missing or null
+  Int value = 0;
+  std::optional<Int> ground, air;
+};
+
+struct Requirement {
+  enum class Type { Airborne, Bodiless, AfterHit, AfterPerfectGuard, MinResource, InState } type{};
+  std::string input;     // AfterHit
+  std::string resource;  // MinResource
+  Int amount = 0;        // MinResource
+  std::string state;     // InState
+};
+
+struct WallSpec { std::optional<Fixed> range; };
+struct DamagePerResource { std::string resource; Fixed perUnit; };
+
+struct Move {
+  std::string input;
+  std::optional<std::string> name;
+  Int tier = 0;
+  std::string kind;  // strike | throw | parry | movement | state
+  Startup startup;
+  std::optional<Int> onBlock, onHit;
+  std::optional<std::string> hitState, counterHitState;
+  std::optional<Int> damage, guardDamage;
+  std::optional<Fixed> carry;
+  std::optional<WallSpec> wall;
+  std::optional<Int> landing;
+  std::vector<Requirement> requirements;  // "requires" in JSON (a C++20 keyword)
+  OrderedMap<Int> cost;
+  std::vector<std::string> effects, hitEffects;
+  std::optional<bool> grab;
+  bool airTargetOnly = false;
+  std::optional<OrderedMap<Int>> onHitGain;
+  OrderedMap<OrderedMap<Int>> stateCost;
+  std::optional<std::string> costUndefined;
+  std::optional<DamagePerResource> damagePerResource;
+
+  bool hasEffect(std::string_view e) const {
+    for (const auto& x : effects) if (x == e) return true;
+    return false;
+  }
+  bool hasHitEffect(std::string_view e) const {
+    for (const auto& x : hitEffects) if (x == e) return true;
+    return false;
+  }
+};
+
+struct Decay { Int afterFrames = 0, everyFrames = 0, amount = 0; };
+
+struct ResourceDef {
+  std::optional<Int> minTier, min, max, start;
+  OrderedMap<Int> events;                       // hit, absorb, blocked, perfectGuarded, perfectGuard, grab, convert:<state>
+  OrderedMap<OrderedMap<Int>> eventsInState;
+  std::vector<std::string> undefinedEvents;
+  std::optional<Decay> decay;
+  bool resetsAtRoundStart = false;
+};
+
+struct Layer {
+  Int level = 0;
+  std::string resource;
+  Int threshold = 0;
+  Int minTier = 0;
+  Fixed damageBonus;
+  std::vector<std::string> armourRemovedFrom;
+};
+
+struct Respawn { Int minTier = 0; std::string input; Int restoresHealth = 0; };
+struct KoByHits { Int conversion = 0, normal = 0; std::optional<std::string> label; };
+
+struct KitState {
+  struct CostPerUse { std::string prefix, resource; Int amount = 0; };
+  struct ResourceAmount { std::string resource; Int amount = 0; };
+  std::string name;
+  std::optional<CostPerUse> costPerUse;
+  std::optional<ResourceAmount> exitBelow, drainPerSecond;
+  bool aoe = false;
+};
+
+struct Inflict {
+  std::string key, label, on;
+  Int amount = 0, max = 0, startupPerStack = 0;
+  std::optional<std::string> doubledInState;
+};
+
+struct Kit {
+  std::string id, character, status;
+  Int healthMax = 0, guardMax = 0;
+  OrderedMap<ResourceDef> resources;
+  std::vector<Layer> layers;
+  std::optional<Respawn> respawn;
+  std::optional<KoByHits> koByHits;
+  OrderedMap<KitState> states;
+  std::vector<Inflict> inflicts;
+  std::vector<Move> moves;
+};
+
+// ---------- rules ----------
+
+struct StateRule { std::optional<Int> window; bool convertible = false; std::optional<bool> rangeGated; std::optional<Fixed> carryRange; };
+struct Terminal { Int advantage = 0; };
+struct Stage { std::string name; Int min = 0; std::optional<Int> recovery, startup; bool cannotAct = false; };
+struct Movement { bool dash = false, guarding = false, landing = false; };
+
+struct Rules {
+  Fixed conversionMultiplier;
+  OrderedMap<StateRule> states;
+  OrderedMap<Terminal> terminal;
+  Int perfectGuardDamage = 0;
+  std::string guardBreakState;
+  Int guardBreakRefill = 0;
+  std::optional<Int> guardRegenPerSecond;
+  bool craterBounceStillBounces = false;
+  bool recoveryPenaltyAffectsAdvantage = false;
+  struct Exhaustion { Int whiff = 0, blocked = 0, dash = 0, restFrames = 0, restDrainPerSecond = 0; std::vector<Stage> stages; } exhaustion;
+  OrderedMap<Movement> movement;
+};
+
+// ---------- arena ----------
+// Report JSON must reproduce the input's key order, including keys the validator doesn't use, so each
+// arena object remembers its own key order and keeps unknown keys as opaque JSON text.
+
+struct KeyOrder {
+  std::vector<std::string> keys;                              // keys in input order
+  std::vector<std::pair<std::string, std::string>> unknown;  // key → raw JSON text
+};
+
+struct Lip {
+  enum class Kind { None, List, ByLayer } kind = Kind::None;
+  std::vector<std::string> list;
+  OrderedMap<std::vector<std::string>> byLayer;
+};
+
+struct Stratum { Int layer = 0, crackLimit = 0; KeyOrder order; };
+struct Section { Int layer = 0, cracks = 0; std::optional<std::string> state; Lip lip; KeyOrder order; };
+struct Wall { std::string state = "intact"; KeyOrder order; };
+
+struct Arena {
+  std::optional<std::string> name;
+  std::vector<Stratum> strata;
+  OrderedMap<Section> sections;
+  OrderedMap<Wall> walls;
+  bool hasWalls = false;  // the input had a "walls" key (otherwise it's added at the end, as `??=` does)
+  KeyOrder order;
+};
+
+// ---------- fights ----------
+
+// A claimed value. Claims compare by strict equality, so the JSON type matters.
+struct Value {
+  enum class Kind { Number, String, Bool, Null, Other } kind = Kind::Null;
+  Int number = 0;
+  std::string text;  // String: the string. Other: how JS String() would print it.
+  bool flag = false;
+};
+
+using FighterClaim = OrderedMap<Value>;
+using Claims = OrderedMap<FighterClaim>;
+using ArenaClaims = OrderedMap<OrderedMap<Value>>;
+
+using StepN = std::variant<Int, std::string>;
+
+struct FightEvent {
+  std::string type;  // ko | set | exitState | tier | note | crack | wall
+  std::vector<std::string> fighters;
+  std::optional<Int> extra;
+  std::string reason;
+  std::string fighter;
+  OrderedMap<Int> values;
+  std::string state;
+  Int tier = 0;
+  std::optional<std::string> section, wall, wallState;
+};
+
+struct Env { std::optional<std::string> section, wall, terminal; };
+
+struct Step {
+  StepN n;
+  std::optional<std::string> actor, target;
+  std::optional<std::vector<std::string>> targets;
+  std::optional<Int> extraTargets;
+  bool expectEmpty = false;
+  std::optional<std::string> resolvesFor;
+  std::string input;
+  std::optional<Int> startup, at;
+  std::optional<Outcome> outcome, resolves;
+  bool interrupts = false, conversion = false, counterHit = false;
+  std::optional<Env> env;
+  OrderedMap<Int> adv;
+  std::optional<Claims> claims;
+  std::optional<ArenaClaims> arena;
+  std::optional<std::vector<FightEvent>> arenaEvents, events;
+  std::optional<bool> inferred;
+  std::optional<std::string> note;
+};
+
+struct Round {
+  std::string name;
+  std::optional<OrderedMap<OrderedMap<Int>>> sets;
+  std::optional<std::string> setReason;
+  std::optional<Claims> claims;
+  std::optional<ArenaClaims> arena;
+  std::vector<Step> steps;
+  std::optional<std::string> end;
+};
+
+struct TierUp { std::string resource; Int at = 0, tier = 0; };
+
+struct FighterEntry {
+  std::string id;
+  std::optional<std::string> name;
+  Int tier = 0;
+  std::optional<Int> count;
+  std::optional<std::string> group;
+  OrderedMap<ResourceDef> resources;
+  std::optional<TierUp> tierUp;
+  struct Start { Int health = 0, guard = 0, exhaustion = 0; OrderedMap<Int> resources; std::vector<std::string> conditions; } start;
+};
+
+struct Fight {
+  std::string id, title, status;
+  std::optional<Int> no;
+  std::optional<std::string> sourceUrl, sourceOutcome, draftNote;
+  std::string roundMode = "phases";
+  std::vector<FighterEntry> fighters;
+  Arena arena;
+  std::vector<Round> rounds;
+  std::optional<Claims> final;
+};
+
+// ---------- report ----------
+
+enum class IssueCode {
+  UNKNOWN_MOVE, RESOURCE_BELOW_COST, REQUIREMENT_UNMET, ARENA_CONTRADICTION, FRAME_MISMATCH,
+  ADVANTAGE_MISMATCH, LEDGER_MISMATCH, WINDOW_MISS, UNRESOLVED_ATTACK, RULE_UNDEFINED, UNTIMED,
+};
+const char* issueCodeName(IssueCode c);
+
+struct Issue {
+  bool error = false;
+  IssueCode code{};
+  Int round = 0;  // 1-based; 0 = fight-level
+  std::string roundName;
+  std::optional<StepN> step;
+  std::optional<std::string> actor, input;
+  bool inferred = false;
+  std::string message;
+};
+
+struct Snapshot {
+  std::string name;
+  std::optional<std::string> group;
+  Int tier = 0;
+  bool ko = false;
+  std::vector<std::string> inStates;
+  OrderedMap<Int> stacks;
+  Int health = 0, guard = 0, exhaustion = 0;
+  OrderedMap<Int> resources;
+  Int layer = 0;
+  std::vector<std::string> conditions;
+  std::optional<std::string> state;
+  std::optional<Int> adv;
+};
+
+struct LedgerRow {
+  Int round = 0;
+  StepN step;
+  std::string actor, input, result;
+  std::optional<std::string> note;
+  std::optional<bool> inferred;
+  OrderedMap<Snapshot> fighters;
+  std::string arena;
+};
+
+struct ReportRound { std::string name; std::vector<LedgerRow> rows; std::optional<std::string> end; std::string startArena; };
+
+struct Report {
+  std::string fight;
+  bool pass = false;
+  std::vector<Issue> errors, warnings;
+  std::vector<ReportRound> rounds;
+  OrderedMap<Snapshot> start, final;
+  Arena arena;
+};
+
+std::string stepText(const StepN& n);
+
+}  // namespace ub

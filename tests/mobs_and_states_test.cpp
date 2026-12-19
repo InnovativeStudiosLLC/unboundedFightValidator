@@ -1,0 +1,154 @@
+// Port of legacy-ts/test/mobs-and-states.test.ts (13 tests).
+#include "helpers.hpp"
+
+using namespace ub;
+using namespace ub::test;
+using V = std::vector<std::string>;
+
+namespace {
+
+Json base() { return j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })"); }
+
+Json zeusAt(Int tier, const Json& res = Json::object()) {
+  Json start = base();
+  start["resources"] = res;
+  return Json{{"id", "zeus"}, {"kit", zeus()}, {"tier", tier}, {"start", start}};
+}
+Json wraiths(Int n = 3) {
+  return Json{{"id", "W"}, {"kit", kit("wraith")}, {"tier", 2}, {"count", n}, {"group", "Wraiths"}, {"start", base()}};
+}
+Json kronus(const Json& res = Json::object()) {
+  Json start = base();
+  start["resources"] = res;
+  return Json{{"id", "kronus"}, {"kit", kit("kronus")}, {"tier", 10}, {"start", start}};
+}
+Json pair(Json a, Json b) { return Json::array({std::move(a), std::move(b)}); }
+
+}  // namespace
+
+TEST_CASE("mob: wraiths target Zeus by default; Zeus must name a target") {
+  const Report r = runWith(pair(zeusAt(1), wraiths()), j(R"([
+    { "n": 1, "actor": "W1", "input": "1", "outcome": "hit", "claims": { "zeus": { "health": 96 } } },
+    { "n": 2, "actor": "zeus", "input": "1", "outcome": "hit" }
+  ])"));
+  REQUIRE(codesAt(r) == V{"2:REQUIREMENT_UNMET"});
+  CHECK(contains(r.errors[0].message, "needs a \"target\""));
+}
+
+TEST_CASE("mob: two normals disperse a wraith; hitting it again is flagged once") {
+  const Report r = runWith(pair(zeusAt(1), wraiths()), j(R"([
+    { "n": 1, "actor": "zeus", "input": "1", "target": "W1", "outcome": "hit" },
+    { "n": 2, "actor": "zeus", "input": "1", "target": "W1", "outcome": "hit", "claims": { "W1": { "state": "dispersed" } } },
+    { "n": 3, "actor": "zeus", "input": "1", "target": "W1", "outcome": "hit" },
+    { "n": 4, "actor": "zeus", "input": "1", "target": "W1", "outcome": "hit" }
+  ])"));
+  CHECK(codesAt(r) == V{"3:REQUIREMENT_UNMET"});
+}
+
+TEST_CASE("empty slot: expected-empty input passes, a real move fails") {
+  CHECK(runWith(pair(zeusAt(3), wraiths(1)), j(R"([{ "n": 1, "actor": "zeus", "input": "f+3", "expect": "empty" }])")).errors.empty());
+  const Report r = runWith(pair(zeusAt(3), wraiths(1)), j(R"([{ "n": 1, "actor": "zeus", "input": "1", "expect": "empty" }])"));
+  REQUIRE(!r.errors.empty());
+  CHECK(r.errors[0].code == IssueCode::REQUIREMENT_UNMET);
+}
+
+TEST_CASE("tier-up: a resource threshold unlocks the next tier mid-fight") {
+  Json z = zeusAt(3, j(R"({ "airConversions": 99 })"));
+  z["resources"] = j(R"({ "airConversions": { "start": 0, "events": { "convert:launch": 1 } } })");
+  z["tierUp"] = j(R"({ "resource": "airConversions", "at": 100, "tier": 4 })");
+  const Report r = runWith(pair(z, wraiths(1)), j(R"([
+    { "n": 1, "actor": "zeus", "input": "2", "target": "W1", "outcome": "hit" },
+    { "n": 2, "actor": "zeus", "input": "1", "target": "W1", "outcome": "hit", "conversion": true, "claims": { "zeus": { "tier": 4, "airConversions": 100 } } }
+  ])"));
+  CHECK(r.errors.empty());
+}
+
+TEST_CASE("Stormform: entry needs 30 Storm Charge; R1→ moves cost 25 and it ends below 25") {
+  const Report low = runWith(pair(zeusAt(4, j(R"({ "stormCharge": 20 })")), wraiths(1)), j(R"([{ "n": 1, "actor": "zeus", "input": "R1+3" }])"));
+  REQUIRE(!low.errors.empty());
+  CHECK(contains(low.errors[0].message, "needs stormCharge ≥ 30 (has 20)"));
+  const Report r = runWith(pair(zeusAt(4, j(R"({ "stormCharge": 30 })")), wraiths(3)), j(R"([
+    { "n": 1, "actor": "zeus", "input": "R1+3", "claims": { "zeus": { "inState": "stormform" } } },
+    { "n": 2, "actor": "zeus", "input": "R1" },
+    { "n": 3, "actor": "zeus", "input": "R1→d+2", "targets": ["W1", "W2"], "extraTargets": 1, "outcome": "hit", "claims": { "zeus": { "stormCharge": 5 } } }
+  ])"));
+  CHECK(r.errors.empty());
+  CHECK(r.final.find("zeus")->inStates.empty());  // Stormform ended
+}
+
+TEST_CASE("area hits need an area-of-effect state") {
+  const Report r = runWith(pair(zeusAt(4), wraiths(2)), j(R"([
+    { "n": 1, "actor": "zeus", "input": "R1" },
+    { "n": 2, "actor": "zeus", "input": "R1→d+2", "targets": ["W1", "W2"], "outcome": "hit" }
+  ])"));
+  REQUIRE(!r.errors.empty());
+  CHECK(contains(r.errors[0].message, "isn't in an area-of-effect state"));
+}
+
+TEST_CASE("Χρόνος: grabs stack it on the opponent; each stack adds 1f startup, doubled in Seal") {
+  const Report r = runWith(pair(zeusAt(3), kronus(j(R"({ "gauge": 50 })"))), j(R"([
+    { "n": 1, "actor": "kronus", "input": "1+2", "outcome": "hit", "claims": { "zeus": { "chronos": 1 } } },
+    { "n": 2, "actor": "zeus", "input": "rise, 1", "startup": 10, "outcome": "block" },
+    { "n": 3, "actor": "kronus", "input": "R1", "claims": { "kronus": { "inState": "seal" } } },
+    { "n": 4, "actor": "zeus", "input": "1", "startup": 10, "outcome": "block" }
+  ])"));
+  REQUIRE(codesAt(r) == V{"4:FRAME_MISMATCH"});
+  CHECK(contains(r.errors[0].message, "computed 11f (9 base +2f 1 Χρόνος)"));
+}
+
+TEST_CASE("Δεσμός chain: follow-ups need the opener and spend gauge; only the opener adds Χρόνος") {
+  const Report bad = runWith(pair(zeusAt(3), kronus(j(R"({ "gauge": 50 })"))), j(R"([{ "n": 1, "actor": "kronus", "input": "3→f+3", "outcome": "hit" }])"));
+  REQUIRE(!bad.errors.empty());
+  CHECK(contains(bad.errors[0].message, "only after 3 hits"));
+  const Report r = runWith(pair(zeusAt(3), kronus(j(R"({ "gauge": 0 })"))), j(R"([
+    { "n": 1, "actor": "kronus", "input": "3", "outcome": "hit", "claims": { "kronus": { "gauge": 25 }, "zeus": { "chronos": 1 } } },
+    { "n": 2, "actor": "kronus", "input": "3→d+3", "outcome": "hit", "claims": { "kronus": { "gauge": 3 }, "zeus": { "chronos": 1 } } }
+  ])"));
+  CHECK(r.errors.empty());
+}
+
+TEST_CASE("Καταπίνω needs 50 gauge and consumes all of it") {
+  const Report low = runWith(pair(zeusAt(3), kronus(j(R"({ "gauge": 49 })"))), j(R"([{ "n": 1, "actor": "kronus", "input": "R1+3", "outcome": "hit" }])"));
+  REQUIRE(!low.errors.empty());
+  CHECK(contains(low.errors[0].message, "needs gauge ≥ 50"));
+  // 40 + 1.5 × 60 = 130 damage
+  const Report r = runWith(pair(zeusAt(3), kronus(j(R"({ "gauge": 60 })"))),
+                           j(R"([{ "n": 1, "actor": "kronus", "input": "R1+3", "outcome": "hit", "claims": { "kronus": { "gauge": 0 }, "zeus": { "health": 0 } } }])"));
+  CHECK(r.errors.empty());
+}
+
+TEST_CASE("Ἅρπαγος only connects on an airborne target") {
+  const Report r = runWith(pair(zeusAt(3), kronus(j(R"({ "gauge": 30 })"))), j(R"([{ "n": 1, "actor": "kronus", "input": "R1+1+2", "outcome": "hit" }])"));
+  REQUIRE(!r.errors.empty());
+  CHECK(contains(r.errors[0].message, "only connects against an airborne target"));
+}
+
+TEST_CASE("a crater makes the lips named for that layer") {
+  const Report r = runWith(pair(zeusAt(1), kronus()), j(R"([
+    { "n": 1, "actor": "kronus", "input": "d+2", "outcome": "hit", "env": { "section": "S" }, "arena": { "S": { "state": "crater", "layer": 2 }, "lip 2": { "state": "intact" } } }
+  ])"), j(R"({ "strata": [{ "layer": 1, "crackLimit": 1 }, { "layer": 2, "crackLimit": 2 }], "sections": { "S": { "layer": 1, "cracks": 0, "lip": { "2": ["lip 2"] } } }, "walls": {} })"));
+  CHECK(r.errors.empty());
+}
+
+TEST_CASE("Zeus vs. Wraiths: the real problems are 3 already-dispersed wraiths and a pre-Rebound landing") {
+  const Report r = runFixture("zeus-vs-wraiths");
+  std::vector<std::string> got;
+  for (const auto& e : r.errors) got.push_back(std::to_string(e.round) + ":" + stepText(*e.step) + ":" + issueCodeName(e.code));
+  CHECK(got == V{"1:8:REQUIREMENT_UNMET", "1:15:FRAME_MISMATCH", "1:29:REQUIREMENT_UNMET", "2:4:REQUIREMENT_UNMET"});
+  const Snapshot& z = *r.final.find("zeus");
+  CHECK(z.tier == 4);
+  CHECK(z.health == 3);
+  CHECK(*z.resources.find("stormCharge") == 20);
+}
+
+TEST_CASE("Zeus vs. Kronus (DRAFT): gauge totals, health, Χρόνος count and the pit lip are flagged") {
+  const Report r = runFixture("zeus-vs-kronus");
+  std::string msgs;
+  for (const auto& e : r.errors) msgs += e.message + "\n";
+  CHECK(contains(msgs, "gauge claimed 87, computed 79"));
+  CHECK(contains(msgs, "gauge claimed 176, computed 136"));
+  CHECK(contains(msgs, "chronos claimed 5, computed 6"));
+  CHECK(contains(msgs, "Wall \"pit lip\" is already broken"));
+  CHECK(std::any_of(r.warnings.begin(), r.warnings.end(), [](const Issue& w) { return contains(w.message, "gauge claimed 169") && w.code == IssueCode::UNTIMED; }));
+  CHECK(std::none_of(r.errors.begin(), r.errors.end(), [](const Issue& e) { return e.code == IssueCode::FRAME_MISMATCH; }));  // jab startups all match
+}

@@ -1,0 +1,592 @@
+// JSON → typed structs. Numbers become integers or fixed-point here, at the boundary, so the core
+// never sees a float. A fraction where the core needs an integer is rejected as bad input (exit 2),
+// rather than silently rounded.
+
+#include <cmath>
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+
+#include "unbounded/io.hpp"
+
+namespace ub {
+namespace {
+
+[[noreturn]] void bad(const std::string& msg) { throw std::runtime_error(msg); }
+
+bool has(const Json& j, const char* k) { return j.is_object() && j.contains(k) && !j.at(k).is_null(); }
+
+Int toInt(const Json& v, const std::string& what) {
+  if (v.is_number_integer()) return v.get<Int>();
+  if (v.is_number_float()) {
+    const double d = v.get<double>();
+    if (std::isfinite(d) && std::floor(d) == d && std::fabs(d) < 9e15) return static_cast<Int>(d);
+    bad(what + " must be a whole number (got " + v.dump() + ").");
+  }
+  bad(what + " must be a number (got " + v.dump() + ").");
+}
+
+Fixed toFixed(const Json& v, const std::string& what) {
+  if (v.is_number_integer()) return Fixed::fromInt(v.get<Int>());
+  if (!v.is_number_float()) bad(what + " must be a number (got " + v.dump() + ").");
+  const double scaled = v.get<double>() * static_cast<double>(Fixed::kScale);
+  const double r = std::round(scaled);
+  if (!std::isfinite(scaled) || std::fabs(scaled - r) > 1e-6) bad(what + " has more than 4 decimal places (got " + v.dump() + ").");
+  return Fixed{static_cast<Int>(r)};
+}
+
+Int reqInt(const Json& j, const char* k, const std::string& ctx) {
+  if (!has(j, k)) bad(ctx + ": \"" + k + "\" is required.");
+  return toInt(j.at(k), ctx + "." + k);
+}
+std::optional<Int> optInt(const Json& j, const char* k, const std::string& ctx) {
+  if (!has(j, k)) return std::nullopt;
+  return toInt(j.at(k), ctx + "." + k);
+}
+std::optional<Fixed> optFixed(const Json& j, const char* k, const std::string& ctx) {
+  if (!has(j, k)) return std::nullopt;
+  return toFixed(j.at(k), ctx + "." + k);
+}
+std::string str(const Json& v, const std::string& what) {
+  if (!v.is_string()) bad(what + " must be a string (got " + v.dump() + ").");
+  return v.get<std::string>();
+}
+std::string reqStr(const Json& j, const char* k, const std::string& ctx) {
+  if (!has(j, k)) bad(ctx + ": \"" + k + "\" is required.");
+  return str(j.at(k), ctx + "." + k);
+}
+std::optional<std::string> optStr(const Json& j, const char* k, const std::string& ctx) {
+  if (!has(j, k)) return std::nullopt;
+  return str(j.at(k), ctx + "." + k);
+}
+// JS truthiness for flags: a missing, null or false value is false.
+bool flag(const Json& j, const char* k) {
+  if (!has(j, k)) return false;
+  const Json& v = j.at(k);
+  if (v.is_boolean()) return v.get<bool>();
+  if (v.is_number()) return v.get<double>() != 0;
+  if (v.is_string()) return !v.get<std::string>().empty();
+  return true;
+}
+std::optional<bool> optBool(const Json& j, const char* k) {
+  if (!has(j, k)) return std::nullopt;
+  return flag(j, k);
+}
+std::vector<std::string> strList(const Json& j, const char* k, const std::string& ctx) {
+  std::vector<std::string> out;
+  if (!has(j, k)) return out;
+  if (!j.at(k).is_array()) bad(ctx + "." + k + " must be an array.");
+  for (const auto& x : j.at(k)) out.push_back(str(x, ctx + "." + k + "[]"));
+  return out;
+}
+OrderedMap<Int> intMap(const Json& j, const char* k, const std::string& ctx) {
+  OrderedMap<Int> out;
+  if (!has(j, k)) return out;
+  if (!j.at(k).is_object()) bad(ctx + "." + k + " must be an object.");
+  for (const auto& [key, v] : j.at(k).items()) out.set(key, toInt(v, ctx + "." + k + "." + key));
+  return out;
+}
+const Json& obj(const Json& j, const std::string& what) {
+  if (!j.is_object()) bad(what + " must be an object.");
+  return j;
+}
+
+// How JS String() prints a JSON value (used only for claim messages about arrays and objects).
+std::string jsString(const Json& v) {
+  if (v.is_string()) return v.get<std::string>();
+  if (v.is_null()) return "null";
+  if (v.is_boolean()) return v.get<bool>() ? "true" : "false";
+  if (v.is_array()) {
+    std::string out;
+    bool first = true;
+    for (const auto& x : v) { if (!first) out += ","; first = false; if (!x.is_null()) out += jsString(x); }
+    return out;
+  }
+  if (v.is_object()) return "[object Object]";
+  return v.dump();
+}
+
+Value toValue(const Json& v, const std::string& what) {
+  Value out;
+  if (v.is_number()) { out.kind = Value::Kind::Number; out.number = toInt(v, what); }
+  else if (v.is_string()) { out.kind = Value::Kind::String; out.text = v.get<std::string>(); }
+  else if (v.is_boolean()) { out.kind = Value::Kind::Bool; out.flag = v.get<bool>(); }
+  else if (v.is_null()) out.kind = Value::Kind::Null;
+  else { out.kind = Value::Kind::Other; out.text = jsString(v); }
+  return out;
+}
+
+Outcome toOutcome(const Json& v, const std::string& what) {
+  const std::string s = str(v, what);
+  if (s == "hit") return Outcome::Hit;
+  if (s == "block") return Outcome::Block;
+  if (s == "perfect-guard") return Outcome::PerfectGuard;
+  if (s == "whiff") return Outcome::Whiff;
+  if (s == "absorbed") return Outcome::Absorbed;
+  if (s == "interrupted") return Outcome::Interrupted;
+  bad(what + ": unknown outcome \"" + s + "\".");
+}
+
+KeyOrder keyOrder(const Json& j, std::initializer_list<const char*> known) {
+  KeyOrder o;
+  for (const auto& [k, v] : j.items()) {
+    o.keys.push_back(k);
+    bool isKnown = false;
+    for (const char* kk : known) if (k == kk) isKnown = true;
+    if (!isKnown) o.unknown.emplace_back(k, v.dump());
+  }
+  return o;
+}
+
+// ---------- kits ----------
+
+Startup parseStartup(const Json& j, const char* k, const std::string& ctx) {
+  Startup s;
+  if (!has(j, k)) return s;
+  const Json& v = j.at(k);
+  if (v.is_number()) { s.kind = Startup::Kind::Number; s.value = toInt(v, ctx + "." + k); }
+  else if (v.is_object()) { s.kind = Startup::Kind::Split; s.ground = optInt(v, "ground", ctx + "." + k); s.air = optInt(v, "air", ctx + "." + k); }
+  else bad(ctx + "." + k + " must be a number, an object or null.");
+  return s;
+}
+
+Requirement parseRequirement(const Json& j, const std::string& ctx) {
+  obj(j, ctx);
+  Requirement r;
+  const std::string t = reqStr(j, "type", ctx);
+  using T = Requirement::Type;
+  if (t == "airborne") r.type = T::Airborne;
+  else if (t == "bodiless") r.type = T::Bodiless;
+  else if (t == "afterHit") { r.type = T::AfterHit; r.input = reqStr(j, "input", ctx); }
+  else if (t == "afterPerfectGuard") r.type = T::AfterPerfectGuard;
+  else if (t == "minResource") { r.type = T::MinResource; r.resource = reqStr(j, "resource", ctx); r.amount = reqInt(j, "amount", ctx); }
+  else if (t == "inState") { r.type = T::InState; r.state = reqStr(j, "state", ctx); }
+  else bad(ctx + ": unknown requirement type \"" + t + "\".");
+  return r;
+}
+
+Move parseMove(const Json& j, const std::string& ctx0) {
+  obj(j, ctx0);
+  Move m;
+  m.input = reqStr(j, "input", ctx0);
+  const std::string ctx = ctx0 + " " + m.input;
+  m.name = optStr(j, "name", ctx);
+  m.tier = reqInt(j, "tier", ctx);
+  m.kind = reqStr(j, "kind", ctx);
+  m.startup = parseStartup(j, "startup", ctx);
+  m.onBlock = optInt(j, "onBlock", ctx);
+  m.onHit = optInt(j, "onHit", ctx);
+  m.hitState = optStr(j, "hitState", ctx);
+  m.counterHitState = optStr(j, "counterHitState", ctx);
+  m.damage = optInt(j, "damage", ctx);
+  m.guardDamage = optInt(j, "guardDamage", ctx);
+  m.carry = optFixed(j, "carry", ctx);
+  if (has(j, "wall")) { WallSpec w; w.range = optFixed(j.at("wall"), "range", ctx + ".wall"); m.wall = w; }
+  m.landing = optInt(j, "landing", ctx);
+  if (has(j, "requires")) for (const auto& r : j.at("requires")) m.requirements.push_back(parseRequirement(r, ctx + ".requires[]"));
+  m.cost = intMap(j, "cost", ctx);
+  m.effects = strList(j, "effects", ctx);
+  m.hitEffects = strList(j, "hitEffects", ctx);
+  m.grab = has(j, "grab") ? std::optional<bool>(flag(j, "grab")) : std::nullopt;
+  m.airTargetOnly = flag(j, "airTargetOnly");
+  if (has(j, "onHitGain")) m.onHitGain = intMap(j, "onHitGain", ctx);
+  if (has(j, "stateCost")) for (const auto& [sid, v] : j.at("stateCost").items()) {
+    OrderedMap<Int> c;
+    for (const auto& [rid, amt] : v.items()) c.set(rid, toInt(amt, ctx + ".stateCost." + sid + "." + rid));
+    m.stateCost.set(sid, std::move(c));
+  }
+  m.costUndefined = optStr(j, "costUndefined", ctx);
+  if (has(j, "damagePerResource")) {
+    const Json& d = j.at("damagePerResource");
+    const auto per = optFixed(d, "perUnit", ctx + ".damagePerResource");
+    if (!per) bad(ctx + ".damagePerResource.perUnit is required.");
+    m.damagePerResource = DamagePerResource{reqStr(d, "resource", ctx + ".damagePerResource"), *per};
+  }
+  return m;
+}
+
+ResourceDef parseResourceDef(const Json& j, const std::string& ctx) {
+  obj(j, ctx);
+  ResourceDef d;
+  d.minTier = optInt(j, "minTier", ctx);
+  d.min = optInt(j, "min", ctx);
+  d.max = optInt(j, "max", ctx);
+  d.start = optInt(j, "start", ctx);
+  d.events = intMap(j, "events", ctx);
+  if (has(j, "eventsInState")) for (const auto& [sid, v] : j.at("eventsInState").items()) {
+    OrderedMap<Int> e;
+    for (const auto& [ev, amt] : v.items()) e.set(ev, toInt(amt, ctx + ".eventsInState." + sid + "." + ev));
+    d.eventsInState.set(sid, std::move(e));
+  }
+  d.undefinedEvents = strList(j, "undefinedEvents", ctx);
+  if (has(j, "decay")) {
+    const Json& x = j.at("decay");
+    d.decay = Decay{reqInt(x, "afterFrames", ctx + ".decay"), reqInt(x, "everyFrames", ctx + ".decay"), reqInt(x, "amount", ctx + ".decay")};
+  }
+  d.resetsAtRoundStart = flag(j, "resetsAtRoundStart");
+  return d;
+}
+
+OrderedMap<ResourceDef> parseResources(const Json& j, const char* k, const std::string& ctx) {
+  OrderedMap<ResourceDef> out;
+  if (!has(j, k)) return out;
+  for (const auto& [rid, v] : j.at(k).items()) out.set(rid, parseResourceDef(v, ctx + "." + k + "." + rid));
+  return out;
+}
+
+// ---------- arena ----------
+
+Arena parseArena(const Json& j) {
+  obj(j, "arena");
+  Arena a;
+  a.order = keyOrder(j, {"name", "strata", "sections", "walls"});
+  a.name = optStr(j, "name", "arena");
+  if (!has(j, "strata") || !j.at("strata").is_array()) bad("arena.strata must be an array.");
+  for (const auto& s : j.at("strata")) {
+    obj(s, "arena.strata[]");
+    Stratum st;
+    st.layer = reqInt(s, "layer", "arena.strata[]");
+    st.crackLimit = reqInt(s, "crackLimit", "arena.strata[]");
+    st.order = keyOrder(s, {"layer", "crackLimit"});
+    a.strata.push_back(std::move(st));
+  }
+  if (!has(j, "sections")) bad("arena.sections is required.");
+  for (const auto& [id, s] : j.at("sections").items()) {
+    const std::string ctx = "arena.sections." + id;
+    obj(s, ctx);
+    Section sec;
+    sec.layer = reqInt(s, "layer", ctx);
+    sec.cracks = reqInt(s, "cracks", ctx);
+    sec.state = optStr(s, "state", ctx);
+    if (has(s, "lip")) {
+      const Json& l = s.at("lip");
+      if (l.is_array()) { sec.lip.kind = Lip::Kind::List; for (const auto& w : l) sec.lip.list.push_back(str(w, ctx + ".lip[]")); }
+      else if (l.is_object()) {
+        sec.lip.kind = Lip::Kind::ByLayer;
+        for (const auto& [layer, ws] : l.items()) {
+          std::vector<std::string> v;
+          for (const auto& w : ws) v.push_back(str(w, ctx + ".lip." + layer + "[]"));
+          sec.lip.byLayer.set(layer, std::move(v));
+        }
+      } else bad(ctx + ".lip must be a list or an object.");
+    }
+    sec.order = keyOrder(s, {"layer", "cracks", "state", "lip"});
+    a.sections.set(id, std::move(sec));
+  }
+  a.hasWalls = has(j, "walls");
+  if (a.hasWalls) for (const auto& [id, w] : j.at("walls").items()) {
+    obj(w, "arena.walls." + id);
+    Wall wall;
+    wall.state = optStr(w, "state", "arena.walls." + id).value_or("intact");
+    wall.order = keyOrder(w, {"state"});
+    a.walls.set(id, std::move(wall));
+  }
+  return a;
+}
+
+// ---------- fights ----------
+
+Claims parseClaims(const Json& j, const std::string& ctx) {
+  Claims out;
+  for (const auto& [fid, c] : obj(j, ctx).items()) {
+    FighterClaim fc;
+    for (const auto& [k, v] : obj(c, ctx + "." + fid).items()) fc.set(k, toValue(v, ctx + "." + fid + "." + k));
+    out.set(fid, std::move(fc));
+  }
+  return out;
+}
+ArenaClaims parseArenaClaims(const Json& j, const std::string& ctx) {
+  ArenaClaims out;
+  for (const auto& [id, c] : obj(j, ctx).items()) {
+    OrderedMap<Value> m;
+    for (const auto& [k, v] : obj(c, ctx + "." + id).items()) m.set(k, toValue(v, ctx + "." + id + "." + k));
+    out.set(id, std::move(m));
+  }
+  return out;
+}
+
+FightEvent parseEvent(const Json& j, const std::string& ctx) {
+  obj(j, ctx);
+  FightEvent e;
+  e.type = reqStr(j, "type", ctx);
+  e.fighters = strList(j, "fighters", ctx);
+  e.extra = optInt(j, "extra", ctx);
+  e.reason = optStr(j, "reason", ctx).value_or("undefined");
+  e.fighter = optStr(j, "fighter", ctx).value_or("undefined");
+  e.values = intMap(j, "values", ctx);
+  e.state = optStr(j, "state", ctx).value_or("");
+  e.wallState = optStr(j, "state", ctx);
+  e.tier = optInt(j, "tier", ctx).value_or(0);
+  e.section = optStr(j, "section", ctx);
+  e.wall = optStr(j, "wall", ctx);
+  return e;
+}
+std::vector<FightEvent> parseEvents(const Json& j, const std::string& ctx) {
+  if (!j.is_array()) bad(ctx + " must be an array.");
+  std::vector<FightEvent> out;
+  for (const auto& e : j) out.push_back(parseEvent(e, ctx + "[]"));
+  return out;
+}
+
+Step parseStep(const Json& j, const std::string& ctx0) {
+  obj(j, ctx0);
+  Step s;
+  if (!has(j, "n")) bad(ctx0 + ": every step needs an \"n\".");
+  if (j.at("n").is_string()) s.n = j.at("n").get<std::string>();
+  else s.n = toInt(j.at("n"), ctx0 + ".n");
+  const std::string ctx = ctx0 + " #" + stepText(s.n);
+  s.actor = optStr(j, "actor", ctx);
+  s.target = optStr(j, "target", ctx);
+  if (has(j, "targets")) s.targets = strList(j, "targets", ctx);
+  s.extraTargets = optInt(j, "extraTargets", ctx);
+  s.expectEmpty = optStr(j, "expect", ctx) == std::optional<std::string>("empty");
+  s.resolvesFor = optStr(j, "resolvesFor", ctx);
+  s.input = reqStr(j, "input", ctx);
+  s.startup = optInt(j, "startup", ctx);
+  s.at = optInt(j, "at", ctx);
+  if (has(j, "outcome")) s.outcome = toOutcome(j.at("outcome"), ctx + ".outcome");
+  if (has(j, "resolves")) s.resolves = toOutcome(j.at("resolves"), ctx + ".resolves");
+  s.interrupts = flag(j, "interrupts");
+  s.conversion = flag(j, "conversion");
+  s.counterHit = flag(j, "counterHit");
+  if (has(j, "env")) {
+    obj(j.at("env"), ctx + ".env");
+    const Json& e = j.at("env");
+    s.env = Env{optStr(e, "section", ctx + ".env"), optStr(e, "wall", ctx + ".env"), optStr(e, "terminal", ctx + ".env")};
+  }
+  s.adv = intMap(j, "adv", ctx);
+  if (has(j, "claims")) s.claims = parseClaims(j.at("claims"), ctx + ".claims");
+  if (has(j, "arena")) s.arena = parseArenaClaims(j.at("arena"), ctx + ".arena");
+  if (has(j, "arenaEvents")) s.arenaEvents = parseEvents(j.at("arenaEvents"), ctx + ".arenaEvents");
+  if (has(j, "events")) s.events = parseEvents(j.at("events"), ctx + ".events");
+  s.inferred = optBool(j, "inferred");
+  s.note = optStr(j, "note", ctx);
+  return s;
+}
+
+Round parseRound(const Json& j, const std::string& ctx0) {
+  obj(j, ctx0);
+  Round r;
+  r.name = reqStr(j, "name", ctx0);
+  const std::string ctx = "round \"" + r.name + "\"";
+  if (has(j, "sets")) {
+    OrderedMap<OrderedMap<Int>> sets;
+    for (const auto& [fid, v] : obj(j.at("sets"), ctx + ".sets").items()) {
+      OrderedMap<Int> m;
+      for (const auto& [k, x] : obj(v, ctx + ".sets." + fid).items()) m.set(k, toInt(x, ctx + ".sets." + fid + "." + k));
+      sets.set(fid, std::move(m));
+    }
+    r.sets = std::move(sets);
+  }
+  r.setReason = optStr(j, "setReason", ctx);
+  if (has(j, "claims")) r.claims = parseClaims(j.at("claims"), ctx + ".claims");
+  if (has(j, "arena")) r.arena = parseArenaClaims(j.at("arena"), ctx + ".arena");
+  if (!has(j, "steps") || !j.at("steps").is_array()) bad(ctx + ".steps must be an array.");
+  for (const auto& s : j.at("steps")) r.steps.push_back(parseStep(s, ctx + " step"));
+  r.end = optStr(j, "end", ctx);
+  return r;
+}
+
+FighterEntry parseEntry(const Json& j) {
+  obj(j, "fighters[]");
+  FighterEntry e;
+  e.id = reqStr(j, "id", "fighters[]");
+  const std::string ctx = "fighter " + e.id;
+  e.name = optStr(j, "name", ctx);
+  e.tier = reqInt(j, "tier", ctx);
+  e.count = optInt(j, "count", ctx);
+  e.group = optStr(j, "group", ctx);
+  e.resources = parseResources(j, "resources", ctx);
+  if (has(j, "tierUp")) {
+    const Json& t = j.at("tierUp");
+    e.tierUp = TierUp{reqStr(t, "resource", ctx + ".tierUp"), reqInt(t, "at", ctx + ".tierUp"), reqInt(t, "tier", ctx + ".tierUp")};
+  }
+  if (!has(j, "start")) bad(ctx + ": \"start\" is required.");
+  obj(j.at("start"), ctx + ".start");
+  const Json& s = j.at("start");
+  e.start.health = reqInt(s, "health", ctx + ".start");
+  e.start.guard = reqInt(s, "guard", ctx + ".start");
+  e.start.exhaustion = reqInt(s, "exhaustion", ctx + ".start");
+  e.start.resources = intMap(s, "resources", ctx + ".start");
+  e.start.conditions = strList(s, "conditions", ctx + ".start");
+  return e;
+}
+
+Fight parseFight(const Json& j) {
+  obj(j, "fight");
+  Fight f;
+  f.id = optStr(j, "id", "fight").value_or("undefined");
+  f.title = reqStr(j, "title", "fight");
+  f.status = optStr(j, "status", "fight").value_or("");
+  f.no = optInt(j, "no", "fight");
+  if (has(j, "source")) {
+    f.sourceUrl = optStr(j.at("source"), "url", "fight.source");
+    f.sourceOutcome = optStr(j.at("source"), "outcome", "fight.source");
+  }
+  f.draftNote = optStr(j, "draftNote", "fight");
+  f.roundMode = optStr(j, "roundMode", "fight").value_or("phases");
+  if (!has(j, "fighters") || !j.at("fighters").is_array()) bad("fight.fighters must be an array.");
+  for (const auto& e : j.at("fighters")) f.fighters.push_back(parseEntry(e));
+  if (!has(j, "arena")) bad("fight.arena is required.");
+  f.arena = parseArena(j.at("arena"));
+  if (!has(j, "rounds") || !j.at("rounds").is_array()) bad("fight.rounds must be an array.");
+  for (const auto& r : j.at("rounds")) f.rounds.push_back(parseRound(r, "round"));
+  if (has(j, "final")) f.final = parseClaims(j.at("final"), "final");
+  return f;
+}
+
+Json readJson(const std::filesystem::path& p) {
+  std::ifstream in(p, std::ios::binary);
+  if (!in) bad("ENOENT: no such file or directory, open '" + p.string() + "'");
+  std::stringstream ss;
+  ss << in.rdbuf();
+  try {
+    return Json::parse(ss.str());
+  } catch (const nlohmann::json::parse_error& e) {
+    bad(p.string() + ": " + e.what());
+  }
+}
+
+// Node's path.resolve(base, ref): an absolute ref wins; otherwise it's joined to base.
+std::filesystem::path resolvePath(const std::filesystem::path& base, const std::string& ref) {
+  const std::filesystem::path r(ref);
+  return (r.is_absolute() ? r : base / r).lexically_normal();
+}
+
+}  // namespace
+
+Kit parseKit(const Json& j) {
+  obj(j, "kit");
+  Kit k;
+  k.id = reqStr(j, "id", "kit");
+  const std::string ctx = "kit " + k.id;
+  k.character = reqStr(j, "character", ctx);
+  k.status = optStr(j, "status", ctx).value_or("");
+  if (has(j, "health")) k.healthMax = optInt(j.at("health"), "max", ctx + ".health").value_or(0);
+  if (has(j, "guard")) k.guardMax = optInt(j.at("guard"), "max", ctx + ".guard").value_or(0);
+  k.resources = parseResources(j, "resources", ctx);
+  if (has(j, "layers")) for (const auto& l : j.at("layers")) {
+    Layer layer;
+    layer.level = reqInt(l, "level", ctx + ".layers[]");
+    layer.resource = reqStr(l, "resource", ctx + ".layers[]");
+    layer.threshold = reqInt(l, "threshold", ctx + ".layers[]");
+    layer.minTier = reqInt(l, "minTier", ctx + ".layers[]");
+    layer.damageBonus = optFixed(l, "damageBonus", ctx + ".layers[]").value_or(Fixed{});
+    layer.armourRemovedFrom = strList(l, "armourRemovedFrom", ctx + ".layers[]");
+    k.layers.push_back(std::move(layer));
+  }
+  if (has(j, "respawn")) {
+    const Json& r = j.at("respawn");
+    Respawn rs;
+    rs.minTier = reqInt(r, "minTier", ctx + ".respawn");
+    rs.input = optStr(r, "input", ctx + ".respawn").value_or("");
+    if (has(r, "restores")) rs.restoresHealth = reqInt(r.at("restores"), "health", ctx + ".respawn.restores");
+    k.respawn = rs;
+  }
+  if (has(j, "koByHits")) {
+    const Json& x = j.at("koByHits");
+    k.koByHits = KoByHits{reqInt(x, "conversion", ctx + ".koByHits"), reqInt(x, "normal", ctx + ".koByHits"), optStr(x, "label", ctx + ".koByHits")};
+  }
+  if (has(j, "states")) for (const auto& [sid, s] : j.at("states").items()) {
+    const std::string sctx = ctx + ".states." + sid;
+    KitState st;
+    st.name = reqStr(s, "name", sctx);
+    if (has(s, "costPerUse")) {
+      const Json& c = s.at("costPerUse");
+      st.costPerUse = KitState::CostPerUse{reqStr(c, "prefix", sctx), reqStr(c, "resource", sctx), reqInt(c, "amount", sctx)};
+    }
+    if (has(s, "exitBelow")) st.exitBelow = KitState::ResourceAmount{reqStr(s.at("exitBelow"), "resource", sctx), reqInt(s.at("exitBelow"), "amount", sctx)};
+    if (has(s, "drainPerSecond")) st.drainPerSecond = KitState::ResourceAmount{reqStr(s.at("drainPerSecond"), "resource", sctx), reqInt(s.at("drainPerSecond"), "amount", sctx)};
+    st.aoe = flag(s, "aoe");
+    k.states.set(sid, std::move(st));
+  }
+  if (has(j, "inflicts")) for (const auto& i : j.at("inflicts")) {
+    Inflict inf;
+    inf.key = reqStr(i, "key", ctx + ".inflicts[]");
+    inf.label = reqStr(i, "label", ctx + ".inflicts[]");
+    inf.on = reqStr(i, "on", ctx + ".inflicts[]");
+    inf.amount = reqInt(i, "amount", ctx + ".inflicts[]");
+    inf.max = reqInt(i, "max", ctx + ".inflicts[]");
+    inf.startupPerStack = reqInt(i, "startupPerStack", ctx + ".inflicts[]");
+    inf.doubledInState = optStr(i, "doubledInState", ctx + ".inflicts[]");
+    k.inflicts.push_back(std::move(inf));
+  }
+  if (!has(j, "moves") || !j.at("moves").is_array()) bad("Kit for \"" + k.id + "\" has no moves array.");
+  for (const auto& m : j.at("moves")) k.moves.push_back(parseMove(m, ctx + " move"));
+  return k;
+}
+
+Rules parseRules(const Json& j) {
+  obj(j, "rules");
+  Rules r;
+  if (!has(j, "conversionMultiplier")) bad("rules.conversionMultiplier is required.");
+  r.conversionMultiplier = toFixed(j.at("conversionMultiplier"), "rules.conversionMultiplier");
+  if (has(j, "states")) for (const auto& [id, s] : j.at("states").items()) {
+    StateRule st;
+    st.window = optInt(s, "window", "rules.states." + id);
+    st.convertible = flag(s, "convertible");
+    st.rangeGated = optBool(s, "rangeGated");
+    st.carryRange = optFixed(s, "carryRange", "rules.states." + id);
+    r.states.set(id, st);
+  }
+  if (has(j, "terminal")) for (const auto& [id, t] : j.at("terminal").items()) r.terminal.set(id, Terminal{reqInt(t, "advantage", "rules.terminal." + id)});
+  if (!has(j, "perfectGuard")) bad("rules.perfectGuard is required.");
+  r.perfectGuardDamage = reqInt(j.at("perfectGuard"), "guardDamage", "rules.perfectGuard");
+  if (!has(j, "guardBreak")) bad("rules.guardBreak is required.");
+  r.guardBreakState = reqStr(j.at("guardBreak"), "state", "rules.guardBreak");
+  r.guardBreakRefill = reqInt(j.at("guardBreak"), "refill", "rules.guardBreak");
+  r.guardRegenPerSecond = optInt(j, "guardRegenPerSecond", "rules");
+  r.craterBounceStillBounces = flag(j, "craterBounceStillBounces");
+  r.recoveryPenaltyAffectsAdvantage = flag(j, "recoveryPenaltyAffectsAdvantage");
+  if (!has(j, "exhaustion")) bad("rules.exhaustion is required.");
+  const Json& ex = j.at("exhaustion");
+  r.exhaustion.whiff = reqInt(ex, "whiff", "rules.exhaustion");
+  r.exhaustion.blocked = reqInt(ex, "blocked", "rules.exhaustion");
+  r.exhaustion.dash = reqInt(ex, "dash", "rules.exhaustion");
+  r.exhaustion.restFrames = reqInt(ex, "restFrames", "rules.exhaustion");
+  r.exhaustion.restDrainPerSecond = reqInt(ex, "restDrainPerSecond", "rules.exhaustion");
+  if (!has(ex, "stages") || ex.at("stages").empty()) bad("rules.exhaustion.stages needs at least one stage.");
+  for (const auto& s : ex.at("stages")) {
+    Stage st;
+    st.name = reqStr(s, "name", "rules.exhaustion.stages[]");
+    st.min = reqInt(s, "min", "rules.exhaustion.stages[]");
+    st.recovery = optInt(s, "recovery", "rules.exhaustion.stages[]");
+    st.startup = optInt(s, "startup", "rules.exhaustion.stages[]");
+    st.cannotAct = flag(s, "cannotAct");
+    r.exhaustion.stages.push_back(std::move(st));
+  }
+  if (has(j, "movement")) for (const auto& [tok, m] : j.at("movement").items()) {
+    Movement mv;
+    mv.dash = optStr(m, "exhaustion", "rules.movement." + tok) == std::optional<std::string>("dash");
+    mv.guarding = flag(m, "guarding");
+    mv.landing = flag(m, "landing");
+    r.movement.set(tok, mv);
+  }
+  return r;
+}
+
+Loaded resolveFight(const Json& fightJson, const std::filesystem::path& base, const std::optional<std::string>& rulesOverride) {
+  Loaded out;
+  out.fight = parseFight(fightJson);
+  if (rulesOverride) out.rules = parseRules(readJson(resolvePath(base, *rulesOverride)));
+  else if (has(fightJson, "rules") && fightJson.at("rules").is_string()) out.rules = parseRules(readJson(resolvePath(base, fightJson.at("rules").get<std::string>())));
+  else if (has(fightJson, "rules") && fightJson.at("rules").is_object()) out.rules = parseRules(fightJson.at("rules"));
+  else bad("Fight \"" + out.fight.id + "\" doesn't name a rules file.");
+  for (const auto& e : fightJson.at("fighters")) {
+    const std::string id = e.at("id").get<std::string>();
+    if (!has(e, "kit")) bad("Fighter \"" + id + "\" has no kit.");
+    const Json& k = e.at("kit");
+    Json kitJson = k.is_string() ? readJson(resolvePath(base, k.get<std::string>())) : k;
+    if (!has(kitJson, "moves") || !kitJson.at("moves").is_array()) bad("Kit for \"" + id + "\" has no moves array.");
+    out.kits.set(id, parseKit(kitJson));
+  }
+  return out;
+}
+
+Loaded loadFight(const std::filesystem::path& fightPath, const std::optional<std::string>& rulesOverride) {
+  const Json fight = readJson(fightPath);
+  const std::filesystem::path base = std::filesystem::absolute(fightPath).parent_path();
+  return resolveFight(fight, base, rulesOverride);
+}
+
+}  // namespace ub
