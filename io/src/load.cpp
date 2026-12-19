@@ -589,7 +589,11 @@ Kit parseKit(const Json& j) {
     Respawn rs;
     rs.minTier = reqInt(r, "minTier", ctx + ".respawn");
     rs.input = optStr(r, "input", ctx + ".respawn").value_or("");
-    if (has(r, "restores")) rs.restoresHealth = reqInt(r.at("restores"), "health", ctx + ".respawn.restores");
+    if (has(r, "restores")) {
+      rs.restoresHealth = reqInt(r.at("restores"), "health", ctx + ".respawn.restores");
+      rs.restoresGuard = optInt(r.at("restores"), "guard", ctx + ".respawn.restores");
+      rs.restoresExhaustion = optInt(r.at("restores"), "exhaustion", ctx + ".respawn.restores");
+    }
     k.respawn = rs;
   }
   if (has(j, "koByHits")) {
@@ -628,7 +632,15 @@ Kit parseKit(const Json& j) {
   }
   if (!has(j, "moves") || !j.at("moves").is_array()) bad("Kit for \"" + k.id + "\" has no moves array.");
   for (const auto& m : j.at("moves")) k.moves.push_back(parseMove(m, ctx + " move"));
-  if (has(j, "movement")) k.movement = parseMovementRatings(j.at("movement"), ctx + ".movement");
+  if (has(j, "movement")) {
+    k.movement = parseMovementRatings(j.at("movement"), ctx + ".movement");
+    if (has(j.at("movement"), "tiers")) for (const auto& t : j.at("movement").at("tiers")) {
+      const std::string tctx = ctx + ".movement.tiers[]";
+      const Int minTier = reqInt(t, "minTier", tctx);
+      const MovementRatings tr = parseMovementRatings(Json{{"ratings", t.contains("ratings") ? t.at("ratings") : Json::object()}}, tctx);
+      k.movementTiers.emplace_back(minTier, tr.values);
+    }
+  }
   return k;
 }
 

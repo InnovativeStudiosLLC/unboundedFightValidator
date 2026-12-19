@@ -431,6 +431,22 @@
         }
       },
       "notes": "−28 on whiff. Fixed vertical. Range +30% in Seal. Hard KD and a Πέδων zone; never floor breaks"
+    },
+    {
+      "input": "respawn",
+      "name": "Respawn",
+      "tier": 1,
+      "kind": "state",
+      "startup": null,
+      "requires": [
+        {
+          "type": "bodiless"
+        }
+      ],
+      "effects": [
+        "respawn"
+      ],
+      "notes": "Revive is tied to tiers: one more body per tier. Return is an input, not automatic. Full reset on return (crown fight, Dec 2026): health, guard and Exhaustion. Χρόνος stacks persist (canon Nov 26 2026)."
     }
   ],
   "movement": {
@@ -451,5 +467,14 @@
       "acceleration"
     ],
     "source": "Notion: Character Construction Framework §6–7 lever points; burst and acceleration are guesses"
+  },
+  "respawn": {
+    "minTier": 1,
+    "input": "respawn",
+    "restores": {
+      "health": 100,
+      "guard": 100,
+      "exhaustion": 0
+    }
   }
 }

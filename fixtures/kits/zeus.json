@@ -427,6 +427,22 @@
       "notes": "Meter-gated on Storm Charge. Entry needs 30 and spends nothing (Zeus vs. Wraiths).",
       "advantage": 20,
       "estimate": "Jacob 2026-12-19: launcher-like, +20"
+    },
+    {
+      "input": "respawn",
+      "name": "Respawn",
+      "tier": 1,
+      "kind": "state",
+      "startup": null,
+      "requires": [
+        {
+          "type": "bodiless"
+        }
+      ],
+      "effects": [
+        "respawn"
+      ],
+      "notes": "Revive is tied to tiers: one more body per tier. Return is an input, not automatic. Full reset on return (crown fight, Dec 2026): health, guard and Exhaustion. Χρόνος stacks persist (canon Nov 26 2026)."
     }
   ],
   "resources": {
@@ -489,6 +505,29 @@
       "burst",
       "acceleration"
     ],
-    "source": "Notion: Character Construction Framework §6–7 lever points; burst and acceleration are guesses"
+    "source": "Notion: Character Construction Framework §6–7 lever points; burst and acceleration are guesses",
+    "tiers": [
+      {
+        "minTier": 3,
+        "ratings": {
+          "sidestep": 8,
+          "forwardDash": 9,
+          "backDash": 4,
+          "walk": 3,
+          "run": 4,
+          "air": 8
+        },
+        "source": "Zeus Tiered Evolution Table, Tier 3 Ἐλευθερία"
+      }
+    ]
+  },
+  "respawn": {
+    "minTier": 1,
+    "input": "respawn",
+    "restores": {
+      "health": 100,
+      "guard": 100,
+      "exhaustion": 0
+    }
   }
 }

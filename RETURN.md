@@ -47,19 +47,18 @@ The Combat State System says Winded is "+2f recovery on everything, so whiffs ge
 
 Accepted as written but undefined: Stormform's AoE dispersing wraiths that had taken only one hit (R1 #37 W12, R2 #9, R2 #25), and the 30-health rebuild.
 
-## What Zeus vs. Kronus (DRAFT) showed
+## What Zeus vs. Kronus showed (choreographed 2026-12-19)
 
-Notion has **no beat tables** for this fight. The fixture follows the prose in order and marks every input the prose doesn't name (≈ in the report). It asserts only numbers the prose states. Treat these as prompts for when the beat tables get written, not verdicts:
+The DRAFT from prose is replaced by a real choreography built in the sim: `fight-sim` produced the ledger, and the ledger was written back as claims, so `fight-validate --clock` checks every number. It passes. Jacob decided: Kronus dies a third time in Round 5; losers rebuild in full, winners regenerate up to 50; a whiffed Ἅρπαγος spends its gauge; the pit lip has four segments.
 
-| Where | Finding |
-| --- | --- |
-| End of R1, end of R2 | Gauge 87 and 176 can't be reached from the defined sources (79 and 136). The gap is gauge from damage taken (no rate) and whether blocked heavies pay Meter |
-| R3 #4 | **Zeus dies to the first Ἅρπαγος.** He takes 45 + 45 from the R1 and R2 throws, uses no recovery, and Ἅρπαγος does 55. The prose has him fighting on through the pit |
-| R3 #14 | "Sitting on 169": computed 198 before the Seal's untimed drain. Reported as a warning, since it can't be checked without timing |
-| R4 #9 | Kronus's grab damage (45 + 35 + 22) kills a rebuilt Zeus before Καταπίνω |
-| R4 #9, R5 #9 | **The pit lip.** It's splatted in R3, R4 and R5, but a wall segment splats once and breaks on the second use. Either the lip has segments (like the Wraiths' A/B/C) or walls reset between rounds (an open thread in the Combat State System) |
-| R5 start | Χρόνος: the prose says five stacks. Round 4 lands a throw (5) and a Δεσμός grab (6), and Καταπίνω is a grab too, so it's 6 (Tier 10 max) |
-| R5 #19 | Kronus is computed down by the exit punish. That rests on inferred conversion inputs, so it's weak |
+| Finding | Detail |
+|---|---|
+| Kronus at 0 gauge isn't harmless | b+2 (+8) → 13f throw is 5f effective, a guaranteed 61. Zeus leaves Round 1 on 39 |
+| Every Kronus death pays him | +1 gauge per 3 health lost is +33 per death, and the gauge survives the rebuild: 90 after Round 1, 93 after Round 2 |
+| One absorb per armoured move | A jab takes 27f in total, so only one fits in b+2's armour |
+| Καταπίνω overkills | 127 gauge → 231 damage. The point is emptying the gauge, which Round 5 runs on |
+| Round 5's Seal is paid for by Zeus | His 62 damage = 20 gauge = five seconds of Seal |
+| Gap: the Seal's 10f exit when the gauge runs out | Not modelled. The state just ends, so the exit punish's timing isn't checked |
 
 ## What the clock showed (Phase 2, 2026-12-19)
 
@@ -111,8 +110,6 @@ Notion has **no beat tables** for this fight. The fixture follows the prose in o
 16. **Χρόνος and chain grabs.** The prose's stack count only works if Ἅρπαγος isn't a grab and Δεσμός follow-ups don't add stacks. The kit encodes it that way; confirm.
 
 ## Not done (next, here)
-
-- **Zeus vs. Kronus beat tables.** Run the choreography skill on it so the DRAFT fixture can be replaced with a real one.
 
 - **Notion exporter.** Read a character's Move Grid page and a Fight Ledger row into these JSON files. The table shapes are regular, but the gaps above (especially 3, 4 and 1) need a convention first.
 - **Choreography skill hook.** Have `unbounded-fight-choreography` emit the fight JSON alongside its beat tables and run the validator before writing Validation Findings.

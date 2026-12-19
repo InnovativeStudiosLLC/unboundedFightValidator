@@ -159,15 +159,15 @@ TEST_CASE("Stormform: the enhanced R1→d+2 disperses a wraith in one hit; the e
   CHECK(launch.errors.empty());
 }
 
-TEST_CASE("Zeus vs. Kronus (DRAFT): gauge, the recovery cap, Χρόνος count and the pit lip are flagged") {
-  const Report r = runFixture("zeus-vs-kronus");
-  std::string msgs;
-  for (const auto& e : r.errors) msgs += e.message + "\n";
-  CHECK(contains(msgs, "gauge claimed 176, computed 177"));  // half Meter on block + 1 per 3 damage taken: round 2 within 1
-  CHECK(contains(msgs, "gauge claimed 87, computed 120"));   // round 1's prose ignored gauge from damage taken
-  CHECK(contains(msgs, "comes back from a KO with 100 health; recovery between rounds is capped at 50"));
-  CHECK(contains(msgs, "chronos claimed 5, computed 6"));
-  CHECK(contains(msgs, "Wall \"pit lip\" is already broken"));
-  CHECK(std::any_of(r.warnings.begin(), r.warnings.end(), [](const Issue& w) { return contains(w.message, "gauge claimed 169") && w.code == IssueCode::UNTIMED; }));
-  CHECK(std::none_of(r.errors.begin(), r.errors.end(), [](const Issue& e) { return e.code == IssueCode::FRAME_MISMATCH; }));  // jab startups all match
+TEST_CASE("Zeus vs. Kronus: the choreography passes on the clock; respawns are full resets and gauge carries") {
+  const Report r = runFixture("zeus-vs-kronus", RunOptions{true, true});
+  CHECK(r.errors.empty());
+  // Round 2 opens with Kronus rebuilt: full health, gauge kept from Round 1.
+  const auto& r2 = r.rounds.at(1).rows.at(0);
+  CHECK(r2.fighters.find("kronus")->health == 100);
+  CHECK(*r2.fighters.find("kronus")->resources.find("gauge") == 90);
+  // Zeus never takes his winner's recovery, so he goes into Round 3 at 39.
+  CHECK(r.rounds.at(2).rows.at(0).fighters.find("zeus")->health == 39);
+  // Καταπίνω empties the gauge; Zeus's own damage in Round 5 buys the 20-gauge Seal back.
+  CHECK(*r.rounds.at(3).rows.back().fighters.find("kronus")->resources.find("gauge") == 0);
 }
