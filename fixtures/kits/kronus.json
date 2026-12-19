@@ -21,15 +21,15 @@
       "max": null,
       "start": 0,
       "events": {
-        "absorb": 20,
-        "blocked": 4
+        "absorb": 20
       },
       "eventsInState": {
         "seal": {
           "absorb": 30
         }
       },
-      "estimate": "blocked +4, solved from the Zeus vs. Kronus draft: round 1's two blocked heavies account for the 8-gauge gap (2026-12-19)"
+      "estimate": "A blocked move pays half its Meter (Notion grid Meter column). Solved from the Zeus vs. Kronus draft: round 1's two blocked 2s (+8 each) account for the 8-gauge gap exactly (2026-12-19)",
+      "blockedPercentOfHit": 50
     }
   },
   "states": {

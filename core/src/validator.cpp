@@ -679,6 +679,13 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
           warnOnce("gd-" + att.kit->id + "-" + a.token, IssueCode::RULE_UNDEFINED, loc, att.kit->character + " " + a.token + " has no guard damage value (treated as 0).");
         def.guard -= move.guardDamage.value_or(0);
         resourceEvent(att, "blocked", loc);
+        if (move.onHitGain)
+          for (const auto& [rid, g] : *move.onHitGain) {
+            const ResourceDef* rd = att.resDefs.find(rid);
+            if (!rd || !rd->blockedPercentOfHit) continue;
+            att.res[rid] = resOr0(att, rid) + roundHalfUp(g * *rd->blockedPercentOfHit, 100);
+            clampRes(att, rid);
+          }
         result.push_back(who + a.token + " blocked");
       } else {
         def.guard -= rules_.perfectGuardDamage;

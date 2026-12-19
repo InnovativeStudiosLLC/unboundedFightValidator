@@ -226,6 +226,7 @@ ResourceDef parseResourceDef(const Json& j, const std::string& ctx) {
     d.decay = Decay{reqInt(x, "afterFrames", ctx + ".decay"), reqInt(x, "everyFrames", ctx + ".decay"), reqInt(x, "amount", ctx + ".decay")};
   }
   d.resetsAtRoundStart = flag(j, "resetsAtRoundStart");
+  d.blockedPercentOfHit = optInt(j, "blockedPercentOfHit", ctx);
   return d;
 }
 

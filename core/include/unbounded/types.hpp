@@ -82,6 +82,7 @@ struct ResourceDef {
   std::vector<std::string> undefinedEvents;
   std::optional<Decay> decay;
   bool resetsAtRoundStart = false;
+  std::optional<Int> blockedPercentOfHit;  // a blocked move pays this % of its on-hit gain (Kronus: 50)
 };
 
 struct Layer {
