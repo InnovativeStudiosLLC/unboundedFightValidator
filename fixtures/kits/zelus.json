@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "id": "zelus",
+  "character": "Zelus",
+  "status": "from-notion",
+  "source": {
+    "page": "Zelus / Move Grid",
+    "url": "https://app.notion.com/p/4320596e1aaa81389eabe4b51b03cbee",
+    "edited": "2026-12-10"
+  },
+  "damageModel": "whiff-punish",
+  "health": {
+    "max": 100
+  },
+  "guard": {
+    "max": 100
+  },
+  "respawn": {
+    "minTier": 2,
+    "input": "R1",
+    "restores": {
+      "health": 100,
+      "guard": 100,
+      "exhaustion": 0
+    }
+  },
+  "mimesis": {
+    "input": "R1",
+    "startupPenalty": 2,
+    "storeOn": [
+      "whiffPunish",
+      "perfectGuard"
+    ]
+  },
+  "gaps": [
+    "The whiff-punish store needs the punish to land within 20f of the whiff; that window isn't checked untimed, and a whiff is used for at most one store.",
+    "A stored move's damage and hit result are its source's (Zeus vs. Zelus provisional).",
+    "u+2 crumples only against a target in whiff recovery, otherwise +2. The kit carries the +2 case only.",
+    "Ὁρμή's on-hit cancel and whiff recovery aren't modelled.",
+    "Bodiless window length is undefined; the 60f rebuild is used as the respawn's startup."
+  ],
+  "moves": [
+    {
+      "input": "1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 10,
+      "onBlock": -1,
+      "onHit": 4,
+      "damage": 6,
+      "guardDamage": 4
+    },
+    {
+      "input": "f+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 13,
+      "onBlock": -3,
+      "onHit": 3,
+      "damage": 8,
+      "guardDamage": 5
+    },
+    {
+      "input": "d+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 13,
+      "onBlock": -5,
+      "onHit": 1,
+      "damage": 6,
+      "guardDamage": 4,
+      "notes": "Hits low"
+    },
+    {
+      "input": "b+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 14,
+      "onBlock": -2,
+      "onHit": 3,
+      "damage": 7,
+      "guardDamage": 4,
+      "notes": "Steps back half a width first. No evasive frames"
+    },
+    {
+      "input": "2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 16,
+      "onBlock": -9,
+      "hitState": "softKD",
+      "damage": 12,
+      "guardDamage": 10
+    },
+    {
+      "input": "f+2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 18,
+      "onBlock": -12,
+      "hitState": "launch",
+      "whiffRecovery": 30,
+      "damage": 14,
+      "guardDamage": 10
+    },
+    {
+      "input": "d+2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 17,
+      "onBlock": -13,
+      "hitState": "hardKD",
+      "damage": 12,
+      "guardDamage": 8
+    },
+    {
+      "input": "u+2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 19,
+      "onBlock": -8,
+      "onHit": 2,
+      "damage": 14,
+      "guardDamage": 12,
+      "notes": "Crumple only against a target in whiff recovery"
+    },
+    {
+      "input": "air 1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 10,
+      "onBlock": -2,
+      "onHit": 3,
+      "damage": 7,
+      "guardDamage": 4,
+      "requires": [
+        {
+          "type": "airborne"
+        }
+      ]
+    },
+    {
+      "input": "air 2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 17,
+      "onBlock": -8,
+      "hitState": "softKD",
+      "damage": 13,
+      "guardDamage": 8,
+      "requires": [
+        {
+          "type": "airborne"
+        }
+      ]
+    },
+    {
+      "input": "1+2",
+      "tier": 0,
+      "kind": "throw",
+      "startup": 12,
+      "hitState": "softKD",
+      "damage": 18
+    },
+    {
+      "input": "R1",
+      "name": "Respawn",
+      "tier": 2,
+      "kind": "state",
+      "startup": 60,
+      "requires": [
+        {
+          "type": "bodiless"
+        }
+      ],
+      "effects": [
+        "respawn"
+      ]
+    },
+    {
+      "input": "R1",
+      "name": "Μίμησις (slot empty)",
+      "tier": 1,
+      "kind": "state",
+      "startup": null,
+      "notes": "With a stored move, R1 plays it back 2f slower. Empty: a whiff (8%)"
+    },
+    {
+      "input": "f+3",
+      "name": "Ὁρμή",
+      "tier": 2,
+      "kind": "strike",
+      "startup": 14,
+      "onBlock": -10,
+      "onHit": 2,
+      "damage": 10,
+      "guardDamage": 6,
+      "notes": "About 2 widths. On hit cancels into 1, f+2 or u+2. Whiff recovery undefined"
+    }
+  ]
+}

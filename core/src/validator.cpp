@@ -135,6 +135,8 @@ struct F {
   bool rebound = false, guarding = false, bodiless = false, ko = false;
   std::optional<std::string> koAt;
   std::optional<LastAct> last;
+  std::optional<Move> stored;  // Μίμησις slot: a copy of the stored move, startup penalty applied
+  std::string storedFrom;
   bool lastPG = false;
   // clock (Phase 2): the frame of the last effort (attack, block, dash), block, and contact
   Int lastEffort = 0, lastBlock = 0, lastContact = 0;
@@ -747,6 +749,30 @@ class Validator {
     if (opts_.clock && rules_.clock.haltedFrames && f.exhaustion >= 100 && !f.haltedUntil) f.haltedUntil = now_ + rules_.clock.haltedFrames;
   }
 
+  // Μίμησις: copy `src`'s move `input` into `holder`'s slot, if it is storable (no throws, no R1 moves,
+  // nothing that needs a state the holder doesn't have). Returns a note, or nothing.
+  std::optional<std::string> storeMove(F& holder, const F& src, const std::string& input) {
+    if (!holder.kit->mimesis) return std::nullopt;
+    const Move* m = nullptr;
+    for (const auto& x : src.kit->moves)
+      if (x.input == input && x.tier <= src.tier) { m = &x; break; }
+    if (!m || m->kind == "throw" || m->kind == "state" || m->kind == "movement" || startsWith(m->input, "R1")) return std::nullopt;
+    for (const auto& r : m->requirements)
+      if (r.type == Requirement::Type::Airborne || r.type == Requirement::Type::InState || r.type == Requirement::Type::AfterHit ||
+          r.type == Requirement::Type::AfterPerfectGuard || r.type == Requirement::Type::Bodiless) return std::nullopt;
+    Move copy = *m;
+    copy.tier = 0;
+    copy.requirements.clear();
+    copy.cost = {};
+    copy.name = src.kit->character + "'s " + input + " (Μίμησις)";
+    const Int pen = holder.kit->mimesis->startupPenalty;
+    if (copy.startup.kind == Startup::Kind::Number) copy.startup.value += pen;
+    else if (copy.startup.kind == Startup::Kind::Split) { if (copy.startup.ground) *copy.startup.ground += pen; if (copy.startup.air) *copy.startup.air += pen; }
+    holder.stored = copy;
+    holder.storedFrom = src.kit->character + " " + input;
+    return "stores " + src.kit->character + "'s " + input;
+  }
+
   // ---------- outcomes ----------
   void applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, std::vector<std::string>& result, bool fromDefender = false);
 
@@ -823,6 +849,8 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
         resourceEvent(att, "perfectGuarded", loc);
         resourceEvent(def, "perfectGuard", loc);
         def.lastPG = true;
+        if (def.kit->mimesis && def.kit->mimesis->onPerfectGuard)
+          if (auto note = storeMove(def, att, a.token)) result.push_back(def.name + " " + *note);
         result.push_back(fromDefender ? "Perfect Guards " + att.name + "'s " + a.token : a.token + " Perfect Guarded");
       }
       if (blockAdv) { att.adv = *blockAdv; def.adv = -*blockAdv; }
@@ -883,7 +911,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       if (converting) { numer *= rules_.conversionMultiplier.raw; denom *= Fixed::kScale; }
       if (!hit && rules_.armourDamagePercent) { numer *= *rules_.armourDamagePercent; denom *= 100; }
       if (a.enhanced && a.enhanced->damagePercent != 100) { numer *= a.enhanced->damagePercent; denom *= 100; }
-      const Int total = roundHalfUp(numer, denom);
+      const Int total = rules_.damageRoundsDown ? numer / denom : roundHalfUp(numer, denom);
       const bool wasDown = def.ko;
       const Int healthBefore = def.health;
       if (!def.kit->koByHits) def.health = std::max<Int>(0, def.health - total);
@@ -895,6 +923,11 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
         def.res[rid] = resOr0(def, rid) + rem / *rd.damageTakenPer;
         rem %= *rd.damageTakenPer;
         clampRes(def, rid);
+      }
+      if (hit && att.kit->mimesis && att.kit->mimesis->onWhiffPunish && def.last && def.last->outcome == Outcome::Whiff) {
+        // A whiff punish stores the whiffed move. The 20f window isn't checked untimed; the whiff is used once.
+        if (auto note = storeMove(att, def, def.last->input)) result.push_back(*note);
+        def.last->outcome.reset();
       }
       if (hit) {
         resourceEvent(att, "hit", loc);
@@ -1254,7 +1287,12 @@ Report Validator::run() {
         }
         const Move* movePtr = nullptr;
         std::optional<std::string> firstFail;
+        if (actor.kit->mimesis && token == actor.kit->mimesis->input && actor.stored && !actor.bodiless) {
+          movePtr = &*actor.stored;
+          result.push_back("Μίμησις plays back " + actor.storedFrom);
+        }
         for (const Move* m : inTier) {
+          if (movePtr) break;
           bool needsBodiless = false;
           std::vector<std::string> fails;
           for (const auto& r : m->requirements) {
@@ -1298,7 +1336,10 @@ Report Validator::run() {
         const StartupInfo su = startupOf(move, actor);
         const bool isAir = std::any_of(move.requirements.begin(), move.requirements.end(), [](const Requirement& r) { return r.type == Requirement::Type::Airborne; });
         const bool enterAir = move.hasEffect("enterAir");
-        if (enterAir) {
+        if (move.hasEffect("jump")) {
+          // A plain jump: airborne without spending the one Sky Step per airborne sequence.
+          actor.airborne = true; actor.rebound = false; actor.landingDue.reset();
+        } else if (enterAir) {
           if (actor.airborne && actor.airUsed) err(IssueCode::REQUIREMENT_UNMET, loc, token + ": one Sky Step per airborne sequence; " + actor.name + " hasn't touched ground.");
           actor.airborne = true; actor.airUsed = true; actor.rebound = false; actor.landingDue = move.landing;
         } else if (!isAir && move.kind != "state" && actor.airborne) {
@@ -1334,13 +1375,13 @@ Report Validator::run() {
         if (move.kind == "state" && move.startup.kind == Startup::Kind::None && !respawns && !move.advantage)
           warnOnce("frames-" + actor.kit->id + "-" + token, IssueCode::RULE_UNDEFINED, loc, actor.kit->character + " " + token + " has no frame values defined.");
         const std::string modsText = su.mods.empty() ? std::string() : " (" + std::to_string(*su.base) + " base " + join(su.mods, ", ") + ")";
-        if (enterAir || move.kind == "state" || move.kind == "movement") {
+        if (enterAir || move.hasEffect("jump") || move.kind == "state" || move.kind == "movement") {
           actor.last = LastAct{token, std::nullopt};
           if (opts_.clock) stepFrames += su.total ? *su.total : rules_.clock.stateMoveFrames;
           if (opts_.checkClaims && step.startup && tokens.back() == token && su.total && *su.total != *step.startup) {
             err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f, computed " + std::to_string(*su.total) + "f" + modsText + ".");
           }
-          if (!entersState && !respawns) result.push_back(token == "R1" && enterAir ? "Sky Step" : token);
+          if (!entersState && !respawns) result.push_back(token == "R1" && enterAir ? "Sky Step" : move.hasEffect("jump") ? "jumps" : token);
           continue;
         }
         const std::vector<F*> tgts = targetsOf(actor, step, loc);
@@ -1446,7 +1487,8 @@ Report Validator::run() {
       } else if (step.outcome && !tokenFailed && !(!errors_.empty() && errors_.back().step && *errors_.back().step == step.n)) {
         err(IssueCode::REQUIREMENT_UNMET, loc, std::string("Step gives an outcome (") + outcomeName(*step.outcome) + ") but contains no attack.");
       }
-      if (step.resolves && attacks.empty()) actor.last = LastAct{tokens.empty() ? std::string() : tokens.back(), std::nullopt};
+      // "—" only settles the actor's own pending attack, so it keeps that attack as the last act (Μίμησις reads it).
+      if (step.resolves && attacks.empty() && !(tokens.size() == 1 && tokens.back() == "—")) actor.last = LastAct{tokens.empty() ? std::string() : tokens.back(), std::nullopt};
       if (step.resolves == Outcome::PerfectGuard) actor.lastPG = true;
 
       {

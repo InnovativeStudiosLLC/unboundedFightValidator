@@ -59,7 +59,7 @@ Arena: Section yard: layer 1, 0/3 cracks · Wall storehouse: used once (next spl
 | 14 | Zeus | `u+2` | Hits for 13 → crumple | 76 · 92 · 4 | **55** · 100 · 21 _crumple_ |  |
 | 15 | Zeus | `u+2` | Hits for 29 (conversion ×2.25 on crumple) → soft knockdown | 76 · 92 · 4 | **26** · 100 · 21 _downed_ |  |
 | 16 | Leonidas | `quick-rise` | — | 76 · 92 · 4 | 26 · 100 · 21 |  |
-| 17 | Leonidas | `4, air 2` | 4; blocked | 76 · **72** · 4 | 26 · 100 · **25** | Ἄνωθεν. The jump token is the kit's provisional 4 |
+| 17 | Leonidas | `4, air 2` | Jumps; blocked | 76 · **72** · 4 | 26 · 100 · **25** | Ἄνωθεν. The jump token is the kit's provisional 4 |
 | 18 | Zeus | `1+2` | Hits for 22 → soft knockdown | 76 · 72 · 4 | **4** · 100 · 25 _downed_ | Block punish |
 | 19 | Leonidas | `quick-rise` | — | 76 · 72 · 4 | 4 · 100 · 25 |  |
 | 20 | Leonidas | `R1` | Enters Hold (Κρατέω) | 76 · 72 · 4 | 4 · 100 · 25 _enters hold_ | Κρατέω |

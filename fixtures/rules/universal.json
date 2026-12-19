@@ -6,6 +6,8 @@
     "edited": "2026-12-15"
   },
   "conversionMultiplier": 2.25,
+  "damageRounding": "down",
+  "damageRoundingNote": "Decided 2026-12-19: damage rounds down (14 × 2.25 = 31.5 → 31), as the Zeus vs. Zelus tables do.",
   "states": {
     "launch": {
       "window": 35,

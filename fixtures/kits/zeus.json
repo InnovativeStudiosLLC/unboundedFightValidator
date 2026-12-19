@@ -170,6 +170,17 @@
       "hitState": "softKD"
     },
     {
+      "input": "4",
+      "name": "Jump",
+      "tier": 0,
+      "kind": "movement",
+      "startup": null,
+      "effects": [
+        "jump"
+      ],
+      "notes": "Universal jump; no frame data on the grid"
+    },
+    {
       "input": "R1",
       "name": "Sky Step (Ἀεροβασία)",
       "tier": 1,

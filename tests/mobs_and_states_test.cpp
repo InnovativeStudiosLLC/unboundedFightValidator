@@ -182,3 +182,12 @@ TEST_CASE("Crown fight: passes as approved; a parried attack costs 4%; on the cl
   const auto& l = *c.rounds.at(2).rows.at(34).fighters.find("leonidas");
   CHECK(l.exhaustion == 100);
 }
+
+TEST_CASE("Zeus vs. Zelus: Μίμησις stores a whiff-punished move, plays it back 2f slower; the slot survives death") {
+  const Report r = runFixture("zeus-vs-zelus");
+  CHECK(r.errors.empty());
+  // #17: the gold u+2 crumples and deals Zeus's 13; #18 converts 14 × 2.25 = 31.5, rounded down.
+  CHECK(r.rounds.at(0).rows.at(16).fighters.find("zeus")->health == 67);
+  CHECK(r.rounds.at(0).rows.at(17).fighters.find("zeus")->health == 36);
+  CHECK(r.final.find("zeus")->tier == 1);
+}

@@ -86,8 +86,8 @@ TEST_CASE("rules 2026-12-19: Rebound leaves Zeus at +20 and has frame values now
 }
 
 TEST_CASE("rules 2026-12-19 (provisional): damage through armour is 50%") {
-  // Bia's 2 has armour on frames 5-14; Zeus's 1 (5 damage) absorbed → 3 (2.5 rounds half up)
-  const Report r = run(j(R"([{ "n": 1, "actor": "zeus", "input": "1", "outcome": "absorbed", "claims": { "bia": { "health": 97 } } }])"));
+  // Bia's 2 has armour on frames 5-14; Zeus's 1 (5 damage) absorbed → 2 (2.5 rounds down, 2026-12-19)
+  const Report r = run(j(R"([{ "n": 1, "actor": "zeus", "input": "1", "outcome": "absorbed", "claims": { "bia": { "health": 98 } } }])"));
   CHECK(r.errors.empty());
 }
 

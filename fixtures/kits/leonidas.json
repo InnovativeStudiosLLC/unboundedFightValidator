@@ -116,7 +116,7 @@
       "kind": "movement",
       "startup": null,
       "effects": [
-        "enterAir"
+        "jump"
       ],
       "notes": "Universal jump; no frame data on the grid"
     },
