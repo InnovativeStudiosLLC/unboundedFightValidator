@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "unbounded/fixed.hpp"
+#include "unbounded/movement.hpp"
 #include "unbounded/ordered.hpp"
 
 namespace ub {
@@ -119,6 +120,7 @@ struct Kit {
   OrderedMap<KitState> states;
   std::vector<Inflict> inflicts;
   std::vector<Move> moves;
+  MovementRatings movement;  // Notion lever ratings; missing levers are 5 (baseline)
 };
 
 // ---------- rules ----------
@@ -140,6 +142,8 @@ struct Rules {
   bool recoveryPenaltyAffectsAdvantage = false;
   struct Exhaustion { Int whiff = 0, blocked = 0, dash = 0, restFrames = 0, restDrainPerSecond = 0; std::vector<Stage> stages; } exhaustion;
   OrderedMap<Movement> movement;
+  MovementBaseline movementBaseline;  // "space" in the rules file
+  bool movementProvisional = true;
 };
 
 // ---------- arena ----------
@@ -259,6 +263,7 @@ struct Fight {
 enum class IssueCode {
   UNKNOWN_MOVE, RESOURCE_BELOW_COST, REQUIREMENT_UNMET, ARENA_CONTRADICTION, FRAME_MISMATCH,
   ADVANTAGE_MISMATCH, LEDGER_MISMATCH, WINDOW_MISS, UNRESOLVED_ATTACK, RULE_UNDEFINED, UNTIMED,
+  PROVISIONAL,  // warning: a computed check leaned on provisional numbers
 };
 const char* issueCodeName(IssueCode c);
 

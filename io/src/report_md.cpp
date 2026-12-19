@@ -240,7 +240,7 @@ std::string formatMarkdown(const Report& r, const Fight& fight, const std::strin
   const std::size_t illegalBeats = beats.size();
   if (r.pass) {
     out.push_back("> **✅ Legal.** Every beat checks out under the current kits" +
-                  (r.warnings.empty() ? std::string() : ", with " + std::to_string(r.warnings.size()) + " open rule(s) noted below") + ".");
+                  (r.warnings.empty() ? std::string() : ", with " + std::to_string(std::count_if(r.warnings.begin(), r.warnings.end(), [](const Issue& w) { return w.code != IssueCode::PROVISIONAL; })) + " open rule(s) noted below") + ".");
   } else {
     std::vector<std::string> kinds;
     for (const auto& [c, n] : byCode) {
@@ -287,10 +287,17 @@ std::string formatMarkdown(const Report& r, const Fight& fight, const std::strin
     out.push_back("");
   }
 
-  // ---- open rules ----
-  if (!r.warnings.empty()) {
+  // ---- open rules, then provisional numbers ----
+  std::vector<const Issue*> open, provisional;
+  for (const auto& w : r.warnings) (w.code == IssueCode::PROVISIONAL ? provisional : open).push_back(&w);
+  if (!open.empty()) {
     out.insert(out.end(), {"## Open rules", "", "Not errors. The rules don't define these yet, so the validator can't check them.", ""});
-    for (const auto& w : r.warnings) out.push_back("- **" + where(w) + "**: " + w.message);
+    for (const Issue* w : open) out.push_back("- **" + where(*w) + "**: " + w->message);
+    out.push_back("");
+  }
+  if (!provisional.empty()) {
+    out.insert(out.end(), {"## Provisional numbers", "", "Checked, but with numbers that are still placeholders. Tune them in Notion.", ""});
+    for (const Issue* w : provisional) out.push_back("- **" + where(*w) + "**: " + w->message);
     out.push_back("");
   }
 

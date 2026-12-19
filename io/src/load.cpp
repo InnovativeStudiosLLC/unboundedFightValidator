@@ -2,6 +2,7 @@
 // never sees a float. A fraction where the core needs an integer is rejected as bad input (exit 2),
 // rather than silently rounded.
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <sstream>
@@ -453,7 +454,103 @@ std::filesystem::path resolvePath(const std::filesystem::path& base, const std::
   return (r.is_absolute() ? r : base / r).lexically_normal();
 }
 
+// ---------- space ----------
+
+const char* const kLevers[] = {"walk", "forwardDash", "backDash", "sidestep", "run", "air", "burst", "acceleration", "range", "pushback"};
+
+MovementRatings parseMovementRatings(const Json& j, const std::string& ctx) {
+  obj(j, ctx);
+  MovementRatings r;
+  if (has(j, "ratings")) for (const auto& [k, v] : obj(j.at("ratings"), ctx + ".ratings").items()) {
+    bool known = false;
+    for (const char* l : kLevers) if (k == l) known = true;
+    if (!known) bad(ctx + ".ratings: unknown lever \"" + k + "\".");
+    r.values.set(k, toInt(v, ctx + ".ratings." + k));
+  }
+  r.provisional = strList(j, "provisional", ctx);
+  if (has(j, "overrides")) for (const auto& [k, v] : obj(j.at("overrides"), ctx + ".overrides").items()) {
+    const auto& keys = movementOverrideKeys();
+    if (std::find(keys.begin(), keys.end(), k) == keys.end()) bad(ctx + ".overrides: unknown field \"" + k + "\".");
+    r.overrides.set(k, toFixed(v, ctx + ".overrides." + k));
+  }
+  return r;
+}
+
+MovementBaseline parseMovementBaseline(const Json& j) {
+  const std::string ctx = "rules.space";
+  obj(j, ctx);
+  MovementBaseline b;
+  auto i = [&](const char* k, Int& out) { if (auto v = optInt(j, k, ctx)) out = *v; };
+  auto f = [&](const char* k, Fixed& out) { if (auto v = optFixed(j, k, ctx)) out = *v; };
+  i("mmPerWidth", b.mmPerWidth); i("bodyRadius", b.bodyRadius); i("clearance", b.clearance);
+  i("ratingBase", b.ratingBase); i("ratingPerPoint", b.ratingPerPoint);
+  f("walkForward", b.walkForward); f("walkBack", b.walkBack); f("run", b.run); f("airDrift", b.airDrift);
+  i("sidestepDistance", b.sidestepDistance); f("sidestepSpeed", b.sidestepSpeed);
+  i("forwardDashDistance", b.forwardDashDistance); f("forwardDashSpeed", b.forwardDashSpeed);
+  i("backDashDistance", b.backDashDistance); f("backDashSpeed", b.backDashSpeed);
+  f("burstFrames", b.burstFrames); i("accelerationFrames", b.accelerationFrames);
+  i("lightExtension", b.lightExtension); i("heavyExtension", b.heavyExtension); i("throwExtension", b.throwExtension);
+  i("pushback", b.pushback); i("spentDashPercent", b.spentDashPercent); i("dashCancelPercent", b.dashCancelPercent); i("arenaCross", b.arenaCross);
+  return b;
+}
+
+Point parsePoint(const Json& j, const std::string& ctx) {
+  if (j.is_array() && j.size() == 2) return Point{toInt(j[0], ctx + "[0]"), toInt(j[1], ctx + "[1]")};
+  return Point{reqInt(j, "x", ctx), reqInt(j, "y", ctx)};
+}
+
 }  // namespace
+
+Map parseMap(const Json& j) {
+  const std::string ctx = "map";
+  obj(j, ctx);
+  Map m;
+  m.name = optStr(j, "name", ctx).value_or("");
+  m.cellSize = optInt(j, "cellSize", ctx).value_or(2000);
+  if (m.cellSize <= 0) bad("map.cellSize must be positive.");
+  if (has(j, "origin")) m.origin = parsePoint(j.at("origin"), ctx + ".origin");
+  m.cols = reqInt(j, "cols", ctx);
+  m.rows = reqInt(j, "rows", ctx);
+  if (m.cols <= 0 || m.rows <= 0) bad("map.cols and map.rows must be positive.");
+  if (m.cols * m.cellSize > kMaxMapSpan || m.rows * m.cellSize > kMaxMapSpan)
+    bad("map is larger than " + std::to_string(kMaxMapSpan / 1000) + " m across; the integer geometry doesn't support that yet.");
+  if (!has(j, "materials")) bad("map.materials is required.");
+  for (const auto& [k, v] : obj(j.at("materials"), ctx + ".materials").items()) m.materials.set(k, toInt(v, ctx + ".materials." + k));
+  if (has(j, "strata")) for (const auto& v : j.at("strata")) m.strata.push_back(toInt(v, ctx + ".strata[]"));
+  else m.strata = {2, 3, 5, 8, 13};
+  if (has(j, "craterRadius")) for (const auto& v : j.at("craterRadius")) m.craterRadius.emplace_back(toInt(v.at(0), ctx + ".craterRadius"), toInt(v.at(1), ctx + ".craterRadius"));
+  else m.craterRadius = {{1, 0}, {3, 1}, {1000, 2}};
+  const std::string def = reqStr(j, "defaultMaterial", ctx);
+  if (!m.materials.contains(def)) bad("map.defaultMaterial \"" + def + "\" isn't in map.materials.");
+  m.cells.assign(static_cast<std::size_t>(m.cols * m.rows), Cell{def, 1, 0, false});
+  if (has(j, "cells")) for (const auto& c : j.at("cells")) {
+    Cell* cell = m.cellAt(reqInt(c, "col", ctx + ".cells[]"), reqInt(c, "row", ctx + ".cells[]"));
+    if (!cell) bad("map.cells[] is outside the grid.");
+    if (auto mat = optStr(c, "material", ctx + ".cells[]")) {
+      if (!m.materials.contains(*mat)) bad("map.cells[]: unknown material \"" + *mat + "\".");
+      cell->material = *mat;
+    }
+    if (auto layer = optInt(c, "layer", ctx + ".cells[]")) cell->layer = *layer;
+    if (auto cracks = optInt(c, "cracks", ctx + ".cells[]")) cell->cracks = *cracks;
+  }
+  if (!has(j, "edge")) bad("map.edge is required.");
+  const Json& e = j.at("edge");
+  if (has(e, "circle")) {
+    const Json& c = e.at("circle");
+    m.edgeCircle = Circle{Point{reqInt(c, "x", ctx + ".edge.circle"), reqInt(c, "y", ctx + ".edge.circle")}, reqInt(c, "r", ctx + ".edge.circle"), "edge"};
+  } else if (has(e, "polygon")) {
+    for (const auto& p : e.at("polygon")) m.edgePolygon.push_back(parsePoint(p, ctx + ".edge.polygon[]"));
+    if (m.edgePolygon.size() < 3) bad("map.edge.polygon needs at least 3 points.");
+  } else bad("map.edge needs a circle or a polygon.");
+  if (has(j, "walls")) for (const auto& w : j.at("walls"))
+    m.walls.push_back(Segment{parsePoint(w.at("a"), ctx + ".walls[].a"), parsePoint(w.at("b"), ctx + ".walls[].b"), optStr(w, "id", ctx).value_or("")});
+  if (has(j, "columns")) for (const auto& c : j.at("columns"))
+    m.columns.push_back(Circle{Point{reqInt(c, "x", ctx + ".columns[]"), reqInt(c, "y", ctx + ".columns[]")}, reqInt(c, "r", ctx + ".columns[]"), optStr(c, "id", ctx).value_or("")});
+  if (has(j, "starts")) for (const auto& [k, v] : j.at("starts").items()) m.starts.set(k, parsePoint(v, ctx + ".starts." + k));
+  return m;
+}
+
+Map loadMap(const std::filesystem::path& p) { return parseMap(readJson(p)); }
 
 Kit parseKit(const Json& j) {
   obj(j, "kit");
@@ -513,6 +610,7 @@ Kit parseKit(const Json& j) {
   }
   if (!has(j, "moves") || !j.at("moves").is_array()) bad("Kit for \"" + k.id + "\" has no moves array.");
   for (const auto& m : j.at("moves")) k.moves.push_back(parseMove(m, ctx + " move"));
+  if (has(j, "movement")) k.movement = parseMovementRatings(j.at("movement"), ctx + ".movement");
   return k;
 }
 
@@ -554,6 +652,10 @@ Rules parseRules(const Json& j) {
     st.startup = optInt(s, "startup", "rules.exhaustion.stages[]");
     st.cannotAct = flag(s, "cannotAct");
     r.exhaustion.stages.push_back(std::move(st));
+  }
+  if (has(j, "space")) {
+    r.movementBaseline = parseMovementBaseline(j.at("space"));
+    r.movementProvisional = flag(j.at("space"), "provisional");
   }
   if (has(j, "movement")) for (const auto& [tok, m] : j.at("movement").items()) {
     Movement mv;

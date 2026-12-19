@@ -10,6 +10,7 @@ ctest --test-dir build --output-on-failure     # Catch2 suite, golden reports, "
 build/fight-validate fixtures/fights/zeus-vs-bia.json                 # report + round-by-round ledgers
 build/fight-validate fixtures/fights/zeus-vs-bia.json --json          # machine-readable
 build/fight-validate fixtures/fights/zeus-vs-bia.json --md reports/zeus-vs-bia.md
+build/movement-report fixtures/rules/universal.json fixtures/kits/*.json  # derived movement per character
 ```
 
 Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.
@@ -20,12 +21,12 @@ The C++ engine replaced a TypeScript validator in December 2026. It was proven b
 
 | Path | What |
 | --- | --- |
-| `core/` | The rules library: typed structs in, report out. No JSON, no I/O, no `float`/`double` (a CMake test enforces this). Fractions such as 2.25× or 1.5 widths are fixed-point at 1/10000 |
+| `core/` | The rules library: typed structs in, report out. No JSON, no I/O, no `float`/`double` (a CMake test enforces this). Fractions such as 2.25× or 1.5 widths are fixed-point at 1/10000. `movement` derives each character's movement from baselines × lever ratings (two accelerations: burst and sustained). `space` holds maps, positions and the per-cell floor |
 | `io/` | The JSON boundary (nlohmann/json): loading fights, kits and rules, and writing the JSON, text and Markdown reports |
-| `cli/` | `fight-validate` |
+| `cli/` | `fight-validate`, `movement-report` |
 | `tests/` | Catch2. Ports of the original TypeScript tests, plus fixed-point, determinism and rule-decision tests |
 | `tools/` | Golden-report and no-floats checks (run by ctest) |
-| `fixtures/` | Universal rules; Zeus, Bia, Kronus and Wraith kits; three fights from Notion (Zeus vs. Kronus is a DRAFT from prose) |
+| `fixtures/` | Universal rules (including the provisional `space` baselines); Zeus, Bia, Kronus and Wraith kits; the Greek Arena map; three fights from Notion (Zeus vs. Kronus is a DRAFT from prose) |
 | `reports/` | Generated Markdown reports, one per fight |
 | `third_party/` | Vendored single headers: nlohmann/json 3.11.3, Catch2 2.13.10 |
 | `SCHEMA.md` | Kit, fight and rules formats, and the report codes |

@@ -136,5 +136,33 @@
     "(landing)": {
       "landing": true
     }
+  },
+  "space": {
+    "provisional": true,
+    "source": "Notion: Space & Movement Baselines (provisional), 2026-12-19",
+    "mmPerWidth": 800,
+    "bodyRadius": 400,
+    "clearance": 400,
+    "ratingBase": 50,
+    "ratingPerPoint": 10,
+    "walkForward": 30,
+    "walkBack": 20,
+    "run": 100,
+    "airDrift": 20,
+    "sidestepDistance": 600,
+    "sidestepSpeed": 47,
+    "forwardDashDistance": 1600,
+    "forwardDashSpeed": 125,
+    "backDashDistance": 1200,
+    "backDashSpeed": 72,
+    "burstFrames": 4,
+    "accelerationFrames": 30,
+    "lightExtension": 400,
+    "heavyExtension": 600,
+    "throwExtension": 200,
+    "pushback": 400,
+    "spentDashPercent": 75,
+    "dashCancelPercent": 100,
+    "arenaCross": 20000
   }
 }
