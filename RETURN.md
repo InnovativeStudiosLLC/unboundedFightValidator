@@ -21,7 +21,9 @@ Built 2026-12-16. TypeScript on Node 22 (`node --test`, no build step). It was b
 
 **Every number in the ledger reconciles.** That covers all 37 beats: health, guard, Exhaustion, Momentum, Winded/Spent, the guard break and refill to 50, the crumple conversion (12 × 2.25 = 27), Section A cracking 2→3 into a crater, the layer-2 pit floor, the wall splat into the lip, and the end state (Zeus 8/46/0, Bia 14, Spent at 95, M1, never Layer 1). All the startup values in the Frames column, including the Spent +2f ones, match too. The interrupt at #26 is legal: a 9f jab against her 12f throw at a disadvantage.
 
-**4 errors, all of one kind.** Each one is a frame-advantage claim made while Bia was Winded or Spent:
+**Resolved 2026-12-19: the fight passes.** Jacob decided that +2f recovery means everything: block, hit and whiff advantage. The four claims below were corrected in Notion and in the fixture (`recoveryPenaltyAffectsAdvantage: true`).
+
+**Was: 4 errors, all of one kind.** Each one was a frame-advantage claim made while Bia was Winded or Spent:
 
 | Beat | Claim | Computed | Why |
 | --- | --- | --- | --- |

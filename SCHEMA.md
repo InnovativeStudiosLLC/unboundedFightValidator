@@ -1,6 +1,6 @@
 # Schema
 
-Three JSON files go into a validation: **universal rules**, one **kit** per fighter, and the **fight**. All are `schemaVersion: 1`. TypeScript definitions are in `src/types.ts`; this file is the readable version.
+Three JSON files go into a validation: **universal rules**, one **kit** per fighter, and the **fight**. All are `schemaVersion: 1`. C++ definitions are in `core/include/unbounded/types.hpp`; this file is the readable version.
 
 Notation follows the Notion grids: `1` Light, `2` Heavy, `3` Special, `4` Jump, `R1` Character Action, `1+2` Throw, with `f+ d+ u+ b+` directions, `air 1`, and `R1→X` for Sky Step follow-ups. Inputs are matched **as exact strings**.
 
