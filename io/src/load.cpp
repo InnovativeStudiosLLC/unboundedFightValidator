@@ -184,6 +184,7 @@ Move parseMove(const Json& j, const std::string& ctx0) {
   m.carry = optFixed(j, "carry", ctx);
   if (has(j, "wall")) { WallSpec w; w.range = optFixed(j.at("wall"), "range", ctx + ".wall"); m.wall = w; }
   m.landing = optInt(j, "landing", ctx);
+  m.advantage = optInt(j, "advantage", ctx);
   if (has(j, "requires")) for (const auto& r : j.at("requires")) m.requirements.push_back(parseRequirement(r, ctx + ".requires[]"));
   m.cost = intMap(j, "cost", ctx);
   m.effects = strList(j, "effects", ctx);
@@ -640,6 +641,22 @@ Rules parseRules(const Json& j) {
   r.guardBreakState = reqStr(j.at("guardBreak"), "state", "rules.guardBreak");
   r.guardBreakRefill = reqInt(j.at("guardBreak"), "refill", "rules.guardBreak");
   r.guardRegenPerSecond = optInt(j, "guardRegenPerSecond", "rules");
+  if (has(j, "guardRegen")) {
+    const Json& g = j.at("guardRegen");
+    r.guardRegenPerSecond = optInt(g, "perSecond", "rules.guardRegen");
+    r.guardRegenAfterFrames = optInt(g, "afterFrames", "rules.guardRegen");
+    r.guardRegenProvisional = flag(g, "provisional");
+  }
+  if (has(j, "recovery")) {
+    r.recoveryHealthCap = optInt(j.at("recovery"), "maxHealthBetweenRounds", "rules.recovery");
+    r.recoveryLimbCap = optInt(j.at("recovery"), "maxLimbBetweenRounds", "rules.recovery");
+  }
+  if (has(j, "armour")) {
+    r.armourDamagePercent = optInt(j.at("armour"), "damagePercent", "rules.armour");
+    r.armourDamageRecoverable = flag(j.at("armour"), "recoverable");
+    r.armourProvisional = flag(j.at("armour"), "provisional");
+  }
+  r.multipleAttackersIndependent = optStr(j, "multipleAttackers", "rules") == std::optional<std::string>("independent");
   r.craterBounceStillBounces = flag(j, "craterBounceStillBounces");
   r.recoveryPenaltyAffectsAdvantage = flag(j, "recoveryPenaltyAffectsAdvantage");
   if (!has(j, "exhaustion")) bad("rules.exhaustion is required.");

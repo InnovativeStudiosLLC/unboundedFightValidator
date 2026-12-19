@@ -52,6 +52,7 @@ struct Move {
   std::optional<Fixed> carry;
   std::optional<WallSpec> wall;
   std::optional<Int> landing;
+  std::optional<Int> advantage;  // state moves: the actor's frame advantage once it resolves (e.g. Rebound +20)
   std::vector<Requirement> requirements;  // "requires" in JSON (a C++20 keyword)
   OrderedMap<Int> cost;
   std::vector<std::string> effects, hitEffects;
@@ -142,6 +143,14 @@ struct Rules {
   bool recoveryPenaltyAffectsAdvantage = false;
   struct Exhaustion { Int whiff = 0, blocked = 0, dash = 0, restFrames = 0, restDrainPerSecond = 0; std::vector<Stage> stages; } exhaustion;
   OrderedMap<Movement> movement;
+  // Between rounds: recovery is skill-based (a choreography input), capped here.
+  std::optional<Int> recoveryHealthCap;     // health a fighter can recover between rounds
+  std::optional<Int> recoveryLimbCap;       // when recovery targets one limb (limbs aren't modelled yet)
+  std::optional<Int> guardRegenAfterFrames; // guard regen starts after this long without blocking…
+  std::optional<Int> armourDamagePercent;   // share of a hit's damage taken through armour
+  bool armourDamageRecoverable = false;
+  bool armourProvisional = false, guardRegenProvisional = false;
+  bool multipleAttackersIndependent = false;  // every attack resolves on its own frames; no cap
   MovementBaseline movementBaseline;  // "space" in the rules file
   bool movementProvisional = true;
 };

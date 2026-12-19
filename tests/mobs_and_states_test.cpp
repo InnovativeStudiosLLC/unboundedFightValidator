@@ -130,23 +130,24 @@ TEST_CASE("a crater makes the lips named for that layer") {
   CHECK(r.errors.empty());
 }
 
-TEST_CASE("Zeus vs. Wraiths: the real problems are 3 already-dispersed wraiths and a pre-Rebound landing") {
+TEST_CASE("Zeus vs. Wraiths passes: opening hits retargeted, #15 is a Rebound (fixed 2026-12-19)") {
   const Report r = runFixture("zeus-vs-wraiths");
-  std::vector<std::string> got;
-  for (const auto& e : r.errors) got.push_back(std::to_string(e.round) + ":" + stepText(*e.step) + ":" + issueCodeName(e.code));
-  CHECK(got == V{"1:8:REQUIREMENT_UNMET", "1:15:FRAME_MISMATCH", "1:29:REQUIREMENT_UNMET", "2:4:REQUIREMENT_UNMET"});
+  CHECK(r.errors.empty());
   const Snapshot& z = *r.final.find("zeus");
   CHECK(z.tier == 4);
   CHECK(z.health == 3);
   CHECK(*z.resources.find("stormCharge") == 20);
+  // multiple attackers resolve independently: no "1v1 only" open rule
+  CHECK(std::none_of(r.warnings.begin(), r.warnings.end(), [](const Issue& w) { return contains(w.message, "All frame data is 1v1"); }));
 }
 
-TEST_CASE("Zeus vs. Kronus (DRAFT): gauge totals, health, Χρόνος count and the pit lip are flagged") {
+TEST_CASE("Zeus vs. Kronus (DRAFT): round-2 gauge, the recovery cap, Χρόνος count and the pit lip are flagged") {
   const Report r = runFixture("zeus-vs-kronus");
   std::string msgs;
   for (const auto& e : r.errors) msgs += e.message + "\n";
-  CHECK(contains(msgs, "gauge claimed 87, computed 79"));
-  CHECK(contains(msgs, "gauge claimed 176, computed 136"));
+  CHECK_FALSE(contains(msgs, "gauge claimed 87"));          // gauge on block (+4) closes round 1's gap
+  CHECK(contains(msgs, "gauge claimed 176, computed 144"));  // round 2's gap is the draft's
+  CHECK(contains(msgs, "comes back from a KO with 100 health; recovery between rounds is capped at 50"));
   CHECK(contains(msgs, "chronos claimed 5, computed 6"));
   CHECK(contains(msgs, "Wall \"pit lip\" is already broken"));
   CHECK(std::any_of(r.warnings.begin(), r.warnings.end(), [](const Issue& w) { return contains(w.message, "gauge claimed 169") && w.code == IssueCode::UNTIMED; }));

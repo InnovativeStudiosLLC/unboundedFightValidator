@@ -2,7 +2,7 @@
 
 Fight Ledger No. 6 · Outcome: Stall / Delay · [Notion](https://app.notion.com/p/3d90596e1aaa81258b40c6e642618302) · Checked 2026-12-19
 
-> **✅ Legal.** Every beat checks out under the current kits, with 5 open rule(s) noted below.
+> **✅ Legal.** Every beat checks out under the current kits, with 3 open rule(s) noted below.
 
 | Check | Result |
 | --- | --- |
@@ -21,9 +21,7 @@ Fight Ledger No. 6 · Outcome: Stall / Delay · [Notion](https://app.notion.com/
 Not errors. The rules don't define these yet, so the validator can't check them.
 
 - **Whole fight**: Bia's momentum decays after 120f without contact, but steps carry no frame timing, so decay isn't checked.
-- **Whole fight**: Exhaustion rest (60f idle, then −10%/s) isn't checked: steps carry no frame timing.
-- **Whole fight**: Guard regeneration rate is undefined (Winded halves it). The validator assumes no regen.
-- **#19 Zeus `Rebound`**: Zeus Rebound has no frame values defined.
+- **Whole fight**: Exhaustion rest (60f idle, then −10%/s) and guard regen (60f without blocking, then +10/s, halved when Winded) aren't checked: steps carry no frame timing.
 - **#26 Zeus `1`**: The Exhaustion cost of an attack that gets interrupted is undefined (treated as none).
 
 ## Provisional numbers

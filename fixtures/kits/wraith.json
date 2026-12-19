@@ -9,18 +9,80 @@
     "edited": "2026-11-25"
   },
   "damageModel": "mob",
-  "health": { "max": 100 },
-  "guard": { "max": 100 },
-  "koByHits": { "conversion": 1, "normal": 2, "label": "dispersed" },
+  "health": {
+    "max": 100
+  },
+  "guard": {
+    "max": 100
+  },
+  "koByHits": {
+    "conversion": 1,
+    "normal": 2,
+    "label": "dispersed"
+  },
   "gaps": [
     "The grid is a draft on the fight page, not a character page.",
     "\"One conversion or two normals disperses a wraith\" doesn't say whether a launcher or parry hit counts as a normal. The validator counts every non-conversion hit.",
     "Wraith health and guard are unused: dispersal is by hit count."
   ],
   "moves": [
-    { "input": "1",   "name": "Reach",  "tier": 0, "kind": "strike", "startup": 18, "onBlock": -6,  "onHit": 2, "damage": 4, "provisional": ["damage"], "notes": "Slow enough to Perfect Guard on reaction" },
-    { "input": "1+2", "name": "Clutch", "tier": 0, "kind": "throw",  "startup": 22, "hitState": "latch", "damage": 3, "provisional": ["damage"], "notes": "Grab. Drains health while held, mash out. 3 per latch" },
-    { "input": "2",   "name": "Lunge",  "tier": 1, "kind": "strike", "startup": 24, "onBlock": -14, "hitState": "softKD", "damage": 6, "provisional": ["damage"] },
-    { "input": "d+2", "name": "Drag",   "tier": 2, "kind": "strike", "startup": 22, "onBlock": -12, "hitState": "groundBounce", "damage": 6, "provisional": ["damage"], "notes": "Cracks the floor" }
+    {
+      "input": "1",
+      "name": "Reach",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 18,
+      "onBlock": -6,
+      "onHit": 2,
+      "damage": 4,
+      "provisional": [
+        "damage"
+      ],
+      "notes": "Slow enough to Perfect Guard on reaction",
+      "guardDamage": 3,
+      "estimate": "estimated 2026-12-19, not from Notion"
+    },
+    {
+      "input": "1+2",
+      "name": "Clutch",
+      "tier": 0,
+      "kind": "throw",
+      "startup": 22,
+      "hitState": "latch",
+      "damage": 3,
+      "provisional": [
+        "damage"
+      ],
+      "notes": "Grab. Drains health while held, mash out. 3 per latch"
+    },
+    {
+      "input": "2",
+      "name": "Lunge",
+      "tier": 1,
+      "kind": "strike",
+      "startup": 24,
+      "onBlock": -14,
+      "hitState": "softKD",
+      "damage": 6,
+      "provisional": [
+        "damage"
+      ],
+      "guardDamage": 4,
+      "estimate": "estimated 2026-12-19, not from Notion"
+    },
+    {
+      "input": "d+2",
+      "name": "Drag",
+      "tier": 2,
+      "kind": "strike",
+      "startup": 22,
+      "onBlock": -12,
+      "hitState": "groundBounce",
+      "damage": 6,
+      "provisional": [
+        "damage"
+      ],
+      "notes": "Cracks the floor"
+    }
   ]
 }

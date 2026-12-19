@@ -701,7 +701,12 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       const bool hit = outcome == Outcome::Hit;
       if (!hit) {
         resourceEvent(def, "absorb", loc);
-        warnOnce("armour-damage", IssueCode::RULE_UNDEFINED, loc, "Damage taken through armour is undefined (full damage applied).");
+        if (!rules_.armourDamagePercent)
+          warnOnce("armour-damage", IssueCode::RULE_UNDEFINED, loc, "Damage taken through armour is undefined (full damage applied).");
+        else if (rules_.armourProvisional)
+          warnOnce("armour-damage", IssueCode::PROVISIONAL, loc,
+                   "Damage through armour is " + std::to_string(*rules_.armourDamagePercent) + "%" +
+                       (rules_.armourDamageRecoverable ? ", all of it recoverable (recovery isn't timed yet)" : "") + ".");
       }
       const std::optional<Vuln>& v = a.wasVulnerable;
       const bool converting = hit && v && v->convertible;
@@ -737,6 +742,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       Int numer = dmgRaw * (Fixed::kScale + bonus.raw);
       Int denom = Fixed::kScale * Fixed::kScale;
       if (converting) { numer *= rules_.conversionMultiplier.raw; denom *= Fixed::kScale; }
+      if (!hit && rules_.armourDamagePercent) { numer *= *rules_.armourDamagePercent; denom *= 100; }
       const Int total = roundHalfUp(numer, denom);
       const bool wasDown = def.ko;
       if (!def.kit->koByHits) def.health = std::max<Int>(0, def.health - total);
@@ -892,15 +898,21 @@ Report Validator::run() {
                  "/s, but steps carry no frame timing, so the drain isn't computed. " + st.drainPerSecond->resource + " claims made while it's active are downgraded to warnings.");
     }
   }
-  warn(IssueCode::UNTIMED, fightLoc,
-       "Exhaustion rest (" + std::to_string(rules_.exhaustion.restFrames) + "f idle, then −" + std::to_string(rules_.exhaustion.restDrainPerSecond) +
-           "%/s) isn't checked: steps carry no frame timing.");
-  if (!rules_.guardRegenPerSecond)
+  if (rules_.guardRegenPerSecond) {
+    warn(IssueCode::UNTIMED, fightLoc,
+         "Exhaustion rest (" + std::to_string(rules_.exhaustion.restFrames) + "f idle, then −" + std::to_string(rules_.exhaustion.restDrainPerSecond) +
+             "%/s) and guard regen (" + std::to_string(rules_.guardRegenAfterFrames.value_or(0)) + "f without blocking, then +" +
+             std::to_string(*rules_.guardRegenPerSecond) + "/s, halved when Winded) aren't checked: steps carry no frame timing.");
+  } else {
+    warn(IssueCode::UNTIMED, fightLoc,
+         "Exhaustion rest (" + std::to_string(rules_.exhaustion.restFrames) + "f idle, then −" + std::to_string(rules_.exhaustion.restDrainPerSecond) +
+             "%/s) isn't checked: steps carry no frame timing.");
     warn(IssueCode::RULE_UNDEFINED, fightLoc, "Guard regeneration rate is undefined (Winded halves it). The validator assumes no regen.");
+  }
   {
     std::set<std::string> groups;
     for (const auto& [id, f] : fighters_) groups.insert(f.group);
-    if (fighters_.size() > 2 && groups.size() > 1)
+    if (fighters_.size() > 2 && groups.size() > 1 && !rules_.multipleAttackersIndependent)
       warn(IssueCode::RULE_UNDEFINED, fightLoc,
            "All frame data is 1v1. There's no rule for how many attackers can be in startup at once, so overlapping attacks aren't checked against each other.");
   }
@@ -930,7 +942,19 @@ Report Validator::run() {
       for (const auto& [fid, values] : *round.sets) {
         F* f = fighter(fid);
         if (!f) { err(IssueCode::REQUIREMENT_UNMET, rloc, "Round sets values for \"" + fid + "\", who isn't in this fight."); continue; }
+        // Recovery between rounds is skill-based, so the amount is a choreography input; only the cap is checked.
+        bool onlyRecovery = rules_.recoveryHealthCap.has_value();
+        for (const auto& [k, v] : values) if (k != "health") onlyRecovery = false;
+        if (const Int* h = values.find("health"); h && rules_.recoveryHealthCap && !f->ko && *h - f->health > *rules_.recoveryHealthCap) {
+          err(IssueCode::REQUIREMENT_UNMET, rloc,
+              f->name + " recovers " + std::to_string(*h - f->health) + " health between rounds (" + std::to_string(f->health) + " → " + std::to_string(*h) +
+                  "); the cap is " + std::to_string(*rules_.recoveryHealthCap) + ".");
+        } else if (h && rules_.recoveryHealthCap && f->ko && *h > *rules_.recoveryHealthCap) {
+          err(IssueCode::REQUIREMENT_UNMET, rloc,
+              f->name + " comes back from a KO with " + std::to_string(*h) + " health; recovery between rounds is capped at " + std::to_string(*rules_.recoveryHealthCap) + ".");
+        }
         applySets(*f, values);
+        if (onlyRecovery) continue;
         std::vector<std::string> parts;
         for (const auto& [k, v] : values) parts.push_back(k + " " + std::to_string(v));
         warn(IssueCode::RULE_UNDEFINED, rloc,
@@ -1128,7 +1152,8 @@ Report Validator::run() {
         }
         if (truthy(move.costUndefined))
           warnOnce("cost-" + actor.kit->id + "-" + token, IssueCode::RULE_UNDEFINED, loc, actor.kit->character + " " + token + ": " + *move.costUndefined + " No number is written, so nothing is charged.");
-        if (move.kind == "state" && move.startup.kind == Startup::Kind::None && !respawns)
+        if (move.advantage) { actor.adv = *move.advantage; }
+        if (move.kind == "state" && move.startup.kind == Startup::Kind::None && !respawns && !move.advantage)
           warnOnce("frames-" + actor.kit->id + "-" + token, IssueCode::RULE_UNDEFINED, loc, actor.kit->character + " " + token + " has no frame values defined.");
         const std::string modsText = su.mods.empty() ? std::string() : " (" + std::to_string(*su.base) + " base " + join(su.mods, ", ") + ")";
         if (enterAir || move.kind == "state" || move.kind == "movement") {

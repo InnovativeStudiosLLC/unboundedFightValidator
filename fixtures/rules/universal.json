@@ -70,7 +70,12 @@
     "refill": 50,
     "refillSource": "fight-provisional (crown fight, Zeus vs. Bia)"
   },
-  "guardRegenPerSecond": null,
+  "guardRegen": {
+    "afterFrames": 60,
+    "perSecond": 10,
+    "provisional": true,
+    "note": "Mirrors Exhaustion rest: 60f without blocking, then +10/s (1 per 6f); Winded halves it. Jacob asked about 1/frame (60/s); that refills a broken guard in under 2 s and makes Bia's guard-break route impossible, so this is the provisional counter-proposal (2026-12-19)."
+  },
   "craterBounceStillBounces": true,
   "recoveryPenaltyAffectsAdvantage": true,
   "exhaustion": {
@@ -164,5 +169,19 @@
     "spentDashPercent": 75,
     "dashCancelPercent": 0,
     "arenaCross": 20000
-  }
+  },
+  "recovery": {
+    "skillBased": true,
+    "maxHealthBetweenRounds": 50,
+    "maxLimbBetweenRounds": 100,
+    "note": "Jacob, 2026-12-19: recovery between rounds is skill-based, capped at 50 health, or 100 when it targets a single limb. Limbs aren't modelled yet."
+  },
+  "armour": {
+    "damagePercent": 50,
+    "recoverable": true,
+    "provisional": true,
+    "note": "Options from Jacob (2026-12-19): Exhaustion, guard, 50% health, recoverable health. Provisional pick: 50% of the damage, all of it recoverable. Awaiting his choice."
+  },
+  "multipleAttackers": "independent",
+  "multipleAttackersNote": "Jacob, 2026-12-19: no limit. Every attack resolves on its own frames."
 }
