@@ -96,7 +96,7 @@ struct Layer {
   std::vector<std::string> armourRemovedFrom;
 };
 
-struct Respawn { Int minTier = 0; std::string input; Int restoresHealth = 0; };
+struct Respawn { Int minTier = 0; std::string input; Int restoresHealth = 0; std::optional<Int> restoresGuard, restoresExhaustion; };
 struct KoByHits { Int conversion = 0, normal = 0; std::optional<std::string> label; };
 
 struct KitState {
@@ -129,6 +129,8 @@ struct Kit {
   std::vector<Inflict> inflicts;
   std::vector<Move> moves;
   MovementRatings movement;  // Notion lever ratings; missing levers are 5 (baseline)
+  // Tier rewrites of the lever ratings (Zeus Tier 3 Ἐλευθερία): applied in order when the fighter's tier ≥ minTier.
+  std::vector<std::pair<Int, OrderedMap<Int>>> movementTiers;
 };
 
 // ---------- rules ----------

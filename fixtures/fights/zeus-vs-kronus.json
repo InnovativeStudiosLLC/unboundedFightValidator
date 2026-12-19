@@ -3,14 +3,13 @@
   "id": "zeus-vs-kronus",
   "title": "Zeus vs. Kronus (Prequel Act 1)",
   "no": 1,
-  "status": "DRAFT",
+  "status": "choreography",
   "source": {
-    "page": "⚔️ Fight Choreography — Zeus vs. Kronus (Prequel Act 1)",
-    "url": "https://app.notion.com/p/3d60596e1aaa81a5b02dcd98b70cd1ee",
-    "edited": "2026-11-30",
-    "outcome": "Escape (Zeus leaves after Round 5)"
+    "page": "Fight Ledger: Zeus vs. Kronus",
+    "url": "https://app.notion.com/p/3d90596e1aaa8115b9adc8aaa50c1dd9",
+    "edited": "2026-12-19",
+    "outcome": "Escape / No Contest"
   },
-  "draftNote": "Notion has prose only, no beat tables. Steps follow the prose in order; inputs the prose doesn't name are marked inferred. Numbers asserted are only the ones the prose states: gauge totals, Χρόνος stacks, jab startup, guard chip, arena cracks.",
   "rules": "../rules/universal.json",
   "roundMode": "phases",
   "fighters": [
@@ -51,7 +50,7 @@
       },
       {
         "layer": 3,
-        "crackLimit": 3
+        "crackLimit": 5
       }
     ],
     "sections": {
@@ -60,10 +59,10 @@
         "cracks": 0,
         "lip": {
           "2": [
-            "pit lip"
-          ],
-          "3": [
-            "inner lip"
+            "lip N",
+            "lip S",
+            "lip E",
+            "lip W"
           ]
         }
       }
@@ -79,324 +78,368 @@
   },
   "rounds": [
     {
-      "name": "Round 1",
-      "claims": {
-        "kronus": {
-          "gauge": 0
-        }
-      },
+      "name": "Round 1 — Kronus is empty",
       "steps": [
         {
-          "n": 1,
           "actor": "kronus",
           "input": "walk in",
-          "note": "Walk 4 is his only travel"
-        },
-        {
-          "n": 2,
-          "actor": "zeus",
-          "input": "dash, dash",
-          "note": "Dashes in and out, baiting"
-        },
-        {
-          "n": 3,
-          "actor": "kronus",
-          "input": "2",
-          "startup": 22,
-          "outcome": "whiff",
-          "note": "Heavy at max range: screen control"
-        },
-        {
-          "n": 4,
-          "actor": "zeus",
-          "input": "u+2",
-          "outcome": "hit",
-          "claims": {
-            "kronus": {
-              "state": "crumple"
-            }
-          },
-          "note": "Punishes the 22f recovery"
-        },
-        {
-          "n": 5,
-          "actor": "zeus",
-          "input": "f+2",
-          "inferred": true,
-          "outcome": "hit",
-          "conversion": true,
-          "env": {
-            "wall": "pillar A"
-          },
-          "arena": {
-            "pillar A": {
-              "state": "marked"
-            }
-          },
-          "note": "Conversion into pillar A. Wall splat"
-        },
-        {
-          "n": 6,
-          "actor": "zeus",
-          "input": "dash",
-          "note": "Closes: splats are range-gated"
-        },
-        {
-          "n": 7,
-          "actor": "zeus",
-          "input": "3",
-          "outcome": "hit",
-          "conversion": true,
-          "env": {
-            "wall": "pillar A"
-          },
-          "arena": {
-            "pillar A": {
-              "state": "broken"
-            }
-          },
-          "events": [
-            {
-              "type": "note",
-              "reason": "Πέδων zone 1, placed by Zeus's own combo"
-            }
-          ],
-          "note": "Κεραυνός. Pillar A breaks"
-        },
-        {
-          "n": 8,
-          "actor": "kronus",
-          "input": "rise, b+2",
-          "note": "Advances behind armour"
-        },
-        {
-          "n": 9,
-          "actor": "zeus",
-          "input": "1",
-          "startup": 9,
-          "outcome": "absorbed"
-        },
-        {
-          "n": 10,
-          "actor": "zeus",
-          "input": "1",
-          "startup": 9,
-          "outcome": "absorbed",
-          "claims": {
-            "kronus": {
-              "gauge": 40
-            }
-          },
-          "note": "Two jabs into armour: +40"
-        },
-        {
-          "n": 11,
-          "actor": "kronus",
-          "input": "—",
-          "resolves": "hit",
-          "note": "b+2 lands"
-        },
-        {
-          "n": 12,
-          "actor": "kronus",
-          "input": "f+2",
-          "outcome": "hit",
+          "note": "Walk 4. He doesn't chase",
+          "n": 1,
           "claims": {
             "zeus": {
-              "state": "stagger"
+              "health": 100,
+              "guard": 100,
+              "exhaustion": 0
+            },
+            "kronus": {
+              "health": 100,
+              "guard": 100,
+              "exhaustion": 0,
+              "gauge": 0
             }
           }
         },
         {
-          "n": 13,
+          "actor": "zeus",
+          "input": "dash",
+          "note": "Ἐλευθερία dash 9: in fast",
+          "n": 2,
+          "claims": {
+            "zeus": {
+              "exhaustion": 3
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "2",
+          "note": "Max-range heavy, screen control",
+          "n": 3
+        },
+        {
+          "actor": "zeus",
+          "input": "sidestep",
+          "resolves": "whiff",
+          "note": "Ἐλευθερία sidestep 8: the heavy is linear",
+          "n": 4,
+          "claims": {
+            "kronus": {
+              "exhaustion": 8
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "u+2",
+          "outcome": "hit",
+          "note": "Whiff punish → crumple",
+          "n": 5,
+          "claims": {
+            "kronus": {
+              "health": 87,
+              "gauge": 4,
+              "state": "crumple"
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "f+2",
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "wall": "pillar A"
+          },
+          "note": "Conversion, ragdoll into pillar A",
+          "n": 6,
+          "claims": {
+            "kronus": {
+              "health": 55,
+              "exhaustion": 6,
+              "gauge": 15,
+              "state": "wallSplat"
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "3",
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "wall": "pillar A"
+          },
+          "note": "Κεραυνός on the splat. Pillar A breaks",
+          "events": [
+            {
+              "type": "note",
+              "reason": "Πέδων zone 1 in pillar A's rubble — a destruction trigger, so Zeus's own combo places it"
+            }
+          ],
+          "n": 7,
+          "claims": {
+            "kronus": {
+              "health": 32,
+              "exhaustion": 0,
+              "gauge": 22
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "rise",
+          "n": 8
+        },
+        {
+          "actor": "kronus",
+          "input": "b+2",
+          "note": "Advances behind armour f6–24",
+          "n": 9
+        },
+        {
+          "actor": "zeus",
+          "input": "1",
+          "outcome": "absorbed",
+          "note": "Jab into armour",
+          "n": 10,
+          "claims": {
+            "kronus": {
+              "health": 29,
+              "gauge": 43
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "—",
+          "resolves": "hit",
+          "n": 11,
+          "claims": {
+            "zeus": {
+              "health": 84
+            },
+            "kronus": {
+              "gauge": 51
+            }
+          }
+        },
+        {
           "actor": "kronus",
           "input": "1+2",
           "outcome": "hit",
+          "note": "+8 on hit: the 13f throw is 5f effective. Zeus’s 9f jab and 6f Sky Step both lose",
+          "n": 12,
           "claims": {
             "zeus": {
-              "health": 55,
+              "health": 39,
               "chronos": 1
+            },
+            "kronus": {
+              "gauge": 76
             }
-          },
-          "note": "45 damage, hard KD, Χρόνος stack 1"
+          }
         },
         {
-          "n": 14,
           "actor": "zeus",
-          "input": "rise"
-        },
-        {
-          "n": 15,
-          "actor": "kronus",
-          "input": "2",
-          "outcome": "block"
-        },
-        {
-          "n": 16,
-          "actor": "kronus",
-          "input": "2",
-          "outcome": "block",
+          "input": "rise",
+          "n": 13,
           "claims": {
             "zeus": {
-              "guard": 40
+              "exhaustion": 1
             }
-          },
-          "note": "Two blocked heavies: 60% of Zeus's guard"
+          }
         },
         {
+          "actor": "kronus",
+          "input": "2",
+          "note": "Pressure at +16",
+          "n": 14,
+          "claims": {
+            "zeus": {
+              "exhaustion": 0
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "guard",
+          "resolves": "block",
+          "note": "30% guard",
+          "n": 15,
+          "claims": {
+            "zeus": {
+              "guard": 70
+            },
+            "kronus": {
+              "exhaustion": 4,
+              "gauge": 80
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "2",
+          "note": "Again. −8 is safe against a 10f jab",
+          "n": 16
+        },
+        {
+          "actor": "zeus",
+          "input": "1",
+          "interrupts": true,
+          "outcome": "hit",
+          "note": "But the second heavy is 22f, and Zeus is the one at +8",
           "n": 17,
+          "claims": {
+            "kronus": {
+              "health": 24,
+              "gauge": 82
+            }
+          }
+        },
+        {
           "actor": "zeus",
           "input": "R1",
-          "note": "Has to leave. Sky Step is his only exit"
+          "note": "Sky Step at +5",
+          "n": 18
         },
         {
-          "n": 18,
           "input": "—",
           "events": [
             {
               "type": "note",
-              "reason": "Kronus could contest the air with Ἅρπαγος for 30. He declines"
+              "reason": "Kronus can afford Ἅρπαγος here and declines"
             }
-          ]
+          ],
+          "n": 19
         },
         {
-          "n": 19,
           "actor": "zeus",
           "input": "R1→2",
-          "inferred": true,
           "outcome": "hit",
-          "note": "Launcher"
+          "n": 20,
+          "claims": {
+            "kronus": {
+              "health": 12,
+              "gauge": 86,
+              "state": "launch"
+            }
+          }
         },
         {
-          "n": 20,
           "actor": "zeus",
           "input": "2",
-          "inferred": true,
           "outcome": "hit",
           "conversion": true,
           "env": {
             "section": "marble",
             "terminal": "groundBounce"
           },
-          "arena": {
-            "marble": {
-              "cracks": 1
-            }
-          },
-          "note": "Into a ground bounce. Marble at 1 of 5"
-        },
-        {
+          "note": "Conversion, ragdoll into the marble. Crack 1",
           "n": 21,
-          "actor": "zeus",
-          "input": "u+2",
-          "inferred": true,
-          "outcome": "hit",
-          "conversion": true,
-          "note": "Conversion"
-        },
-        {
-          "n": 22,
-          "input": "—",
-          "events": [
-            {
-              "type": "ko",
-              "fighters": [
-                "kronus"
-              ],
-              "reason": "Round 1 to Zeus. The prose gives no health numbers and Zeus's strike damage is mostly unwritten."
-            }
-          ],
           "claims": {
+            "zeus": {
+              "guard": 71
+            },
             "kronus": {
-              "gauge": 87
+              "health": 0,
+              "exhaustion": 3,
+              "gauge": 90
             }
-          },
-          "note": "Kronus rebuilds at 87 gauge, one zone, one permanent stack"
+          }
         }
       ]
     },
     {
-      "name": "Round 2",
-      "sets": {
-        "kronus": {
-          "health": 100,
-          "gauge": 87
-        },
-        "zeus": {
-          "guard": 100
-        }
-      },
-      "setReason": "Kronus rebuilds (no recovery-budget numbers; gauge as the prose states). Zeus's guard between rounds is unwritten, and the second 60% chip only fits a full guard",
-      "claims": {
-        "zeus": {
-          "chronos": 1,
-          "health": 55
-        }
-      },
+      "name": "Round 2 — The rubble",
       "steps": [
         {
+          "actor": "kronus",
+          "input": "respawn",
+          "note": "Full rebuild. The gauge is kept",
           "n": 1,
+          "claims": {
+            "zeus": {
+              "guard": 77
+            },
+            "kronus": {
+              "health": 100,
+              "exhaustion": 0
+            }
+          }
+        },
+        {
           "input": "—",
           "events": [
             {
               "type": "note",
-              "reason": "Kronus opens in the rubble of pillar A: Πέδων zone 1, +8 armour threshold"
+              "reason": "Kronus stands in Πέδων zone 1 (+8 armour threshold) and doesn't move"
             }
-          ]
+          ],
+          "n": 2,
+          "claims": {
+            "zeus": {
+              "guard": 80
+            }
+          }
         },
         {
-          "n": 2,
+          "actor": "zeus",
+          "input": "dash",
+          "note": "He has to go in",
+          "n": 3,
+          "claims": {
+            "zeus": {
+              "exhaustion": 3
+            }
+          }
+        },
+        {
           "actor": "kronus",
           "input": "1",
-          "startup": 12,
-          "note": "The armoured jab that absorbs anything"
+          "note": "The armoured jab: f4–7 absorbs anything",
+          "n": 4,
+          "claims": {
+            "zeus": {
+              "guard": 82
+            }
+          }
         },
         {
-          "n": 3,
           "actor": "zeus",
           "input": "b+1",
-          "startup": 8,
-          "outcome": "hit",
           "interrupts": true,
+          "outcome": "hit",
+          "note": "Parry. A parry isn't a hit, so armour doesn't matter → crumple",
+          "n": 5,
           "claims": {
             "kronus": {
               "state": "crumple"
             }
-          },
-          "note": "Parry crumples on success. 7f + 1 Χρόνος"
+          }
         },
         {
-          "n": 4,
           "actor": "zeus",
           "input": "2",
-          "inferred": true,
           "outcome": "hit",
           "conversion": true,
           "env": {
             "section": "marble",
             "terminal": "groundBounce"
           },
-          "arena": {
-            "marble": {
-              "cracks": 2
-            }
-          },
-          "note": "Conversion. Marble at 2 of 5"
-        },
-        {
-          "n": 5,
-          "actor": "kronus",
-          "input": "rise",
-          "inferred": true
-        },
-        {
+          "note": "Conversion, ragdoll into the marble",
           "n": 6,
-          "actor": "zeus",
-          "input": "u+2",
-          "outcome": "hit"
+          "claims": {
+            "zeus": {
+              "guard": 87
+            },
+            "kronus": {
+              "health": 73,
+              "gauge": 99,
+              "state": "groundBounce"
+            }
+          }
         },
         {
-          "n": 7,
           "actor": "zeus",
           "input": "f+2",
           "outcome": "hit",
@@ -404,733 +447,538 @@
           "env": {
             "wall": "pillar B"
           },
-          "note": "Ragdoll into pillar B. Wall splat"
+          "note": "The floor gives a new state; convert it into pillar B",
+          "n": 7,
+          "claims": {
+            "zeus": {
+              "guard": 93
+            },
+            "kronus": {
+              "health": 41,
+              "gauge": 110,
+              "state": "wallSplat"
+            }
+          }
         },
         {
-          "n": 8,
           "actor": "zeus",
           "input": "3",
-          "inferred": true,
           "outcome": "hit",
           "conversion": true,
           "env": {
             "wall": "pillar B"
           },
-          "arena": {
-            "pillar B": {
-              "state": "broken"
-            }
-          },
+          "note": "Κεραυνός. Pillar B breaks",
           "events": [
             {
               "type": "note",
-              "reason": "Πέδων zone 2"
+              "reason": "Πέδων zone 2 in pillar B's rubble, placed by Zeus again"
             }
           ],
-          "note": "Then wall break"
-        },
-        {
-          "n": 9,
-          "actor": "kronus",
-          "input": "rise, b+2",
-          "note": "Advances behind b+2"
-        },
-        {
-          "n": 10,
-          "actor": "zeus",
-          "input": "1",
-          "startup": 10,
-          "outcome": "absorbed",
-          "note": "Jab is 10f with one Χρόνος stack"
-        },
-        {
-          "n": 11,
-          "actor": "zeus",
-          "input": "1",
-          "startup": 10,
-          "outcome": "absorbed",
+          "n": 8,
           "claims": {
+            "zeus": {
+              "guard": 100
+            },
             "kronus": {
-              "gauge": 127
+              "health": 18,
+              "gauge": 117
             }
-          },
-          "note": "+40"
+          }
         },
         {
-          "n": 12,
-          "actor": "kronus",
-          "input": "—",
-          "resolves": "hit"
-        },
-        {
-          "n": 13,
-          "actor": "kronus",
-          "input": "f+2",
-          "outcome": "hit"
-        },
-        {
-          "n": 14,
-          "actor": "kronus",
-          "input": "1+2",
-          "outcome": "hit",
-          "claims": {
-            "zeus": {
-              "chronos": 2
-            }
-          },
-          "note": "Χρόνος stack 2. Jab now 11f, dashes −16%"
-        },
-        {
-          "n": 15,
-          "actor": "zeus",
-          "input": "rise"
-        },
-        {
-          "n": 16,
-          "actor": "kronus",
-          "input": "2",
-          "outcome": "block"
-        },
-        {
-          "n": 17,
-          "actor": "kronus",
-          "input": "2",
-          "outcome": "block",
-          "claims": {
-            "zeus": {
-              "guard": 40
-            }
-          },
-          "note": "60% guard again"
-        },
-        {
-          "n": 18,
           "actor": "zeus",
           "input": "R1",
-          "note": "Sky Steps out"
+          "note": "Sky Step at +5, pressing from above",
+          "n": 9
         },
         {
-          "n": 19,
           "actor": "kronus",
           "input": "R1+1+2",
-          "startup": 20,
           "outcome": "whiff",
-          "note": "Ἅρπαγος, finally, and it whiffs. −28"
+          "note": "Ἅρπαγος: fixed vertical, no tracking. Zeus drifts and the column comes up empty. −30 gauge, −28 frames",
+          "n": 10,
+          "claims": {
+            "kronus": {
+              "exhaustion": 8,
+              "gauge": 87
+            }
+          }
         },
         {
-          "n": 20,
-          "actor": "zeus",
-          "input": "2",
-          "inferred": true,
-          "outcome": "hit",
-          "note": "Punishes with a launcher"
-        },
-        {
-          "n": 21,
-          "actor": "zeus",
-          "input": "R1",
-          "inferred": true
-        },
-        {
-          "n": 22,
           "actor": "zeus",
           "input": "R1→f+2",
-          "inferred": true,
+          "outcome": "hit",
+          "env": {
+            "section": "marble"
+          },
+          "note": "Punish from the air → ground bounce",
+          "n": 11,
+          "claims": {
+            "kronus": {
+              "health": 4,
+              "gauge": 92,
+              "state": "groundBounce"
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "Rebound",
+          "note": "+20, and the air limit resets",
+          "n": 12,
+          "claims": {
+            "kronus": {
+              "state": "groundBounce"
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "R1→d+2",
           "outcome": "hit",
           "conversion": true,
           "env": {
-            "section": "marble",
-            "terminal": "groundBounce"
+            "section": "marble"
           },
-          "arena": {
-            "marble": {
-              "cracks": 3
-            }
-          },
-          "note": "Into a ground bounce. Marble at 3 of 5"
-        },
-        {
-          "n": 23,
-          "input": "—",
-          "events": [
-            {
-              "type": "ko",
-              "fighters": [
-                "kronus"
-              ],
-              "reason": "Round 2 to Zeus."
-            }
-          ],
+          "note": "Conversion on the bounce",
+          "n": 13,
           "claims": {
             "kronus": {
-              "gauge": 176
+              "health": 0,
+              "gauge": 93
             }
-          },
-          "note": "Kronus rebuilds at 176 gauge, two stacks, two zones, two pillars gone"
+          }
         }
       ]
     },
     {
       "name": "Round 3 — The Seal",
-      "sets": {
-        "kronus": {
-          "health": 100,
-          "gauge": 176
-        }
-      },
-      "setReason": "Kronus rebuilds; gauge as the prose states",
       "steps": [
         {
+          "actor": "kronus",
+          "input": "respawn",
           "n": 1,
-          "actor": "kronus",
-          "input": "R1",
-          "startup": 14,
           "claims": {
             "kronus": {
-              "inState": "seal"
-            }
-          },
-          "note": "Ἄναξ. Four widths. Drain 4/sec"
-        },
-        {
-          "n": 2,
-          "input": "—",
-          "events": [
-            {
-              "type": "note",
-              "reason": "Zeus's dashes are down 16%, and Ἄναξ restored Kronus's sidestep"
-            }
-          ]
-        },
-        {
-          "n": 3,
-          "actor": "zeus",
-          "input": "R1",
-          "note": "Jump height cut 40%"
-        },
-        {
-          "n": 4,
-          "actor": "kronus",
-          "input": "R1+1+2",
-          "startup": 20,
-          "outcome": "hit",
-          "note": "Ἅρπαγος at +30% range. It connects"
-        },
-        {
-          "n": 5,
-          "actor": "kronus",
-          "input": "d+2",
-          "outcome": "hit",
-          "env": {
-            "section": "marble"
-          },
-          "arena": {
-            "marble": {
-              "cracks": 4
-            }
-          },
-          "note": "Kronus cracks his own floor on purpose"
-        },
-        {
-          "n": 6,
-          "actor": "kronus",
-          "input": "d+2",
-          "outcome": "hit",
-          "env": {
-            "section": "marble"
-          },
-          "arena": {
-            "marble": {
-              "state": "crater"
-            },
-            "pit lip": {
-              "state": "intact"
-            }
-          },
-          "note": "Marble breaks. Both land in the pit"
-        },
-        {
-          "n": 7,
-          "actor": "kronus",
-          "input": "3",
-          "outcome": "hit",
-          "claims": {
-            "zeus": {
-              "chronos": 3
-            }
-          },
-          "note": "Δεσμός"
-        },
-        {
-          "n": 8,
-          "actor": "kronus",
-          "input": "3→f+3",
-          "outcome": "hit",
-          "env": {
-            "wall": "pit lip"
-          },
-          "claims": {
-            "zeus": {
-              "state": "wallSplat"
-            }
-          },
-          "note": "Wall carry into the lip: his first wall splat of the fight"
-        },
-        {
-          "n": 9,
-          "actor": "kronus",
-          "input": "2",
-          "startup": 22,
-          "outcome": "hit",
-          "conversion": true,
-          "note": "22f heavy at 2.25x"
-        },
-        {
-          "n": 10,
-          "actor": "zeus",
-          "input": "R1",
-          "note": "Tries the vertical escape"
-        },
-        {
-          "n": 11,
-          "actor": "kronus",
-          "input": "R1+1+2",
-          "outcome": "hit",
-          "note": "Ἅρπαγος pulls him back down"
-        },
-        {
-          "n": 12,
-          "actor": "kronus",
-          "input": "f+2",
-          "outcome": "hit"
-        },
-        {
-          "n": 13,
-          "actor": "kronus",
-          "input": "1+2",
-          "outcome": "hit",
-          "claims": {
-            "zeus": {
-              "chronos": 4
-            }
-          },
-          "note": "Stack 4"
-        },
-        {
-          "n": 14,
-          "input": "—",
-          "events": [
-            {
-              "type": "ko",
-              "fighters": [
-                "zeus"
-              ],
-              "reason": "Round 3 to Kronus."
-            }
-          ],
-          "claims": {
-            "kronus": {
-              "gauge": 169
-            }
-          },
-          "note": "He never spends Καταπίνω. Kills a god sitting on 169 gauge. Zeus's jab is 13f"
-        },
-        {
-          "n": 15,
-          "input": "—",
-          "events": [
-            {
-              "type": "exitState",
-              "fighter": "kronus",
-              "state": "seal",
-              "reason": "Seal is down by Round 4"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Round 4 — The Corner",
-      "sets": {
-        "zeus": {
-          "health": 100
-        }
-      },
-      "setReason": "Zeus rebuilds; he spends the budget on limb repair and the prose gives no number",
-      "claims": {
-        "zeus": {
-          "chronos": 4
-        }
-      },
-      "steps": [
-        {
-          "n": 1,
-          "actor": "zeus",
-          "input": "dash",
-          "note": "Across zone 2: dash −25% on top of −32%. He arrives slow"
-        },
-        {
-          "n": 2,
-          "actor": "kronus",
-          "input": "f+2",
-          "outcome": "hit",
-          "note": "Whiff-punishes"
-        },
-        {
-          "n": 3,
-          "actor": "kronus",
-          "input": "1+2",
-          "outcome": "hit",
-          "claims": {
-            "zeus": {
-              "chronos": 5
-            }
-          },
-          "note": "Stack 5. That's the corner"
-        },
-        {
-          "n": 4,
-          "actor": "zeus",
-          "input": "rise, R1",
-          "inferred": true,
-          "note": "Sky Steps"
-        },
-        {
-          "n": 5,
-          "actor": "zeus",
-          "input": "R1→2",
-          "inferred": true,
-          "outcome": "hit",
-          "note": "Launches"
-        },
-        {
-          "n": 6,
-          "actor": "zeus",
-          "input": "2",
-          "inferred": true,
-          "outcome": "hit",
-          "conversion": true,
-          "env": {
-            "section": "marble",
-            "terminal": "groundBounce"
-          },
-          "arena": {
-            "marble": {
-              "cracks": 1
-            }
-          },
-          "note": "Converts with a ground bounce into the pit, and lands in the basin with Kronus"
-        },
-        {
-          "n": 7,
-          "actor": "kronus",
-          "input": "rise, R1",
-          "claims": {
-            "kronus": {
-              "inState": "seal"
-            }
-          },
-          "note": "Ἄναξ inside the pit. Jump −40% puts the lip out of reach"
-        },
-        {
-          "n": 8,
-          "actor": "kronus",
-          "input": "3",
-          "outcome": "hit"
-        },
-        {
-          "n": 9,
-          "actor": "kronus",
-          "input": "3→f+3",
-          "outcome": "hit",
-          "env": {
-            "wall": "pit lip"
-          },
-          "claims": {
-            "zeus": {
-              "state": "wallSplat"
-            }
-          },
-          "note": "Grab into wall carry into the lip. Splat"
-        },
-        {
-          "n": 10,
-          "actor": "kronus",
-          "input": "2",
-          "outcome": "hit",
-          "conversion": true,
-          "note": "Conversion"
-        },
-        {
-          "n": 11,
-          "actor": "zeus",
-          "input": "R1",
-          "note": "Sky Steps and does not clear"
-        },
-        {
-          "n": 12,
-          "actor": "kronus",
-          "input": "R1+1+2",
-          "outcome": "hit",
-          "note": "Ἅρπαγος takes him back down"
-        },
-        {
-          "n": 13,
-          "actor": "kronus",
-          "input": "u+2",
-          "outcome": "hit",
-          "claims": {
-            "zeus": {
-              "state": "crumple"
+              "health": 100,
+              "exhaustion": 0
             }
           }
         },
         {
-          "n": 14,
           "actor": "kronus",
-          "input": "R1+3",
-          "outcome": "hit",
-          "conversion": true,
-          "claims": {
-            "kronus": {
-              "gauge": 0
-            }
-          },
-          "note": "Καταπίνω (Δικαστής) for the entire gauge"
-        },
-        {
-          "n": 15,
-          "input": "—",
-          "events": [
-            {
-              "type": "ko",
-              "fighters": [
-                "zeus"
-              ],
-              "reason": "Round 4 to Kronus."
-            },
-            {
-              "type": "exitState",
-              "fighter": "kronus",
-              "state": "seal",
-              "reason": "Gauge spent"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Round 5 — The Exit",
-      "sets": {
-        "zeus": {
-          "health": 100
-        }
-      },
-      "setReason": "Zeus rebuilds; no number in the prose",
-      "claims": {
-        "zeus": {
-          "chronos": 5
-        },
-        "kronus": {
-          "gauge": 0
-        }
-      },
-      "steps": [
-        {
-          "n": 1,
-          "actor": "zeus",
-          "input": "dash, dash",
-          "note": "Feint 1: dash in, dash back"
-        },
-        {
-          "n": 2,
-          "actor": "kronus",
-          "input": "b+2",
-          "outcome": "whiff",
-          "note": "Bites, whiffs"
-        },
-        {
-          "n": 3,
-          "actor": "zeus",
-          "input": "dash, sidestep",
-          "note": "Feint 2"
-        },
-        {
-          "n": 4,
-          "actor": "kronus",
-          "input": "f+2",
-          "outcome": "whiff"
-        },
-        {
-          "n": 5,
-          "actor": "zeus",
           "input": "R1",
-          "note": "Feint 3: straight up"
+          "note": "Ἄναξ: ~4 widths, opponent sidestep −60%, jump −40%. Drain 4/s",
+          "n": 2
         },
         {
-          "n": 6,
-          "actor": "kronus",
-          "input": "1+2 (air)",
-          "startup": 16,
-          "outcome": "whiff",
-          "note": "His only anti-air without meter. Whiffs at −24"
-        },
-        {
-          "n": 7,
-          "actor": "zeus",
-          "input": "R1→2",
-          "inferred": true,
-          "outcome": "hit",
-          "note": "Launcher"
-        },
-        {
-          "n": 8,
-          "actor": "zeus",
-          "input": "2",
-          "inferred": true,
-          "outcome": "hit",
-          "conversion": true,
-          "env": {
-            "section": "marble",
-            "terminal": "groundBounce"
-          },
-          "arena": {
-            "marble": {
-              "cracks": 2
-            }
-          },
-          "note": "Ground bounce"
-        },
-        {
-          "n": 9,
-          "actor": "zeus",
-          "input": "3",
-          "outcome": "hit",
-          "conversion": true,
-          "env": {
-            "wall": "pit lip"
-          },
-          "note": "Κεραυνός into the lip"
-        },
-        {
-          "n": 10,
-          "actor": "zeus",
-          "input": "2",
-          "inferred": true,
-          "outcome": "hit",
-          "env": {
-            "section": "marble"
-          },
-          "arena": {
-            "marble": {
-              "state": "crater",
-              "layer": 3
-            }
-          },
-          "note": "Conversion. The pit floor breaks: a second basin inside the first"
-        },
-        {
-          "n": 11,
-          "actor": "kronus",
-          "input": "rise, 2",
-          "note": "Rises behind armour; Zeus refuses to feed it"
-        },
-        {
-          "n": 12,
-          "actor": "zeus",
-          "input": "b+1",
-          "outcome": "hit",
-          "interrupts": true,
-          "claims": {
-            "kronus": {
-              "state": "crumple"
-            }
-          },
-          "note": "Parry → crumple"
-        },
-        {
-          "n": 13,
-          "actor": "zeus",
-          "input": "2",
-          "inferred": true,
-          "outcome": "hit",
-          "conversion": true,
-          "note": "Conversion"
-        },
-        {
-          "n": 15,
-          "actor": "kronus",
-          "input": "rise, R1",
-          "note": "Seals at 20 gauge: under five seconds"
-        },
-        {
-          "n": 16,
-          "actor": "zeus",
-          "input": "walk back",
-          "note": "Backs off and waits it out"
-        },
-        {
-          "n": 17,
-          "input": "—",
-          "events": [
-            {
-              "type": "set",
-              "fighter": "kronus",
-              "values": {
-                "gauge": 0
-              },
-              "reason": "Ἄναξ drains 4/s; 20 gauge lasts five seconds"
-            }
-          ]
-        },
-        {
-          "n": 18,
-          "actor": "kronus",
-          "input": "seal exit",
-          "startup": 10,
-          "note": "The Seal collapses: the 10-frame exit window"
-        },
-        {
-          "n": 19,
-          "actor": "zeus",
-          "input": "u+2",
-          "outcome": "hit",
-          "note": "He punishes the exit, not the entry"
-        },
-        {
-          "n": 20,
-          "actor": "zeus",
-          "input": "2",
-          "inferred": true,
-          "outcome": "hit",
-          "conversion": true,
-          "env": {
-            "wall": "inner lip"
-          },
-          "note": "Ragdoll into the lip"
-        },
-        {
-          "n": 21,
-          "actor": "zeus",
-          "input": "3",
-          "outcome": "hit",
-          "conversion": true,
-          "env": {
-            "wall": "inner lip"
-          },
-          "note": "Κεραυνός. Kronus to both knees"
-        },
-        {
-          "n": 22,
           "input": "—",
           "events": [
             {
               "type": "note",
-              "reason": "And then Zeus leaves"
+              "reason": "Refusing and letting it bleed is the right idea and the wrong number: the bank lasts over twenty seconds"
             }
-          ]
+          ],
+          "n": 3
+        },
+        {
+          "actor": "zeus",
+          "input": "dash",
+          "note": "So he goes in",
+          "n": 4,
+          "claims": {
+            "zeus": {
+              "exhaustion": 6
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "d+2",
+          "outcome": "hit",
+          "env": {
+            "section": "marble"
+          },
+          "note": "The fifth crack. Zeus put in the other four",
+          "n": 5,
+          "claims": {
+            "zeus": {
+              "health": 21,
+              "state": "groundBounce"
+            },
+            "kronus": {
+              "gauge": 98
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "2",
+          "outcome": "hit",
+          "conversion": true,
+          "note": "Conversion on the crater bounce. Both of them are in the pit now",
+          "n": 6,
+          "claims": {
+            "zeus": {
+              "health": 0
+            },
+            "kronus": {
+              "gauge": 103
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Round 4 — The pit",
+      "steps": [
+        {
+          "actor": "zeus",
+          "input": "respawn",
+          "note": "He rebuilds in the pit, inside the Seal",
+          "n": 1,
+          "claims": {
+            "zeus": {
+              "health": 100,
+              "exhaustion": 0
+            },
+            "kronus": {
+              "gauge": 100
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "R1",
+          "note": "Sky Step for the lip. Jump −40%: it doesn't clear",
+          "n": 2,
+          "claims": {
+            "kronus": {
+              "gauge": 99
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "landing",
+          "note": "12f landing, back on the pit floor",
+          "n": 3
+        },
+        {
+          "actor": "kronus",
+          "input": "R1+3",
+          "note": "Καταπίνω. A full-health Zeus survives anything else Kronus has in one touch",
+          "n": 4,
+          "claims": {
+            "kronus": {
+              "gauge": 98
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "1",
+          "outcome": "absorbed",
+          "note": "Armour f8 through active. Zeus's jab doesn't break it. +30 in Seal",
+          "n": 5,
+          "claims": {
+            "kronus": {
+              "health": 97,
+              "gauge": 129
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "—",
+          "resolves": "hit",
+          "note": "Δικαστής: the whole gauge",
+          "n": 6,
+          "claims": {
+            "zeus": {
+              "health": 0,
+              "chronos": 2
+            },
+            "kronus": {
+              "gauge": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Round 5 — The exit",
+      "sets": {
+        "kronus": {
+          "health": 100
+        }
+      },
+      "setReason": "Kronus's targeted repair: he knows the window exists. Zeus still doesn't",
+      "steps": [
+        {
+          "actor": "zeus",
+          "input": "respawn",
+          "n": 1,
+          "claims": {
+            "zeus": {
+              "health": 100
+            },
+            "kronus": {
+              "health": 100
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "dash",
+          "note": "Feint 1",
+          "n": 2,
+          "claims": {
+            "zeus": {
+              "exhaustion": 3
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "b+2",
+          "n": 3
+        },
+        {
+          "actor": "zeus",
+          "input": "sidestep",
+          "resolves": "whiff",
+          "note": "He doesn't punish. Every hit is gauge",
+          "n": 4,
+          "claims": {
+            "kronus": {
+              "exhaustion": 8
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "dash",
+          "note": "Feint 2",
+          "n": 5,
+          "claims": {
+            "zeus": {
+              "exhaustion": 6
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "f+2",
+          "n": 6
+        },
+        {
+          "actor": "zeus",
+          "input": "sidestep",
+          "resolves": "whiff",
+          "n": 7,
+          "claims": {
+            "kronus": {
+              "exhaustion": 16
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "R1",
+          "note": "Feint 3: straight up",
+          "n": 8
+        },
+        {
+          "actor": "kronus",
+          "input": "1+2 (air)",
+          "outcome": "whiff",
+          "note": "His only anti-air without meter. −24",
+          "n": 9,
+          "claims": {
+            "kronus": {
+              "exhaustion": 24
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "R1→2",
+          "outcome": "hit",
+          "n": 10,
+          "claims": {
+            "zeus": {
+              "exhaustion": 2
+            },
+            "kronus": {
+              "health": 88,
+              "gauge": 4,
+              "state": "launch"
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "2",
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "wall": "lip N"
+          },
+          "note": "The lip cuts both ways",
+          "n": 11,
+          "claims": {
+            "kronus": {
+              "health": 61,
+              "gauge": 13,
+              "state": "wallSplat"
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "3",
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "wall": "lip N"
+          },
+          "n": 12,
+          "claims": {
+            "kronus": {
+              "health": 38,
+              "exhaustion": 23,
+              "gauge": 21
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "R1",
+          "note": "Out of the pit, before the Seal comes up",
+          "n": 13,
+          "claims": {
+            "kronus": {
+              "exhaustion": 17
+            }
+          }
+        },
+        {
+          "actor": "kronus",
+          "input": "rise, R1",
+          "note": "His own damage bought it: 20 gauge, five seconds",
+          "n": 14,
+          "claims": {
+            "kronus": {
+              "exhaustion": 16
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "walk back, walk back, walk back, walk back, walk back, walk back, walk back, walk back, walk back, walk back",
+          "note": "Waits on the rim, outside the field",
+          "n": 15,
+          "claims": {
+            "kronus": {
+              "exhaustion": 9,
+              "gauge": 19
+            }
+          }
+        },
+        {
+          "input": "—",
+          "events": [
+            {
+              "type": "note",
+              "reason": "The gauge hits 0 and the Seal collapses: the 10f exit"
+            }
+          ],
+          "n": 16,
+          "claims": {
+            "zeus": {
+              "exhaustion": 0
+            },
+            "kronus": {
+              "exhaustion": 0,
+              "gauge": 0
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "R1",
+          "note": "He started the dive as the gauge emptied",
+          "n": 17
+        },
+        {
+          "actor": "zeus",
+          "input": "R1→f+2",
+          "outcome": "hit",
+          "env": {
+            "section": "marble"
+          },
+          "n": 18,
+          "claims": {
+            "kronus": {
+              "health": 24,
+              "gauge": 5,
+              "state": "groundBounce"
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "Rebound",
+          "n": 19,
+          "claims": {
+            "kronus": {
+              "state": "groundBounce"
+            }
+          }
+        },
+        {
+          "actor": "zeus",
+          "input": "R1→d+2",
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "section": "marble"
+          },
+          "n": 20,
+          "claims": {
+            "kronus": {
+              "health": 0,
+              "gauge": 13
+            }
+          }
+        },
+        {
+          "input": "—",
+          "events": [
+            {
+              "type": "note",
+              "reason": "Kronus is bodiless and the sky is on the world. Zeus clears the lip. Kronus, air 0, can't"
+            }
+          ],
+          "n": 21
         }
       ]
     }
-  ]
+  ],
+  "final": {
+    "zeus": {
+      "health": 100,
+      "guard": 100,
+      "exhaustion": 0,
+      "chronos": 2
+    },
+    "kronus": {
+      "health": 0,
+      "guard": 100,
+      "exhaustion": 0,
+      "gauge": 13
+    }
+  }
 }

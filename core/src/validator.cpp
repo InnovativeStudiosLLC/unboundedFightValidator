@@ -1009,7 +1009,10 @@ Report Validator::run() {
       f.name = entry.count && *entry.count != 0 ? id : entry.name.value_or(kit->character);
       f.group = entry.group.value_or(id);
       f.kit = kit;
-      f.move = deriveMovement(rules_.movementBaseline, kit->movement);
+      MovementRatings ratings = kit->movement;
+      for (const auto& [minTier, vals] : kit->movementTiers)
+        if (entry.tier >= minTier) for (const auto& [lever, v] : vals) ratings.values.set(lever, v);
+      f.move = deriveMovement(rules_.movementBaseline, ratings);
       f.resDefs = kit->resources;
       for (const auto& [rid, def] : entry.resources) f.resDefs.set(rid, def);
       for (const auto& [rid, def] : f.resDefs) {
@@ -1313,7 +1316,10 @@ Report Validator::run() {
         if (respawns && actor.kit->respawn) {
           actor.bodiless = false;
           actor.health = actor.kit->respawn->restoresHealth;
-          warnOnce("respawn-" + actor.kit->id, IssueCode::RULE_UNDEFINED, loc, "What " + actor.kit->character + "'s respawn restores besides health is undefined.");
+          if (actor.kit->respawn->restoresGuard) actor.guard = *actor.kit->respawn->restoresGuard;
+          if (actor.kit->respawn->restoresExhaustion) { actor.exhaustion = *actor.kit->respawn->restoresExhaustion; updateStage(actor); }
+          if (!actor.kit->respawn->restoresGuard || !actor.kit->respawn->restoresExhaustion)
+            warnOnce("respawn-" + actor.kit->id, IssueCode::RULE_UNDEFINED, loc, "What " + actor.kit->character + "'s respawn restores besides health is undefined.");
           result.push_back(actor.name + " respawns at " + std::to_string(actor.health));
         }
         if (truthy(move.costUndefined))

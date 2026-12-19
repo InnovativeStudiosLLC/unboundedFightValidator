@@ -87,24 +87,32 @@ if(BUILD_TESTING)
   # Golden reports, pinned by hash. Phase 1: the TypeScript validator's output. Updated 2026-12-19
   # (space step): the wall-splat range gate now computes instead of warning. Updated again
   # 2026-12-19 (rules and estimates): Zeus vs. Wraiths passes; estimates and new rules applied.
+  # 2026-12-19 (choreography): Zeus vs. Kronus rebuilt from the sim and checked on the clock (4th field
+  # = extra flags); gods respawn with a full reset, so Zeus ends the Wraiths fight bodiless, not KO'd.
   foreach(golden
       "zeus-vs-bia:0:59aad7782da391e3891072b3c51128163bb6553c81c7558a7c58d7c3951a96b8"
-      "zeus-vs-kronus:1:0cc4acd9f3f9bd4daf18afc3eb4e12524a1376b25b57e36c3890d29411815263"
-      "zeus-vs-wraiths:0:8d1a84f03732fd1f0330f7c73aac57807bffc1364ae3e2f7d6dee4b552b531f0")
+      "zeus-vs-kronus:0:c6b80bd2d8ed7593952092b9e69022989a67018419597359ec2d27e749d8c806:--clock"
+      "zeus-vs-wraiths:0:4ba87b7c1a631a6d613b5fc0b677f8a3b3229e78984a284a462f4ed350f70e25")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
     list(GET golden 2 sha)
+    set(flags "")
+    list(LENGTH golden n)
+    if(n GREATER 3)
+      list(GET golden 3 flags)
+    endif()
     add_test(NAME golden_${name} COMMAND ${CMAKE_COMMAND}
       -DEXE=$<TARGET_FILE:fight-validate> -DFIGHT=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/fights/${name}.json
-      -DOUT=${CMAKE_CURRENT_BINARY_DIR}/golden-${name}.json -DSHA=${sha} -DRC=${rc}
+      -DOUT=${CMAKE_CURRENT_BINARY_DIR}/golden-${name}.json -DSHA=${sha} -DRC=${rc} -DFLAGS=${flags}
       -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_golden.cmake)
   endforeach()
 
   # Phase 2 (2026-12-19): the simulator's output (claims ignored, clock on), pinned the same way.
   foreach(golden
       "zeus-vs-bia:0:908bf40999bbb3c7ea5e50c81d25eb342a194aaebc7a80072ecd554faf1927c2"
-      "zeus-vs-wraiths:0:bf7d9cc8647af636a3a1db2c3ecab58cb30a8f8f53ebb8a0ea21157962916d5e")
+      "zeus-vs-wraiths:0:169cbe17a1f83a48cf46a7363e8a71ef85a23c1c3b0209380b886f13ead2aa6c"
+      "zeus-vs-kronus:0:c6b80bd2d8ed7593952092b9e69022989a67018419597359ec2d27e749d8c806")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
