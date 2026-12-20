@@ -38,7 +38,7 @@ function(unbounded_sanitize target)
 endfunction()
 
 # ---------- core ----------
-add_library(unbounded_core core/src/validator.cpp core/src/movement.cpp core/src/space.cpp)
+add_library(unbounded_core core/src/validator.cpp core/src/movement.cpp core/src/space.cpp core/src/ai.cpp)
 target_include_directories(unbounded_core PUBLIC core/include)
 unbounded_warnings(unbounded_core)
 unbounded_sanitize(unbounded_core)
@@ -65,6 +65,11 @@ target_compile_definitions(fight-sim PRIVATE UB_SIM_DEFAULT)
 unbounded_warnings(fight-sim)
 unbounded_sanitize(fight-sim)
 
+add_executable(fight-play cli/play.cpp)
+target_link_libraries(fight-play PRIVATE unbounded_io)
+unbounded_warnings(fight-play)
+unbounded_sanitize(fight-play)
+
 add_executable(movement-report cli/movement_report.cpp)
 target_link_libraries(movement-report PRIVATE unbounded_io)
 unbounded_warnings(movement-report)
@@ -77,7 +82,7 @@ if(BUILD_TESTING)
   target_include_directories(catch2_main SYSTEM PUBLIC third_party)
   unbounded_sanitize(catch2_main)
 
-  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp)
+  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp tests/play_test.cpp)
   target_link_libraries(unbounded_tests PRIVATE unbounded_io catch2_main)
   target_compile_definitions(unbounded_tests PRIVATE UNBOUNDED_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   unbounded_warnings(unbounded_tests)
@@ -91,12 +96,14 @@ if(BUILD_TESTING)
   # = extra flags); gods respawn with a full reset, so Zeus ends the Wraiths fight bodiless, not KO'd.
   # Crown fight added (pinned untimed, as approved). Parried attacks cost 4%; rest and regen pay only on
   # neutral beats (both Jacob, 2026-12-19). Zeus vs. Zelus added (Μίμησις); damage rounds down.
+  # 2026-12-20 (Phase 3): moving (walk, sidestep, dash) clears advantage, so rows after movement show
+  # adv none instead of a stale value. No claim changed; every fight still passes.
   foreach(golden
-      "zeus-vs-bia:0:59aad7782da391e3891072b3c51128163bb6553c81c7558a7c58d7c3951a96b8"
-      "zeus-vs-kronus:0:feb71ee7ca9598ada8ac1b3f98196ba5553fb4eb8c7aa5bead3f957685f9bde3:--clock"
-      "zeus-vs-leonidas:0:cc126a89b3112d0afc6e6d14f5efaf017016ad8c60594587bd40a3132904e7bd"
+      "zeus-vs-bia:0:cf0fe5846f00a784640165b298f6a70f1abe1107e0d5e805edc499e3c7e60f9f"
+      "zeus-vs-kronus:0:3ad4aa1208499d3951444aaf76430fbf6e0950919825c710f8af8926c9bfed63:--clock"
+      "zeus-vs-leonidas:0:387686358448a4b29613a7bb673ffd28c80886e796b5dc30fb6219496292021a"
       "zeus-vs-wraiths:0:22eb3156f30d59f1c3a630e2e5379195b164d3901d3f848e1b38bb312ec9c550"
-      "zeus-vs-zelus:0:0101fe1f49e99b23083cb05fb2c847aaed0e6266f59b4355c1aece332ff89b8f")
+      "zeus-vs-zelus:0:77419a7702f4d88348f60c7afab3cfbf36cdf718bdaf89518ec8c3223d948fc5")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
@@ -114,11 +121,11 @@ if(BUILD_TESTING)
 
   # Phase 2 (2026-12-19): the simulator's output (claims ignored, clock on), pinned the same way.
   foreach(golden
-      "zeus-vs-bia:0:fdedb237253c806f7f8d40123150fdb21c6b3f09cb503b642d3e0b7f7041d68e"
+      "zeus-vs-bia:0:8ff23a819bce069c123c9f291159842ef59a7877870c0c5ca4af0ef31b0ff850"
       "zeus-vs-wraiths:0:6befe1037aefbc4b113b21be8bb963d391e0249502f6e176be8391dde5ee3d9f"
-      "zeus-vs-kronus:0:feb71ee7ca9598ada8ac1b3f98196ba5553fb4eb8c7aa5bead3f957685f9bde3"
-      "zeus-vs-leonidas:0:43481847f70bc762f130de80c998cb8ce916500f2186b58d4a4235be42f7baa8"
-      "zeus-vs-zelus:0:2d38aef03441c7be46174834354d5f1f240175bfa169921847bdbeba1937b8b3")
+      "zeus-vs-kronus:0:3ad4aa1208499d3951444aaf76430fbf6e0950919825c710f8af8926c9bfed63"
+      "zeus-vs-leonidas:0:8ea123c9c10329f3551a449de661147dbaca681f7277c940c555f678fd7f624d"
+      "zeus-vs-zelus:0:cfc62a3bfcd47b3fa077b4373a21ca996e9064f4974f25226f7fa2ef2683dd38")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)

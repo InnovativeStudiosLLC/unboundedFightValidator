@@ -191,6 +191,35 @@ Not timed yet: holding a stance (2%/s), Wither and Pinned, recoverable health fr
 
 Report rows add `advVs` (per-pair fights) and `marks` (Citation, zones, Indicted inputs, Εξάντληση, not yet present) only when they're non-empty, so older reports are byte-identical.
 
+## 3d. Phase 3: fighters pick their own moves (2026-12-20)
+
+**Engine as a session.** `Session` (validator.hpp) runs a fight one step at a time: `beginRound`, `step`, `endRound`, `finish`. `validateFight` is the same code in one call, and stepping any fixture gives a byte-identical report (tested). Reads for a policy: `view(id)` (the HUD snapshot plus airborne, bodiless, Collapse, the vulnerable state and its window, quick-rise, sidestep clear frame), `advOn(id, other)` and `options(id)` (moves usable right now, with modified startup and whiff recovery).
+
+**Moving clears advantage.** A movement token with `moves: true` (walk, sidestep, dash) resets frame advantage between the mover and their opponents. No approved claim changed; the golden hashes were updated for the `adv` column only.
+
+**Profiles** (`fixtures/profiles/<kit>.json`, data, provisional):
+
+| Key | Meaning |
+| --- | --- |
+| `neutral`, `plus`, `minus` | Intent weights by situation: `attack`, `throw`, `block`, `sidestep`, `parry`, `walk`. An intent with no usable move is dropped |
+| `moves` | Input → weight when picking an attack, throw or parry. Missing = never |
+| `punishRate`, `perfectGuardRate`, `quickRiseRate` | Percentages |
+
+**The exchange resolver** (`core/src/ai.cpp`). Each exchange is one of the following, in this order:
+
+1. Collapse: the other fighter gets a free hit inside 90f.
+2. A vulnerable state: the best-damage follow-up that fits the window (converting when the state allows), else the victim recovers.
+3. A knockdown: the downed fighter rises (quick-rise when allowed).
+4. A whiff: a punish inside the whiffer's active + recovery frames.
+5. Block or hit advantage: a guaranteed punish when a move's startup is no slower than the advantage. Knockdown advantage never guarantees anything (it's a wake-up mix-up).
+6. Otherwise both choose at once. An attack lands at startup plus the frames its user is minus. The earlier landing wins; a tie is a clash. Block stops strikes, not throws. A parry catches strikes only. A sidestep evades an attack landing after its clear frame (every attack is treated as linear).
+
+Each exchange becomes ordinary steps, so the engine checks every AI fight. RNG: PCG32 in the core, seeded per fight.
+
+**`rules.match.roundFrames`**: the round's time limit (3600f, provisional). At time-out, the higher share of health wins.
+
+**CLI:** `fight-play --matchup zeus:1 bia:2 --seed 42 [--json] [--no-ledger] [--emit out.json] [--frames N]`. `--emit` writes the AI's steps as a fight file. `fight-sim` replays it to the same ledger.
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:

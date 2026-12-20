@@ -133,6 +133,11 @@
     "landing": { "landing": true },
     "(landing)": { "landing": true }
   },
+  "match": {
+    "roundFrames": 3600,
+    "provisional": true,
+    "note": "Phase 3 (Jacob, 2026-12-20): one round to KO or time-out. 60 s at 60 fps; at time-out the higher share of health wins."
+  },
   "conditions": {
     "source": "💥 Combat State System → Conditions (2026-10-15). Counting rule: distinct conditions, whoever placed them; Spent counts, Winded doesn't.",
     "countExcludes": ["Winded", "Collapse"],

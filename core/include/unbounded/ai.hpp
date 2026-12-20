@@ -1,0 +1,68 @@
+#pragma once
+// Phase 3: fighters pick their own moves.
+//
+// A rule-based policy, not ML. Each fighter has a small preference profile (data). Every exchange,
+// both fighters choose at once from what they can see (the HUD state, their own kit), and frames
+// decide what happens. Each exchange is written as ordinary fight steps and fed to the same engine
+// that checks choreographed fights, so an AI fight is legal by construction, and `play` reports it
+// if it isn't.
+//
+// Deterministic: one core-owned RNG (PCG32), seeded per fight. Integers only.
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "unbounded/types.hpp"
+#include "unbounded/validator.hpp"
+
+namespace ub {
+
+// PCG32 (O'Neill, pcg-random.org). Platform-independent: unsigned 64/32-bit arithmetic only.
+class Rng {
+ public:
+  explicit Rng(std::uint64_t seed, std::uint64_t stream = 54);
+  std::uint32_t next();
+  // Uniform in [0, n). Rejection sampling, so there's no modulo bias and no std:: distribution.
+  Int below(Int n);
+  // Index into `weights` chosen in proportion to them; -1 if they're all zero.
+  Int weighted(const std::vector<Int>& weights);
+
+ private:
+  std::uint64_t state_ = 0, inc_ = 0;
+};
+
+// A character's or style's preferences. Weights are relative integers; a missing key is 0.
+struct Profile {
+  std::string id;
+  std::string style;
+  // Intents by situation: attack, throw, block, sidestep, parry, walk.
+  OrderedMap<Int> neutral, plus, minus;
+  OrderedMap<Int> moves;      // input → weight when picking an attack, throw or parry
+  Int punishRate = 100;       // % of guaranteed punishes taken
+  Int perfectGuardRate = 0;   // % of blocks that are Perfect Guards
+  Int quickRiseRate = 100;    // % of quick-rises when the knockdown allows one
+};
+
+struct PlayOptions {
+  std::uint64_t seed = 1;
+  Int roundFrames = 3600;  // time-out
+  Int maxSteps = 4000;     // a guard against a fight that never ends
+};
+
+struct PlayResult {
+  Report report;              // the engine's ledger of the AI's fight
+  std::vector<Step> steps;    // the inputs the AI produced: replayable with fight-validate
+  std::string winner;         // fighter id, or "" for a draw
+  std::string how;            // "KO", "time-out", "draw", "stalled"
+  Int frames = 0;
+  Int illegal = 0;            // engine errors raised by the AI's own steps (should be 0)
+  OrderedMap<Int> provisional;  // provisional AI defaults that were hit, with counts
+};
+
+// Plays one round of a 1v1 fight to a result. `fight.fighters` must hold exactly two fighters;
+// `fight.rounds` is ignored. `profiles` is keyed by fighter id.
+PlayResult play(const Fight& fight, const Rules& rules, const OrderedMap<Kit>& kits, const OrderedMap<Profile>& profiles,
+                const PlayOptions& opts = {});
+
+}  // namespace ub

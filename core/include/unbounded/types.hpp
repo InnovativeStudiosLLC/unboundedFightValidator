@@ -161,7 +161,7 @@ struct Kit {
 // ---------- rules ----------
 
 struct StateRule { std::optional<Int> window; bool convertible = false; std::optional<bool> rangeGated; std::optional<Fixed> carryRange; };
-struct Terminal { Int advantage = 0; };
+struct Terminal { Int advantage = 0; bool quickRise = false; };
 struct Stage { std::string name; Int min = 0; std::optional<Int> recovery, startup; bool cannotAct = false; };
 struct Movement {
   bool dash = false, guarding = false, landing = false;
@@ -199,6 +199,7 @@ struct ConditionRule {
 };
 
 struct Rules {
+  std::optional<Int> roundFrames;  // match.roundFrames: a round's time limit (Phase 3, provisional)
   OrderedMap<ConditionRule> conditions;
   std::vector<std::string> conditionCountExcludes;  // Winded and Collapse aren't conditions; Spent is
   bool damageRoundsDown = false;  // Jacob, 2026-12-19: damage rounds down (31.5 → 31); default rounds halves up

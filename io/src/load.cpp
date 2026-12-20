@@ -731,7 +731,7 @@ Rules parseRules(const Json& j) {
     st.carryRange = optFixed(s, "carryRange", "rules.states." + id);
     r.states.set(id, st);
   }
-  if (has(j, "terminal")) for (const auto& [id, t] : j.at("terminal").items()) r.terminal.set(id, Terminal{reqInt(t, "advantage", "rules.terminal." + id)});
+  if (has(j, "terminal")) for (const auto& [id, t] : j.at("terminal").items()) r.terminal.set(id, Terminal{reqInt(t, "advantage", "rules.terminal." + id), flag(t, "quickRise")});
   if (!has(j, "perfectGuard")) bad("rules.perfectGuard is required.");
   r.perfectGuardDamage = reqInt(j.at("perfectGuard"), "guardDamage", "rules.perfectGuard");
   if (!has(j, "guardBreak")) bad("rules.guardBreak is required.");
@@ -795,6 +795,7 @@ Rules parseRules(const Json& j) {
     }
     r.movement.set(tok, mv);
   }
+  if (has(j, "match")) r.roundFrames = optInt(j.at("match"), "roundFrames", "rules.match");
   if (has(j, "conditions")) for (const auto& [cid, c] : obj(j.at("conditions"), "rules.conditions").items()) {
     const std::string cctx = "rules.conditions." + cid;
     if (cid == "countExcludes") { r.conditionCountExcludes = strList(j.at("conditions"), "countExcludes", "rules.conditions"); continue; }
@@ -851,6 +852,49 @@ Loaded loadFight(const std::filesystem::path& fightPath, const std::optional<std
   const Json fight = readJson(fightPath);
   const std::filesystem::path base = std::filesystem::absolute(fightPath).parent_path();
   return resolveFight(fight, base, rulesOverride);
+}
+
+}  // namespace ub
+
+namespace ub {
+
+Profile parseProfile(const Json& j) {
+  const std::string ctx = "profile";
+  obj(j, ctx);
+  Profile p;
+  p.id = reqStr(j, "id", ctx);
+  p.style = optStr(j, "style", ctx).value_or("");
+  auto weights = [&](const char* key) {
+    OrderedMap<Int> m;
+    if (has(j, key)) for (const auto& [k, v] : obj(j.at(key), ctx + "." + key).items()) m.set(k, toInt(v, ctx + "." + key + "." + k));
+    return m;
+  };
+  p.neutral = weights("neutral");
+  p.plus = weights("plus");
+  p.minus = weights("minus");
+  p.moves = weights("moves");
+  p.punishRate = optInt(j, "punishRate", ctx).value_or(100);
+  p.perfectGuardRate = optInt(j, "perfectGuardRate", ctx).value_or(0);
+  p.quickRiseRate = optInt(j, "quickRiseRate", ctx).value_or(100);
+  return p;
+}
+
+Json stepToJson(const Step& s) {
+  Json o = Json::object();
+  if (const Int* n = std::get_if<Int>(&s.n)) o["n"] = *n;
+  else o["n"] = std::get<std::string>(s.n);
+  if (s.actor) o["actor"] = *s.actor;
+  o["input"] = s.input;
+  if (s.target) o["target"] = *s.target;
+  if (s.interrupts) o["interrupts"] = true;
+  if (s.outcome) {
+    static const char* names[] = {"hit", "block", "perfect-guard", "whiff", "absorbed", "interrupted"};
+    o["outcome"] = names[static_cast<int>(*s.outcome)];
+  }
+  if (s.conversion) o["conversion"] = true;
+  if (s.env && s.env->section) o["env"] = Json{{"section", *s.env->section}};
+  if (s.note) o["note"] = *s.note;
+  return o;
 }
 
 }  // namespace ub

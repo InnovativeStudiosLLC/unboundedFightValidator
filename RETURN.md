@@ -92,6 +92,20 @@ Fight Ledger No. 5, beat tables approved 2026-12-15. The new Zelus kit comes fro
 
 **Your call:** the guard-break route needs one of these: slower regen (5/s, or a longer delay), regen only in neutral (not while attacking), or Zeus vs. Bia beats that let time pass less. The same choice decides how much Exhaustion matters at all, since rest clears it fast between exchanges.
 
+## What Phase 3 showed (2026-12-20)
+
+Zeus (Tier 1) vs. Bia (Tier 2) with no scripted inputs: across 300 seeds every fight ends in a KO (about 900f, 35 steps), and the engine rejects none of the AI's steps. **Bia wins 57%, Zeus 43%.** The profiles are provisional, so this isn't balance data yet. That's Phase 4.
+
+1. **Moving clears advantage (needs Jacob).** Before this, a +6 from a blocked attack survived any amount of walking. Now a walk, sidestep or dash resets it. Every approved fight still passes; only the reported `adv` column changed.
+2. **Knockdown advantage was a loop.** Read as a guaranteed punish, a hard KD (+16) let a 12f throw land on every wake-up, five times in a row. Following the Combat State System ("an ending rather than a loop"), the resolver treats knockdown advantage as a wake-up mix-up: the riser can block or sidestep. **Confirm.**
+3. **Throws are strong.** There's no throw escape, throws are 11–12f and unblockable, so they win most frame races and punishes. A throw-break rule (window, input) is undefined.
+4. **Zeus's f+1, d+1, u+1 and b+2 have no damage.** The AI's hits with them do 0. That undervalues Zeus until his grid has a Dmg column (see gap 1).
+5. **Trades are undefined.** Two attacks landing on the same frame are treated as a clash: nothing lands.
+6. **Every attack is linear.** There's no tracking data, so a sidestep evades anything that lands after the sidestep clears its path.
+7. **The engine's interrupt check is lenient.** It ignores the interrupted fighter's plus frames. The AI uses the strict rule, so its fights are legal either way.
+8. **Not in the policy yet:** Sky Step routes (R1 → air moves), Stormform, held states, multi-fighter fights (`play` is 1v1), positions.
+9. **Speed:** about 0.1 s a fight in the Debug/ASan build, with process start and the full report. Phase 4's 10,000-fight batch needs a Release build and a path that skips the report text.
+
 ## What the trio fight showed (§6a, 2026-12-20)
 
 Zeus vs. Ponos, Penia & Momus (Ledger No. 3), encoded from the tables approved 2026-10-18, **passes untimed**: every health, guard, Burden, condition and per-pair advantage claim matches. The fixture is `DRAFT` and not pinned as a golden. The choreography session owns it.
