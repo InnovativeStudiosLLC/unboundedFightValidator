@@ -154,8 +154,8 @@
           "n": 6,
           "claims": {
             "kronus": {
-              "health": 55,
-              "gauge": 15,
+              "health": 56,
+              "gauge": 14,
               "state": "wallSplat"
             }
           }
@@ -178,7 +178,7 @@
           "n": 7,
           "claims": {
             "kronus": {
-              "health": 32,
+              "health": 34,
               "gauge": 22
             }
           }
@@ -207,8 +207,8 @@
           "n": 10,
           "claims": {
             "kronus": {
-              "health": 29,
-              "gauge": 43
+              "health": 32,
+              "gauge": 42
             }
           }
         },
@@ -222,7 +222,7 @@
               "health": 84
             },
             "kronus": {
-              "gauge": 51
+              "gauge": 50
             }
           }
         },
@@ -238,7 +238,7 @@
               "chronos": 1
             },
             "kronus": {
-              "gauge": 76
+              "gauge": 75
             }
           }
         },
@@ -270,7 +270,7 @@
             },
             "kronus": {
               "exhaustion": 7,
-              "gauge": 80
+              "gauge": 79
             }
           }
         },
@@ -289,8 +289,8 @@
           "n": 17,
           "claims": {
             "kronus": {
-              "health": 24,
-              "gauge": 82
+              "health": 27,
+              "gauge": 81
             }
           }
         },
@@ -317,8 +317,8 @@
           "n": 20,
           "claims": {
             "kronus": {
-              "health": 12,
-              "gauge": 86,
+              "health": 15,
+              "gauge": 85,
               "state": "launch"
             }
           }
@@ -435,8 +435,8 @@
           "n": 7,
           "claims": {
             "kronus": {
-              "health": 41,
-              "gauge": 110,
+              "health": 42,
+              "gauge": 109,
               "state": "wallSplat"
             }
           }
@@ -459,7 +459,7 @@
           "n": 8,
           "claims": {
             "kronus": {
-              "health": 18,
+              "health": 20,
               "gauge": 117
             }
           }
@@ -497,8 +497,8 @@
           "n": 11,
           "claims": {
             "kronus": {
-              "health": 4,
-              "gauge": 92,
+              "health": 6,
+              "gauge": 91,
               "state": "groundBounce"
             }
           }
@@ -672,7 +672,7 @@
           "n": 5,
           "claims": {
             "kronus": {
-              "health": 97,
+              "health": 98,
               "gauge": 129
             }
           }
@@ -832,8 +832,8 @@
           "n": 12,
           "claims": {
             "kronus": {
-              "health": 38,
-              "gauge": 21
+              "health": 39,
+              "gauge": 20
             }
           }
         },
@@ -862,7 +862,7 @@
           "claims": {
             "kronus": {
               "exhaustion": 16,
-              "gauge": 19
+              "gauge": 18
             }
           }
         },
@@ -901,7 +901,7 @@
           "n": 18,
           "claims": {
             "kronus": {
-              "health": 24,
+              "health": 25,
               "gauge": 5,
               "state": "groundBounce"
             }

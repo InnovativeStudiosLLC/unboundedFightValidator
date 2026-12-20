@@ -118,6 +118,8 @@ struct Inflict {
   std::optional<std::string> doubledInState;
 };
 
+struct Mimesis { std::string input; Int startupPenalty = 0; bool onWhiffPunish = true, onPerfectGuard = true; };
+
 struct Kit {
   std::string id, character, status;
   Int healthMax = 0, guardMax = 0;
@@ -125,6 +127,7 @@ struct Kit {
   std::vector<Layer> layers;
   std::optional<Respawn> respawn;
   std::optional<KoByHits> koByHits;
+  std::optional<Mimesis> mimesis;  // Zelus: stores an opponent's move and plays it back (Μίμησις)
   OrderedMap<KitState> states;
   std::vector<Inflict> inflicts;
   std::vector<Move> moves;
@@ -159,6 +162,7 @@ struct Clock {
 };
 
 struct Rules {
+  bool damageRoundsDown = false;  // Jacob, 2026-12-19: damage rounds down (31.5 → 31); default rounds halves up
   Fixed conversionMultiplier;
   OrderedMap<StateRule> states;
   OrderedMap<Terminal> terminal;

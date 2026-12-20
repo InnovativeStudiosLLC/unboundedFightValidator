@@ -90,12 +90,13 @@ if(BUILD_TESTING)
   # 2026-12-19 (choreography): Zeus vs. Kronus rebuilt from the sim and checked on the clock (4th field
   # = extra flags); gods respawn with a full reset, so Zeus ends the Wraiths fight bodiless, not KO'd.
   # Crown fight added (pinned untimed, as approved). Parried attacks cost 4%; rest and regen pay only on
-  # neutral beats (both Jacob, 2026-12-19).
+  # neutral beats (both Jacob, 2026-12-19). Zeus vs. Zelus added (Μίμησις); damage rounds down.
   foreach(golden
       "zeus-vs-bia:0:59aad7782da391e3891072b3c51128163bb6553c81c7558a7c58d7c3951a96b8"
-      "zeus-vs-kronus:0:f625e6bc20fa22f44a46b823a661b355ae2c3edfb08b822fb2b5267207f01e38:--clock"
-      "zeus-vs-leonidas:0:96e6dcf5d6365605243aeddb0cfe5fe6d5cc73f41aea36071917df2b4ff277b0"
-      "zeus-vs-wraiths:0:22eb3156f30d59f1c3a630e2e5379195b164d3901d3f848e1b38bb312ec9c550")
+      "zeus-vs-kronus:0:feb71ee7ca9598ada8ac1b3f98196ba5553fb4eb8c7aa5bead3f957685f9bde3:--clock"
+      "zeus-vs-leonidas:0:cc126a89b3112d0afc6e6d14f5efaf017016ad8c60594587bd40a3132904e7bd"
+      "zeus-vs-wraiths:0:22eb3156f30d59f1c3a630e2e5379195b164d3901d3f848e1b38bb312ec9c550"
+      "zeus-vs-zelus:0:0101fe1f49e99b23083cb05fb2c847aaed0e6266f59b4355c1aece332ff89b8f")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
@@ -115,8 +116,9 @@ if(BUILD_TESTING)
   foreach(golden
       "zeus-vs-bia:0:fdedb237253c806f7f8d40123150fdb21c6b3f09cb503b642d3e0b7f7041d68e"
       "zeus-vs-wraiths:0:6befe1037aefbc4b113b21be8bb963d391e0249502f6e176be8391dde5ee3d9f"
-      "zeus-vs-kronus:0:f625e6bc20fa22f44a46b823a661b355ae2c3edfb08b822fb2b5267207f01e38"
-      "zeus-vs-leonidas:0:0f50db898252d81c9471d6dfa0475ea1199077ad86663fe1fc1208b0bbfb6d3c")
+      "zeus-vs-kronus:0:feb71ee7ca9598ada8ac1b3f98196ba5553fb4eb8c7aa5bead3f957685f9bde3"
+      "zeus-vs-leonidas:0:43481847f70bc762f130de80c998cb8ce916500f2186b58d4a4235be42f7baa8"
+      "zeus-vs-zelus:0:2d38aef03441c7be46174834354d5f1f240175bfa169921847bdbeba1937b8b3")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)

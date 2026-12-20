@@ -29,7 +29,7 @@ The C++ engine replaced a TypeScript validator in December 2026. It was proven b
 | `cli/` | `fight-validate`, `fight-sim` (the same program, claims off and clock on by default), `movement-report` |
 | `tests/` | Catch2. Ports of the original TypeScript tests, plus fixed-point, determinism and rule-decision tests |
 | `tools/` | Golden-report and no-floats checks (run by ctest) |
-| `fixtures/` | Universal rules (including the provisional `space` baselines); Zeus, Bia, Kronus and Wraith kits; four map drafts (Greek Arena, the labour site, the ruined Parthenon, the Ashen Valley); three fights from Notion (Zeus vs. Kronus is choreographed in the sim and pinned on `--clock`) |
+| `fixtures/` | Universal rules (including the provisional `space` baselines); Zeus, Bia, Kronus and Wraith kits; four map drafts (Greek Arena, the labour site, the ruined Parthenon, the Ashen Valley); five fights from Notion (Zeus vs. Kronus is choreographed in the sim and pinned on `--clock`; the crown fight and Zeus vs. Zelus are encoded from their approved tables) |
 | `reports/` | Generated Markdown reports, one per fight |
 | `third_party/` | Vendored single headers: nlohmann/json 3.11.3, Catch2 2.13.10 |
 | `SCHEMA.md` | Kit, fight and rules formats, and the report codes |

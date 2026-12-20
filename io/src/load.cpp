@@ -596,6 +596,18 @@ Kit parseKit(const Json& j) {
     }
     k.respawn = rs;
   }
+  if (has(j, "mimesis")) {
+    const Json& x = j.at("mimesis");
+    Mimesis mm;
+    mm.input = reqStr(x, "input", ctx + ".mimesis");
+    mm.startupPenalty = optInt(x, "startupPenalty", ctx + ".mimesis").value_or(0);
+    const auto on = strList(x, "storeOn", ctx + ".mimesis");
+    if (!on.empty()) {
+      mm.onWhiffPunish = std::find(on.begin(), on.end(), "whiffPunish") != on.end();
+      mm.onPerfectGuard = std::find(on.begin(), on.end(), "perfectGuard") != on.end();
+    }
+    k.mimesis = mm;
+  }
   if (has(j, "koByHits")) {
     const Json& x = j.at("koByHits");
     k.koByHits = KoByHits{reqInt(x, "conversion", ctx + ".koByHits"), reqInt(x, "normal", ctx + ".koByHits"), optStr(x, "label", ctx + ".koByHits")};
@@ -649,6 +661,10 @@ Rules parseRules(const Json& j) {
   Rules r;
   if (!has(j, "conversionMultiplier")) bad("rules.conversionMultiplier is required.");
   r.conversionMultiplier = toFixed(j.at("conversionMultiplier"), "rules.conversionMultiplier");
+  if (auto dr = optStr(j, "damageRounding", "rules")) {
+    if (*dr != "down" && *dr != "halfUp") bad("rules.damageRounding must be \"down\" or \"halfUp\".");
+    r.damageRoundsDown = *dr == "down";
+  }
   if (has(j, "states")) for (const auto& [id, s] : j.at("states").items()) {
     StateRule st;
     st.window = optInt(s, "window", "rules.states." + id);

@@ -80,7 +80,7 @@ Arena: Section U1: layer 1, 0/1 cracks · Section U2: layer 1, 0/1 cracks
 | 36 | Zeus | `R1` | Sky Step | 3 · 97 · 0 · Storm 30 · Air conv. 100 | 8 out |  |
 | 37 | Zeus | `R1→d+2` | −25 stormCharge; hits W11 (enhanced: counts as a conversion); W11 dispersed → hard knockdown; hits W12 (enhanced: counts as a conversion); W12 dispersed → hard knockdown; and 3 more; Stormform (Καταιγίδα) ends | 3 · 97 · 0 · Storm **5** · Air conv. 100 _leaves stormform_ | **10 out** · W11 ✕, W12 ✕ | Enhanced, AoE. W11, W12 and three more dispersed. Stormform ends |
 | 38 | Zeus | `(landing)` | Lands (28f) | 3 · 97 · 0 · Storm 5 · Air conv. 100 | 10 out |  |
-| 39 | W13 | `1+2` | Hits for 3; Zeus down → latch | **0** · 97 · 0 · Storm 5 · Air conv. 100 _KO_ | 10 out | Latches in the landing. Third death |
+| 39 | W13 | `1+2` | Hits for 3; Zeus is bodiless → latch | **0** · 97 · 0 · Storm 5 · Air conv. 100 _bodiless_ | 10 out | Latches in the landing. Third death |
 
 Arena after: Section U1: crater, layer-2 floor at 0/2 cracks · Section U2: layer 1, 0/1 cracks · Wall lip A: used once (next splat breaks it)
 
@@ -88,7 +88,7 @@ _Thirteen wraiths dispersed. Zeus is Tier 4 with Storm Charge 5. Pit 1 open. Lip
 
 ### 2 · Round 2
 
-Start: Zeus: Tier 4 · 0 HP · 97 guard · 0 Exh · Storm 5 · Air conv. 100 · KO · Wraiths: 27 total · 10 out  
+Start: Zeus: Tier 4 · 0 HP · 97 guard · 0 Exh · Storm 5 · Air conv. 100 · Wraiths: 27 total · 10 out  
 Arena: Section U1: crater, layer-2 floor at 0/2 cracks · Section U2: layer 1, 0/1 cracks · Wall lip A: used once (next splat breaks it)
 
 | # | Who | Input | Result | Zeus<br><sub>HP · Guard · Exh</sub> | Wraiths<br><sub>out · changes</sub> | Note |
