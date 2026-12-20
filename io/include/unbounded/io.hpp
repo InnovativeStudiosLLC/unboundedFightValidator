@@ -8,6 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "unbounded/ai.hpp"
 #include "unbounded/space.hpp"
 #include "unbounded/types.hpp"
 
@@ -30,6 +31,8 @@ Loaded resolveFight(const Json& fight, const std::filesystem::path& base, const 
 Kit parseKit(const Json& j);
 Rules parseRules(const Json& j);
 Map parseMap(const Json& j);
+Profile parseProfile(const Json& j);  // Phase 3: fixtures/profiles/<id>.json
+Json stepToJson(const Step& s);       // the inputs of a step (what the AI writes)
 Map loadMap(const std::filesystem::path& p);
 
 // Same shape and key order as the TypeScript `JSON.stringify(report, null, 2)`.

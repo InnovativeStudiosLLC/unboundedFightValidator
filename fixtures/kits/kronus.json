@@ -94,7 +94,9 @@
       "onHit": 3,
       "onHitGain": {
         "gauge": 4
-      }
+      },
+      "damage": 9,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "d+1",
@@ -105,7 +107,9 @@
       "onHit": 1,
       "onHitGain": {
         "gauge": 3
-      }
+      },
+      "damage": 7,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "u+1",
@@ -116,7 +120,9 @@
       "onHit": 2,
       "onHitGain": {
         "gauge": 4
-      }
+      },
+      "damage": 8,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "b+1",
@@ -221,7 +227,9 @@
         {
           "type": "airborne"
         }
-      ]
+      ],
+      "damage": 8,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "air 2",
@@ -237,7 +245,9 @@
         {
           "type": "airborne"
         }
-      ]
+      ],
+      "damage": 14,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "1+2",

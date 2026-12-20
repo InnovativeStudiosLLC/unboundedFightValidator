@@ -92,6 +92,28 @@ Fight Ledger No. 5, beat tables approved 2026-12-15. The new Zelus kit comes fro
 
 **Your call:** the guard-break route needs one of these: slower regen (5/s, or a longer delay), regen only in neutral (not while attacking), or Zeus vs. Bia beats that let time pass less. The same choice decides how much Exhaustion matters at all, since rest clears it fast between exchanges.
 
+## What Phase 3 showed (2026-12-20)
+
+Zeus (Tier 1) vs. Bia (Tier 2) with no scripted inputs, 300 seeds. Every fight ends in a KO (about 1360f, 22 s) and the engine rejects none of the AI's steps. Per fight: about 0.5 clashes, 0.8 throw breaks and 1.7 landed throws, and every wake-up option comes up.
+
+**Zeus wins 79%.** Reach explains most of it. Zeus's range lever is 10 and Bia's is unrated (5), so his light reaches 1400 mm against her 1200 mm. That's a band where only he connects. With Bia's range set to 10, Zeus wins 60%. **Bia's Notion levers rate only her forward dash.** Her movement needs rating before her balance means anything. Zeus's new damage estimates add to it as well.
+
+Jacob's calls (2026-12-20), now in the engine:
+1. **Movement spends advantage by its frames,** and distance is real: a 1-D gap, reach, pushback, dashes and back dashes. Full 2D positions are still later.
+2. **Oki is Tekken's,** not a meaty loop: no throws on the ground, only ground hits (provisionally d+ moves) reach a downed fighter, and the wake-up is a two-sided guess.
+3. **Throw breaks:** the break frame sets the advantage, with frame 12 as 0/0. To stop mashing, the button must match and inputs before frame 6 don't count (both provisional).
+4. **Damage estimates:** Zeus's f+1 7, d+1 5, u+1 6, b+2 10, air 1 5, air 2 11, R1→1 5, R1→f+1 7, R1→d+1 5, R1→b+2 10, R1→3 12. Kronus's f+1 9, d+1 7, u+1 8, air 1 8, air 2 14. All are in the kits and on the Notion grids.
+5. **Clashes:** strikes whose active frames meet both cancel at 0/0, each paying a block's 4% (provisional).
+
+Still provisional or open:
+- **Ties that can't clash:** a parry beats a strike, and a strike beats a throw.
+- **Rolls:** back roll 1200 mm / 30f, side roll 25f, stay down 20f. Get-up attacks (rising kicks) aren't in any kit.
+- **The starting gap** of 2000 mm.
+- **Assumed:** every attack is linear (no tracking data), and a back dash completes before the attack lands.
+- **Not modelled:** the engine's interrupt check still ignores the interrupted fighter's plus frames. The AI uses the strict rule.
+- **Not in the policy yet:** Sky Step routes, Stormform, held states, fights with more than two fighters, 2D positions.
+- **Speed:** about 0.1 s a fight in the Debug/ASan build. Phase 4 needs a Release build and a no-report path.
+
 ## What the trio fight showed (§6a, 2026-12-20)
 
 Zeus vs. Ponos, Penia & Momus (Ledger No. 3), encoded from the tables approved 2026-10-18, **passes untimed**: every health, guard, Burden, condition and per-pair advantage claim matches. The fixture is `DRAFT` and not pinned as a golden. The choreography session owns it.

@@ -191,6 +191,46 @@ Not timed yet: holding a stance (2%/s), Wither and Pinned, recoverable health fr
 
 Report rows add `advVs` (per-pair fights) and `marks` (Citation, zones, Indicted inputs, Εξάντληση, not yet present) only when they're non-empty, so older reports are byte-identical.
 
+## 3d. Phase 3: fighters pick their own moves (2026-12-20)
+
+**Engine as a session.** `Session` (validator.hpp) runs a fight one step at a time: `beginRound`, `step`, `endRound`, `finish`. `validateFight` is the same code in one call, and stepping any fixture gives a byte-identical report (tested). Reads for a policy: `view(id)` (the HUD snapshot plus airborne, bodiless, Collapse, the vulnerable state and its window, quick-rise, sidestep clear frame), `advOn(id, other)` and `options(id)` (moves usable right now, with modified startup and whiff recovery).
+
+**Movement spends advantage (Jacob, 2026-12-20).** A movement token with `moves: true` shrinks advantage between the mover and their opponents by the frames it takes. It never flips the sign. Only the `adv` column of the pinned fights changed.
+
+**1-D distance** (fight `"distance": <mm>`, opt-in; `fight-play` uses `rules.match.startDistance`, 2000 mm provisional). Each pair of opponents has a gap, centre-to-centre. Tokens with `travel: forward|back` change it: by `distance` if set, else by the dash's distance (`forwardDash`, `backDash`) or walk speed × frames. `lateral` leaves it. Contact adds the attacker's pushback. The gap never drops below two body radii. An attack whose reach is shorter than the gap can't connect (REQUIREMENT_UNMET). Reach comes from the move's `reach`, else the character's light (button 1), heavy (2, 3, 4) or throw reach. Rows show `distVs`.
+
+**Clash** (`outcome: "clash"`, Jacob: Dragon Ball FighterZ). It resolves the opponent's pending attack when their landing frames are fewer than `clock.activeFrames` apart. Both cancel at 0/0, both pay `rules.clash.exhaustion` (4%, provisional), and they're pushed apart. Throws don't clash. A strike beats a throw that lands on the same frame.
+
+**Throw break** (`outcome: "broken"`, `breakFrame`, `breakInput`; `rules.throwBreak`). Jacob: the break frame sets the advantage. `neutralFrame` (12) is 0/0; each frame earlier is +1 for the breaker, and each frame later is +1 for the thrower. The break must fall in `earliestFrame`–`latestFrame` (6–20, provisional; the floor stops mashing), and with `mustMatch` the button must be the throw's (`breakInput`, default its own buttons: `1+2`). Moves can be `unbreakable`. The thrower pays a block's Exhaustion.
+
+**Oki** (`rules.oki`, Jacob: Tekken, not Street Fighter). A downed fighter can't be thrown. Only `groundHitInputs` (`d+`, provisional) or moves with `hitsGrounded` hit them. Wake-up tokens: `stay down` (`keepsDown`), `back roll` (opens the gap 1200 mm), `side roll` (lateral), `rise`, and `quick-rise`, which is soft KD only (an error after a hard KD).
+
+**Profiles** (`fixtures/profiles/<kit>.json`, data, provisional):
+
+| Key | Meaning |
+| --- | --- |
+| `neutral`, `plus`, `minus` | Intent weights by situation: `attack`, `throw`, `block`, `sidestep`, `parry`, `walk`. An intent with no usable move is dropped |
+| `moves` | Input → weight when picking an attack, throw or parry. Missing = never |
+| `punishRate`, `perfectGuardRate`, `quickRiseRate` | Percentages |
+| `oki`, `okiAttack` | Wake-up weights (`stayDown`, `backRoll`, `sideRoll`, `rise`, `quickRise`) and pressure weights (`groundHit`, `meaty`, `throw`, `wait`) |
+| `breakRate`, `breakRead`, `reactionFrames`, `reactionSpread` | Throw breaks |
+| `backdash` (an intent) | Opens the gap |
+
+**The exchange resolver** (`core/src/ai.cpp`). Each exchange is one of the following, in this order:
+
+1. Collapse: the other fighter gets a free hit inside 90f.
+2. A vulnerable state: the best-damage follow-up that fits the window (converting when the state allows), else the victim recovers.
+3. A knockdown: oki, a two-sided guess. The downed fighter picks stay down, back roll, side roll, rise or quick-rise; the attacker picks a ground hit, a meaty, a throw or waiting. Stay down beats meaty and throw and loses to a ground hit; a side roll beats everything (every attack is linear); a back roll beats what no longer reaches; rising blocks strikes and loses to a throw.
+4. A whiff: a punish inside the whiffer's active + recovery frames.
+5. Block or hit advantage: a guaranteed punish when a move's startup is no slower than the advantage. Knockdown advantage never guarantees anything (it's a wake-up mix-up).
+6. Otherwise both choose at once, among moves that reach (nothing reaches: close in with a walk or a dash). An attack lands at startup plus the frames its user is minus. The earlier landing wins; strikes whose active frames meet clash; on other ties a parry beats a strike and a strike beats a throw. Block stops strikes, not throws. A parry catches strikes only. A sidestep evades an attack landing after its clear frame (every attack is treated as linear). A back dash opens the gap before the attack lands. A throw on a fighter who isn't attacking (punishes included, except on a stagger or Collapse) can be broken: `breakRate`, `breakRead` (else a guess among 1, 2, 1+2), `reactionFrames` + 0..`reactionSpread`−1.
+
+Each exchange becomes ordinary steps, so the engine checks every AI fight. RNG: PCG32 in the core, seeded per fight.
+
+**`rules.match.roundFrames`**: the round's time limit (3600f, provisional). At time-out, the higher share of health wins.
+
+**CLI:** `fight-play --matchup zeus:1 bia:2 --seed 42 [--json] [--no-ledger] [--emit out.json] [--frames N]`. `--emit` writes the AI's steps as a fight file. `fight-sim` replays it to the same ledger.
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:

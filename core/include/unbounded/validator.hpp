@@ -1,4 +1,6 @@
 #pragma once
+#include <memory>
+
 #include "unbounded/types.hpp"
 
 namespace ub {
@@ -18,5 +20,61 @@ Report validateFight(const Fight& fight, const Rules& rules, const OrderedMap<Ki
 inline Report simulateFight(const Fight& fight, const Rules& rules, const OrderedMap<Kit>& kits) {
   return validateFight(fight, rules, kits, RunOptions{false, true});
 }
+
+// ---------- Phase 3: a fight run one step at a time ----------
+
+// A move the fighter can use right now: in their tier, requirements met, affordable, not disabled.
+struct MoveOption {
+  std::string input, kind;
+  Int startup = 0;            // with every modifier (Burden, Spent, Indicted…)
+  Int whiffRecovery = 0;      // the kit's own, else the clock default for its kind
+  std::optional<Int> onBlock, onHit, damage;
+  std::optional<std::string> hitState, counterHitState;
+  bool airTargetOnly = false;
+  Int reach = 0;               // centre-to-centre mm (1-D distance)
+  bool hitsGrounded = false;   // reaches a downed fighter (oki)
+  std::string breakInput;      // throws: the button that breaks it; empty if unbreakable
+};
+
+// What a player sees of a fighter: the HUD snapshot plus the body's visible situation.
+struct FighterView {
+  std::string id;
+  Snapshot snap;
+  bool airborne = false, bodiless = false, halted = false;  // halted: Collapse
+  std::optional<std::string> vulnerable;  // vulnerable state, "downed" included
+  std::optional<Int> window;              // frames left to act on it
+  bool convertible = false;
+  Int sidestepEvade = 0;                  // frames for a sidestep to leave a linear attack's path
+  std::optional<std::string> quickRise;   // "quick-rise" if the last knockdown allows it
+  Int forwardDash = 0, backDash = 0;      // mm a dash covers
+};
+
+class Session {
+ public:
+  // `fight.rounds` is ignored: rounds and steps are fed in. The default options run the AI's way:
+  // claims off, clock on.
+  Session(Fight fight, Rules rules, OrderedMap<Kit> kits, RunOptions opts = RunOptions{false, true});
+  ~Session();
+  Session(const Session&) = delete;
+  Session& operator=(const Session&) = delete;
+
+  void beginRound(const std::string& name);
+  void beginRound(Round round);  // with its sets and round claims; its steps are ignored (feed them to step)
+  const LedgerRow& step(Step step);  // the row it produced
+  void endRound();
+  Report finish();  // once, at the end
+
+  FighterView view(const std::string& id);
+  Int advOn(const std::string& id, const std::string& other);  // 0 when there's no advantage
+  Int gap(const std::string& id, const std::string& other);    // 1-D distance, mm (0 when it's off)
+  std::vector<MoveOption> options(const std::string& id);
+  Int frame() const;
+  std::size_t errorCount() const;
+  const Rules& rules() const;
+
+ private:
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+};
 
 }  // namespace ub

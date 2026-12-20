@@ -11,6 +11,7 @@
 #include "unbounded/validator.hpp"
 
 #include <algorithm>
+#include <deque>
 #include <set>
 
 namespace ub {
@@ -48,6 +49,8 @@ const char* outcomeName(Outcome o) {
     case Outcome::Whiff: return "whiff";
     case Outcome::Absorbed: return "absorbed";
     case Outcome::Interrupted: return "interrupted";
+    case Outcome::Clash: return "clash";
+    case Outcome::Broken: return "broken";
   }
   return "?";
 }
@@ -157,6 +160,8 @@ struct F {
   std::optional<std::string> noRest;    // name of the passive denying rest (Εξάντληση)
   Int lastHit = 0; bool hitMark = false;  // clock: the end of the last step this fighter was hit
   std::optional<Int> numbUntil;         // clock: Numb expiry
+  std::optional<std::string> downedBy;  // the terminal state that put them down (quick-rise check)
+  OrderedMap<Int> distVs;               // 1-D distance: mm to each opponent (fight.distance on)
 };
 
 struct Attack {
@@ -194,8 +199,97 @@ class Validator {
   }
 
   Report run();
+  // Phase 3: the same run, one step at a time. Steps and rounds must outlive the Validator
+  // (pending attacks point at their step).
+  void begin();
+  void beginRound(const Round& round);
+  void step(const Step& step);
+  void endRound();
+  Report finish();
+
+  // Phase 3 reads: what a player would see, and what the fighter's own kit allows right now.
+  const LedgerRow& lastRow() const { return rr_.rows.back(); }
+  Int frame() const { return now_ + carry_; }
+  std::size_t errorCount() const { return errors_.size(); }
+  Int gapPublic(const std::string& id, const std::string& other) {
+    const F* f = fighter(id);
+    const F* o = fighter(other);
+    return f && o && distanceOn() ? gap(*f, *o) : 0;
+  }
+  Int advOnPublic(const std::string& id, const std::string& other) {
+    const F* f = fighter(id);
+    const F* o = fighter(other);
+    if (!f) return 0;
+    if (fight_.perPairAdvantage) return advOn(*f, o).value_or(0);
+    return f->adv.value_or(0);
+  }
+  FighterView view(const std::string& id) {
+    FighterView v;
+    F* f = fighter(id);
+    if (!f) return v;
+    v.id = id;
+    v.snap = snapshot(*f);
+    v.airborne = f->airborne;
+    v.bodiless = f->bodiless;
+    v.halted = f->haltedUntil && frame() < *f->haltedUntil;
+    if (f->vulnerable) {
+      v.vulnerable = f->vulnerable->state;
+      v.window = f->vulnerable->window;
+      v.convertible = f->vulnerable->convertible;
+      if (f->vulnerable->state == "downed" && f->downedBy)
+        if (const Terminal* t = rules_.terminal.find(*f->downedBy); t && t->quickRise) v.quickRise = "quick-rise";
+    }
+    v.sidestepEvade = f->move.sidestep.clearFrame.value_or(f->move.sidestep.frames);
+    v.forwardDash = f->conditions.has("Spent") ? f->move.spentForwardDash.distance : f->move.forwardDash.distance;
+    v.backDash = f->move.backDash.distance;
+    return v;
+  }
+  std::vector<MoveOption> options(const std::string& id) {
+    std::vector<MoveOption> out;
+    F* fp = fighter(id);
+    if (!fp || fp->ko || fp->bodiless) return out;
+    F& f = *fp;
+    std::set<std::string> seen;
+    for (const Move& m : f.kit->moves) {
+      if (m.kind != "strike" && m.kind != "throw" && m.kind != "parry") continue;
+      if (m.tier > f.tier || seen.count(m.input)) continue;
+      bool ok = true;
+      for (const auto& r : m.requirements) {
+        if (r.type == Requirement::Type::Bodiless) ok = false;
+        else if (reqFailure(r, f)) ok = false;
+      }
+      for (const auto& [rid, c] : m.cost) if (resOr0(f, rid) < c) ok = false;
+      if (disabledBy(f, m, m.input)) ok = false;
+      if (!ok) continue;
+      seen.insert(m.input);  // the engine uses the first variant that passes; so do we
+      const StartupInfo su = startupOf(m, f);
+      if (!su.total) continue;
+      MoveOption o;
+      o.input = m.input;
+      o.kind = m.kind;
+      o.startup = *su.total;
+      const Int* def = rules_.clock.recovery.find(m.kind);
+      o.whiffRecovery = rules_.clock.activeFrames + m.whiffRecovery.value_or(m.recovery.value_or(def ? *def : 0));
+      o.onBlock = m.onBlock;
+      o.onHit = m.onHit;
+      o.damage = m.damage;
+      o.hitState = m.hitState;
+      o.counterHitState = m.counterHitState;
+      o.airTargetOnly = m.airTargetOnly;
+      o.reach = reachOf(f, m, m.input);
+      o.hitsGrounded = hitsGrounded(m, m.input);
+      if (m.kind == "throw" && !m.unbreakable && rules_.throwBreak) o.breakInput = breakButton(m);
+      out.push_back(std::move(o));
+    }
+    return out;
+  }
 
  private:
+  Report report_;
+  ReportRound rr_;
+  Loc rloc_{};
+  std::size_t roundsBegun_ = 0;
+  bool roundHadKO_ = false;
   const Fight& fight_;
   const Rules& rules_;
   const OrderedMap<Kit>& kits_;
@@ -412,6 +506,7 @@ class Validator {
     else if (f.vulnerable) s.state = f.vulnerable->state;
     s.adv = f.adv;
     if (fight_.perPairAdvantage) s.advVs = f.advVs;
+    if (fight_.distance) s.distVs = f.distVs;
     for (const auto& [in, n] : f.indicted) s.marks.push_back("Indicted " + in + " ×" + std::to_string(n));
     if (f.citation) s.marks.push_back("Citation on " + f.citation->input);
     for (const auto& z : f.zones) s.marks.push_back("in " + z.name);
@@ -454,6 +549,39 @@ class Validator {
     if (!fight_.perPairAdvantage || !other) return f.adv;
     const Int* v = f.advVs.find(other->id);
     return v ? std::optional<Int>(*v) : std::nullopt;
+  }
+
+  // ---------- Phase 3: 1-D distance ----------
+  // With fight.distance set, each pair of opponents has a gap (mm, centre-to-centre). Walks and dashes
+  // change it, contact pushes them apart, and an attack beyond its reach can't connect.
+  bool distanceOn() const { return fight_.distance.has_value(); }
+  Int gap(const F& a, const F& b) const {
+    const Int* g = a.distVs.find(b.id);
+    return g ? *g : fight_.distance.value_or(0);
+  }
+  void setGap(F& a, F& b, Int mm) {
+    mm = std::max<Int>(mm, 2 * rules_.movementBaseline.bodyRadius);
+    a.distVs.set(b.id, mm);
+    b.distVs.set(a.id, mm);
+  }
+  // Light (button 1), heavy (2, 3, 4) or throw reach from the character's movement profile, unless the move sets its own.
+  Int reachOf(const F& f, const Move& m, const std::string& token) const {
+    if (m.reach) return *m.reach;
+    if (m.kind == "throw") return f.move.throwReach;
+    const std::size_t last = token.find_last_of("1234");
+    return last != std::string::npos && token[last] == '1' ? f.move.lightReach : f.move.heavyReach;
+  }
+  bool hitsGrounded(const Move& m, const std::string& token) const {
+    if (m.hitsGrounded) return true;
+    for (const auto& p : rules_.groundHitInputs) if (startsWith(token, p)) return true;
+    return false;
+  }
+  // The button that breaks a throw: the kit's, else the throw's own buttons ("f+1+2" → "1+2").
+  static std::string breakButton(const Move& m) {
+    if (m.breakInput) return *m.breakInput;
+    const std::string& in = m.input;
+    const std::size_t first = in.find_first_of("1234");
+    return first == std::string::npos ? in : in.substr(first);
   }
 
   // ---------- §6a: conditions ----------
@@ -1113,10 +1241,52 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
   if (outcome == Outcome::Hit && move.airTargetOnly && !def.airborne) {
     err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " only connects against an airborne target, and " + def.name + " is grounded.");
   }
+  const bool contact = outcome == Outcome::Hit || outcome == Outcome::Block || outcome == Outcome::PerfectGuard || outcome == Outcome::Absorbed ||
+                       outcome == Outcome::Broken;
+  // Oki (Tekken): a downed fighter can't be thrown, and only ground hits reach them.
+  const bool downed = (a.wasVulnerable && a.wasVulnerable->state == "downed") || (def.vulnerable && def.vulnerable->state == "downed");
+  if (downed && (outcome == Outcome::Hit || outcome == Outcome::Broken) && !rules_.groundHitInputs.empty()) {
+    if (move.kind == "throw") err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " is a throw: a downed fighter can't be thrown.");
+    else if (!hitsGrounded(move, a.token)) err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " doesn't hit a downed fighter (ground hits: rules.oki).");
+  }
+  if (distanceOn() && contact && &att != &def) {
+    const Int g = gap(att, def), r = reachOf(att, move, a.token);
+    if (g > r)
+      err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " can't reach " + def.name + ": the gap is " + std::to_string(g) + " mm and its reach is " + std::to_string(r) + " mm.");
+    else if (att.move.pushback > 0) setGap(att, def, g + att.move.pushback);
+  }
 
   const std::optional<Int> blockAdv = move.onBlock ? std::optional<Int>(*move.onBlock - a.recoveryPenalty) : std::nullopt;
 
   switch (outcome) {
+    case Outcome::Clash:
+      return;  // resolved in the step (both attacks at once)
+    case Outcome::Broken: {
+      if (move.kind != "throw") { err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " isn't a throw: only throws can be broken."); return; }
+      if (move.unbreakable) { err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " can't be broken."); return; }
+      if (!rules_.throwBreak) { err(IssueCode::RULE_UNDEFINED, loc, "Throw breaks are undefined (rules.throwBreak)."); return; }
+      const ThrowBreak& tb = *rules_.throwBreak;
+      const Int bf = a.step->breakFrame.value_or(tb.neutral);
+      if (!a.step->breakFrame) warn(IssueCode::RULE_UNDEFINED, loc, "A break with no breakFrame is taken as frame " + std::to_string(tb.neutral) + " (neutral).");
+      if (bf < tb.earliest || bf > tb.latest) {
+        err(IssueCode::REQUIREMENT_UNMET, loc, "A break on frame " + std::to_string(bf) + " is outside the window (frames " + std::to_string(tb.earliest) + "–" + std::to_string(tb.latest) + ").");
+        return;
+      }
+      const std::string want = breakButton(move);
+      if (tb.mustMatch && a.step->breakInput && *a.step->breakInput != want) {
+        err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " breaks with " + want + ", not " + *a.step->breakInput + ".");
+        return;
+      }
+      addExh(att, ex.blocked);
+      effort(att);
+      collapseCheck(att);
+      // A break on the neutral frame is 0/0; every frame earlier is +1 for the breaker, every frame later +1 for the thrower.
+      const Int breakerAdv = tb.neutral - bf;
+      setAdv(def, att, breakerAdv);
+      result.push_back(def.name + " breaks " + a.token + " with " + want + " on frame " + std::to_string(bf) + " (" + fmt(breakerAdv) + ")");
+      countExchange(att, def, result);
+      return;
+    }
     case Outcome::Whiff:
       addExh(att, ex.whiff);
       collapseCheck(att);
@@ -1364,7 +1534,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       } else if (truthy(state) && rules_.terminal.find(*state)) {
         const Terminal& t = *rules_.terminal.find(*state);
         setAdv(att, def, t.advantage);
-        if (*state != "wallBreak") def.vulnerable = Vuln{"downed", std::nullopt, false, std::nullopt};
+        if (*state != "wallBreak") { def.vulnerable = Vuln{"downed", std::nullopt, false, std::nullopt}; def.downedBy = *state; }
         result.push_back("→ " + *state);
       } else if (move.onHit) {
         setAdv(att, def, *move.onHit - a.recoveryPenalty);
@@ -1386,7 +1556,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
   }
 }
 
-Report Validator::run() {
+void Validator::begin() {
   // ---------- fighters ----------
   for (const auto& entry : fight_.fighters) {
     const Kit* kit = kits_.find(entry.id);
@@ -1472,484 +1642,572 @@ Report Validator::run() {
            "All frame data is 1v1. There's no rule for how many attackers can be in startup at once, so overlapping attacks aren't checked against each other.");
   }
 
-  // ---------- run ----------
-  Report report;
-  for (const auto& [id, f] : fighters_) report.start.set(id, snapshot(f));
+  if (fight_.distance)
+    for (auto& [ida, fa] : fighters_)
+      for (auto& [idb, fb] : fighters_)
+        if (fa.group != fb.group) fa.distVs.set(idb, *fight_.distance);
+  for (const auto& [id, f] : fighters_) report_.start.set(id, snapshot(f));
 
-  for (std::size_t ri = 0; ri < fight_.rounds.size(); ++ri) {
-    const Round& round = fight_.rounds[ri];
-    const Loc rloc{static_cast<Int>(ri + 1), round.name, std::nullopt, std::nullopt, std::nullopt, false};
-    if (fight_.roundMode == "rounds" && ri > 0) {
-      for (auto& [id, f] : fighters_) {
-        for (const auto& [rid, def] : f.resDefs) if (def.resetsAtRoundStart) f.res[rid] = def.start.value_or(0);
-        if (const ConditionRule* cr = condRule("Indicted"); cr && cr->clearsAtRoundEnd && !f.indicted.empty()) { f.indicted = {}; f.conditions.erase("Indicted"); }
+}
+
+void Validator::beginRound(const Round& round) {
+  const std::size_t ri = roundsBegun_++;
+  rloc_ = Loc{static_cast<Int>(ri + 1), round.name, std::nullopt, std::nullopt, std::nullopt, false};
+  const Loc& rloc = rloc_;
+  if (fight_.roundMode == "rounds" && ri > 0) {
+    for (auto& [id, f] : fighters_) {
+      for (const auto& [rid, def] : f.resDefs) if (def.resetsAtRoundStart) f.res[rid] = def.start.value_or(0);
+      if (const ConditionRule* cr = condRule("Indicted"); cr && cr->clearsAtRoundEnd && !f.indicted.empty()) { f.indicted = {}; f.conditions.erase("Indicted"); }
+    }
+  }
+  const bool prevHadKO = roundHadKO_;
+  roundHadKO_ = false;
+  if (round.sets || prevHadKO) {
+    for (auto& [id, f] : fighters_) {
+      f.airborne = false; f.airUsed = false; f.rebound = false; f.landingDue.reset();
+      f.vulnerable.reset(); f.adv.reset(); f.advVs = {}; f.guarding = false; f.lastPG = false;
+    }
+  }
+  if (round.sets) {
+    for (const auto& [fid, values] : *round.sets) {
+      F* f = fighter(fid);
+      if (!f) { err(IssueCode::REQUIREMENT_UNMET, rloc, "Round sets values for \"" + fid + "\", who isn't in this fight."); continue; }
+      // Recovery between rounds is skill-based, so the amount is a choreography input; only the cap is checked.
+      bool onlyRecovery = rules_.recoveryHealthCap.has_value();
+      for (const auto& [k, v] : values) if (k != "health") onlyRecovery = false;
+      if (const Int* h = values.find("health"); h && rules_.recoveryHealthCap && !f->ko && *h - f->health > *rules_.recoveryHealthCap) {
+        err(IssueCode::REQUIREMENT_UNMET, rloc,
+            f->name + " recovers " + std::to_string(*h - f->health) + " health between rounds (" + std::to_string(f->health) + " → " + std::to_string(*h) +
+                "); the cap is " + std::to_string(*rules_.recoveryHealthCap) + ".");
+      } else if (h && rules_.recoveryHealthCap && f->ko && *h > *rules_.recoveryHealthCap) {
+        err(IssueCode::REQUIREMENT_UNMET, rloc,
+            f->name + " comes back from a KO with " + std::to_string(*h) + " health; recovery between rounds is capped at " + std::to_string(*rules_.recoveryHealthCap) + ".");
+      }
+      applySets(*f, values);
+      if (onlyRecovery) continue;
+      std::vector<std::string> parts;
+      for (const auto& [k, v] : values) parts.push_back(k + " " + std::to_string(v));
+      warn(IssueCode::RULE_UNDEFINED, rloc,
+           f->name + " starts the round with " + join(parts, ", ") + ": set by the choreography" + (truthy(round.setReason) ? " (" + *round.setReason + ")" : "") + ", not computed.");
+    }
+  }
+  rr_ = ReportRound{};
+  ReportRound& rr = rr_;
+  rr.name = round.name;
+  rr.end = round.end;
+  rr.startArena = arenaSummary();
+  checkClaims(round.claims, rloc, "Round start");
+  checkArenaClaims(round.arena, rloc);
+
+}
+
+void Validator::step(const Step& step) {
+  const std::size_t ri = roundsBegun_ - 1;
+  const Loc& rloc = rloc_;
+  ReportRound& rr = rr_;
+  if (step.events) for (const auto& e : *step.events) if (e.type == "ko") roundHadKO_ = true;
+  F* actorP = truthy(step.actor) ? fighter(*step.actor) : nullptr;
+  Loc loc = rloc;
+  loc.step = step.n;
+  if (actorP) loc.actor = actorP->name;
+  else loc.actor = step.actor;
+  loc.input = step.input;
+  loc.inferred = step.inferred.value_or(false);
+  std::vector<std::string> result;
+  pendingNotes_.clear();
+  if (opts_.clock) { tick(carry_, result); carry_ = 0; }
+  const Int stepFrame = now_;
+  Int stepFrames = 0;
+
+  auto pushRow = [&](const std::string& actorName) {
+    LedgerRow row;
+    row.round = static_cast<Int>(ri + 1);
+    row.step = step.n;
+    row.actor = actorName;
+    row.input = step.input;
+    row.result = join(result, "; ");
+    row.note = step.note;
+    row.inferred = step.inferred;
+    if (opts_.clock) row.frame = stepFrame;
+    for (const auto& [id, f] : fighters_) row.fighters.set(id, snapshot(f));
+    row.arena = arenaSummary();
+    rr.rows.push_back(std::move(row));
+  };
+
+  if (truthy(step.actor) && !actorP) {
+    err(IssueCode::REQUIREMENT_UNMET, loc, "Actor \"" + *step.actor + "\" isn't in this fight.");
+    return;
+  }
+  if (!actorP) {
+    // narration-only step: `step.events ?? step.arenaEvents`
+    if (step.events) applyEvents(*step.events, loc, result);
+    else if (step.arenaEvents) applyEvents(*step.arenaEvents, loc, result);
+    checkClaims(step.claims, loc, "Step " + stepText(step.n));
+    checkArenaClaims(step.arena, loc);
+    pushRow("—");
+    return;
+  }
+  F& actor = *actorP;
+
+  if (opts_.checkClaims && step.at) {
+    // Per-pair fights check `at` against the step's target (or the only present opponent).
+    const F* on = nullptr;
+    if (fight_.perPairAdvantage) {
+      if (truthy(step.target)) on = fighter(*step.target);
+      else {
+        std::vector<const F*> opp;
+        for (const auto& [id, f] : fighters_) if (f.group != actor.group && f.present) opp.push_back(&f);
+        if (opp.size() == 1) on = opp.front();
       }
     }
-    bool prevHadKO = false;
-    if (ri > 0)
-      for (const auto& st : fight_.rounds[ri - 1].steps)
-        if (st.events) for (const auto& e : *st.events) if (e.type == "ko") prevHadKO = true;
-    if (round.sets || prevHadKO) {
-      for (auto& [id, f] : fighters_) {
-        f.airborne = false; f.airUsed = false; f.rebound = false; f.landingDue.reset();
-        f.vulnerable.reset(); f.adv.reset(); f.advVs = {}; f.guarding = false; f.lastPG = false;
-      }
+    const std::optional<Int> have = advOn(actor, on);
+    if (have != step.at)
+      err(IssueCode::ADVANTAGE_MISMATCH, loc, actor.name + " claimed to act at " + fmt(*step.at) + (on && fight_.perPairAdvantage ? " on " + on->name : "") + ", computed " + (have ? fmt(*have) : "unknown") + ".");
+  }
+  const std::string koKey = std::to_string(loc.round) + ":" + actor.id;
+  if (actor.ko && !koReported_.count(koKey)) {
+    koReported_.insert(koKey);
+    const auto& kb = actor.kit->koByHits;
+    err(IssueCode::REQUIREMENT_UNMET, loc,
+        actor.name + " is " + (kb && kb->label ? *kb->label : "down") + " (since " + actor.koAt.value_or("null") + ") and can't act. Reported once per round; the ledger continues as written.");
+  }
+  if (stageOf(actor).cannotAct) err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is in Collapse (Exhaustion 100) and can't act.");
+
+  actor.guarding = false;
+  const bool wasDowned = actor.vulnerable && actor.vulnerable->state == "downed";
+  {
+    const std::string first = trim(std::string_view(step.input).substr(0, step.input.find(',')));
+    const Movement* fm = rules_.movement.find(first);
+    if (!(wasDowned && fm && fm->keepsDown)) actor.vulnerable.reset();  // acting means they're out of it (staying down doesn't)
+  }
+  if (!actor.present) { actor.present = true; result.push_back(actor.name + " enters the fight"); }
+
+  std::vector<Attack> attacks;
+  bool tokenFailed = false;
+  std::vector<std::string> tokens;
+  {
+    std::size_t start = 0;
+    const std::string& in = step.input;
+    while (true) {
+      const std::size_t comma = in.find(',', start);
+      std::string t = trim(std::string_view(in).substr(start, comma == std::string::npos ? std::string::npos : comma - start));
+      if (!t.empty()) tokens.push_back(std::move(t));
+      if (comma == std::string::npos) break;
+      start = comma + 1;
     }
-    if (round.sets) {
-      for (const auto& [fid, values] : *round.sets) {
-        F* f = fighter(fid);
-        if (!f) { err(IssueCode::REQUIREMENT_UNMET, rloc, "Round sets values for \"" + fid + "\", who isn't in this fight."); continue; }
-        // Recovery between rounds is skill-based, so the amount is a choreography input; only the cap is checked.
-        bool onlyRecovery = rules_.recoveryHealthCap.has_value();
-        for (const auto& [k, v] : values) if (k != "health") onlyRecovery = false;
-        if (const Int* h = values.find("health"); h && rules_.recoveryHealthCap && !f->ko && *h - f->health > *rules_.recoveryHealthCap) {
-          err(IssueCode::REQUIREMENT_UNMET, rloc,
-              f->name + " recovers " + std::to_string(*h - f->health) + " health between rounds (" + std::to_string(f->health) + " → " + std::to_string(*h) +
-                  "); the cap is " + std::to_string(*rules_.recoveryHealthCap) + ".");
-        } else if (h && rules_.recoveryHealthCap && f->ko && *h > *rules_.recoveryHealthCap) {
-          err(IssueCode::REQUIREMENT_UNMET, rloc,
-              f->name + " comes back from a KO with " + std::to_string(*h) + " health; recovery between rounds is capped at " + std::to_string(*rules_.recoveryHealthCap) + ".");
+  }
+  for (const std::string& token : tokens) {
+    if (const Movement* mv = rules_.movement.find(token)) {
+      if (opts_.clock) stepFrames += movementFrames(*mv, token, actor, loc);
+      if (actor.bodiless) err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is bodiless: only a respawn is possible.");
+      if (mv->landing) {
+        if (actor.rebound) {
+          err(IssueCode::FRAME_MISMATCH, loc, "Landing recovery after a landed R1→f+2: it now grants Rebound (no landing recovery, approved 2026-12-15). This beat predates that rule.");
+        } else if (opts_.checkClaims && step.startup && actor.landingDue && *step.startup != *actor.landingDue) {
+          err(IssueCode::FRAME_MISMATCH, loc, "Landing claimed " + std::to_string(*step.startup) + "f; the last air move lands in " + std::to_string(*actor.landingDue) + "f.");
+        } else if (!actor.landingDue && !actor.airborne) {
+          warn(IssueCode::RULE_UNDEFINED, loc, actor.name + " lands, but no air move with a landing value preceded it.");
         }
-        applySets(*f, values);
-        if (onlyRecovery) continue;
-        std::vector<std::string> parts;
-        for (const auto& [k, v] : values) parts.push_back(k + " " + std::to_string(v));
-        warn(IssueCode::RULE_UNDEFINED, rloc,
-             f->name + " starts the round with " + join(parts, ", ") + ": set by the choreography" + (truthy(round.setReason) ? " (" + *round.setReason + ")" : "") + ", not computed.");
-      }
-    }
-    ReportRound rr;
-    rr.name = round.name;
-    rr.end = round.end;
-    rr.startArena = arenaSummary();
-    checkClaims(round.claims, rloc, "Round start");
-    checkArenaClaims(round.arena, rloc);
-
-    for (const Step& step : round.steps) {
-      F* actorP = truthy(step.actor) ? fighter(*step.actor) : nullptr;
-      Loc loc = rloc;
-      loc.step = step.n;
-      if (actorP) loc.actor = actorP->name;
-      else loc.actor = step.actor;
-      loc.input = step.input;
-      loc.inferred = step.inferred.value_or(false);
-      std::vector<std::string> result;
-      pendingNotes_.clear();
-      if (opts_.clock) { tick(carry_, result); carry_ = 0; }
-      const Int stepFrame = now_;
-      Int stepFrames = 0;
-
-      auto pushRow = [&](const std::string& actorName) {
-        LedgerRow row;
-        row.round = static_cast<Int>(ri + 1);
-        row.step = step.n;
-        row.actor = actorName;
-        row.input = step.input;
-        row.result = join(result, "; ");
-        row.note = step.note;
-        row.inferred = step.inferred;
-        if (opts_.clock) row.frame = stepFrame;
-        for (const auto& [id, f] : fighters_) row.fighters.set(id, snapshot(f));
-        row.arena = arenaSummary();
-        rr.rows.push_back(std::move(row));
-      };
-
-      if (truthy(step.actor) && !actorP) {
-        err(IssueCode::REQUIREMENT_UNMET, loc, "Actor \"" + *step.actor + "\" isn't in this fight.");
+        result.push_back("lands" + (actor.landingDue ? " (" + std::to_string(*actor.landingDue) + "f)" : std::string()));
+        actor.airborne = false; actor.airUsed = false; actor.landingDue.reset(); actor.rebound = false;
         continue;
       }
-      if (!actorP) {
-        // narration-only step: `step.events ?? step.arenaEvents`
-        if (step.events) applyEvents(*step.events, loc, result);
-        else if (step.arenaEvents) applyEvents(*step.arenaEvents, loc, result);
-        checkClaims(step.claims, loc, "Step " + stepText(step.n));
-        checkArenaClaims(step.arena, loc);
-        pushRow("—");
-        continue;
-      }
-      F& actor = *actorP;
-
-      if (opts_.checkClaims && step.at) {
-        // Per-pair fights check `at` against the step's target (or the only present opponent).
-        const F* on = nullptr;
-        if (fight_.perPairAdvantage) {
-          if (truthy(step.target)) on = fighter(*step.target);
-          else {
-            std::vector<const F*> opp;
-            for (const auto& [id, f] : fighters_) if (f.group != actor.group && f.present) opp.push_back(&f);
-            if (opp.size() == 1) on = opp.front();
-          }
-        }
-        const std::optional<Int> have = advOn(actor, on);
-        if (have != step.at)
-          err(IssueCode::ADVANTAGE_MISMATCH, loc, actor.name + " claimed to act at " + fmt(*step.at) + (on && fight_.perPairAdvantage ? " on " + on->name : "") + ", computed " + (have ? fmt(*have) : "unknown") + ".");
-      }
-      const std::string koKey = std::to_string(loc.round) + ":" + actor.id;
-      if (actor.ko && !koReported_.count(koKey)) {
-        koReported_.insert(koKey);
-        const auto& kb = actor.kit->koByHits;
-        err(IssueCode::REQUIREMENT_UNMET, loc,
-            actor.name + " is " + (kb && kb->label ? *kb->label : "down") + " (since " + actor.koAt.value_or("null") + ") and can't act. Reported once per round; the ledger continues as written.");
-      }
-      if (stageOf(actor).cannotAct) err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is in Collapse (Exhaustion 100) and can't act.");
-
-      actor.guarding = false;
-      actor.vulnerable.reset();  // acting means they're out of it
-      if (!actor.present) { actor.present = true; result.push_back(actor.name + " enters the fight"); }
-
-      std::vector<Attack> attacks;
-      bool tokenFailed = false;
-      std::vector<std::string> tokens;
-      {
-        std::size_t start = 0;
-        const std::string& in = step.input;
-        while (true) {
-          const std::size_t comma = in.find(',', start);
-          std::string t = trim(std::string_view(in).substr(start, comma == std::string::npos ? std::string::npos : comma - start));
-          if (!t.empty()) tokens.push_back(std::move(t));
-          if (comma == std::string::npos) break;
-          start = comma + 1;
-        }
-      }
-      for (const std::string& token : tokens) {
-        if (const Movement* mv = rules_.movement.find(token)) {
-          if (opts_.clock) stepFrames += movementFrames(*mv, token, actor, loc);
-          if (actor.bodiless) err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is bodiless: only a respawn is possible.");
-          if (mv->landing) {
-            if (actor.rebound) {
-              err(IssueCode::FRAME_MISMATCH, loc, "Landing recovery after a landed R1→f+2: it now grants Rebound (no landing recovery, approved 2026-12-15). This beat predates that rule.");
-            } else if (opts_.checkClaims && step.startup && actor.landingDue && *step.startup != *actor.landingDue) {
-              err(IssueCode::FRAME_MISMATCH, loc, "Landing claimed " + std::to_string(*step.startup) + "f; the last air move lands in " + std::to_string(*actor.landingDue) + "f.");
-            } else if (!actor.landingDue && !actor.airborne) {
-              warn(IssueCode::RULE_UNDEFINED, loc, actor.name + " lands, but no air move with a landing value preceded it.");
+      if (mv->dash) { addExh(actor, rules_.exhaustion.dash); effort(actor); collapseCheck(actor); }
+      if (token == "quick-rise" && wasDowned && !rules_.groundHitInputs.empty() && actor.downedBy)
+        if (const Terminal* t = rules_.terminal.find(*actor.downedBy); t && !t->quickRise)
+          err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " can't quick-rise from a " + *actor.downedBy + ".");
+      if (mv->moves) {
+        moved(actor, result);
+        // Movement takes time: advantage shrinks by the frames it takes (it never flips sign).
+        const Int frames = movementFrames(*mv, token, actor, loc);
+        auto decay = [&](std::optional<Int>& v) {
+          if (!v) return;
+          const Int mag = std::max<Int>(0, (*v < 0 ? -*v : *v) - frames);
+          v = *v < 0 ? -mag : mag;
+        };
+        decay(actor.adv);
+        for (auto& [oid, o] : fighters_) {
+          if (o.group == actor.group) continue;
+          if (fighters_.size() == 2) decay(o.adv);
+          if (Int* x = actor.advVs.find(oid)) { std::optional<Int> v = *x; decay(v); *x = *v; }
+          if (Int* y = o.advVs.find(actor.id)) { std::optional<Int> v = *y; decay(v); *y = *v; }
+          // 1-D distance: forward closes the gap, back opens it, lateral leaves it.
+          if (distanceOn() && (mv->travel == "forward" || mv->travel == "back")) {
+            Int mm = 0;
+            if (mv->distance) mm = *mv->distance;
+            else if (mv->framesFrom == "forwardDash") mm = actor.conditions.has("Spent") ? actor.move.spentForwardDash.distance : actor.move.forwardDash.distance;
+            else if (mv->framesFrom == "backDash") mm = actor.move.backDash.distance;
+            else {
+              const Fixed speed = mv->travel == "forward" ? actor.move.walkForward : actor.move.walkBack;
+              mm = speed.raw * frames / Fixed::kScale;
             }
-            result.push_back("lands" + (actor.landingDue ? " (" + std::to_string(*actor.landingDue) + "f)" : std::string()));
-            actor.airborne = false; actor.airUsed = false; actor.landingDue.reset(); actor.rebound = false;
-            continue;
-          }
-          if (mv->dash) { addExh(actor, rules_.exhaustion.dash); effort(actor); collapseCheck(actor); }
-          if (mv->moves) moved(actor, result);
-          if (mv->guarding) actor.guarding = true;
-          if (token != "—" && token != "guard" && actor.airborne) { actor.airborne = false; actor.airUsed = false; actor.rebound = false; }
-          continue;
-        }
-        std::vector<const Move*> variants;
-        for (const auto& m : actor.kit->moves) if (m.input == token) variants.push_back(&m);
-        if (step.expectEmpty) {
-          bool any = false;
-          for (const Move* m : variants) if (m->tier <= actor.tier) any = true;
-          if (any) err(IssueCode::REQUIREMENT_UNMET, loc, "Expected " + token + " to be an empty slot, but " + actor.name + "'s kit has it at this tier.");
-          else {
-            result.push_back(token + ": empty slot, nothing comes out");
-            recordWhiff(actor, token, loc, result);  // an empty slot counts as a whiff, at no Exhaustion cost
-          }
-          continue;
-        }
-        if (variants.empty()) {
-          err(IssueCode::UNKNOWN_MOVE, loc, actor.name + " has no move \"" + token + "\" in the kit.");
-          continue;
-        }
-        std::vector<const Move*> inTier;
-        for (const Move* m : variants) if (m->tier <= actor.tier) inTier.push_back(m);
-        if (inTier.empty()) {
-          Int need = variants.front()->tier;
-          for (const Move* m : variants) need = std::min(need, m->tier);
-          err(IssueCode::REQUIREMENT_UNMET, loc, token + " unlocks at Tier " + std::to_string(need) + "; " + actor.name + " is Tier " + std::to_string(actor.tier) + ".");
-          continue;
-        }
-        const Move* movePtr = nullptr;
-        std::optional<std::string> firstFail;
-        if (actor.kit->mimesis && token == actor.kit->mimesis->input && actor.stored && !actor.bodiless) {
-          movePtr = &*actor.stored;
-          result.push_back("Μίμησις plays back " + actor.storedFrom);
-        }
-        for (const Move* m : inTier) {
-          if (movePtr) break;
-          bool needsBodiless = false;
-          std::vector<std::string> fails;
-          for (const auto& r : m->requirements) {
-            if (r.type == Requirement::Type::Bodiless) needsBodiless = true;
-            if (auto f = reqFailure(r, actor)) fails.push_back(*f);
-          }
-          if (actor.bodiless && !needsBodiless) fails.push_back(actor.name + " is bodiless");
-          if (fails.empty()) { movePtr = m; break; }
-          if (!firstFail) firstFail = join(fails, "; ");
-        }
-        if (!movePtr) {
-          err(IssueCode::REQUIREMENT_UNMET, loc, token + ": " + firstFail.value_or("undefined") + ".");
-          continue;
-        }
-        const Move& move = *movePtr;
-        if (auto by = disabledBy(actor, move, token)) {
-          // A disabled input counts as a whiff (Shame: no parry; Numb: one limb pair).
-          addExh(actor, rules_.exhaustion.whiff);
-          collapseCheck(actor);
-          effort(actor);
-          result.push_back(token + ": disabled by " + *by + ", nothing comes out (whiff)");
-          recordWhiff(actor, token, loc, result);
-          if (const ConditionRule* cr = condRule(*by); cr && cr->clearsOnUse) { actor.conditions.erase(*by); actor.numbUntil.reset(); result.push_back(*by + " clears"); }
-          continue;
-        }
-        const OrderedSet statesAtStart = actor.inStates;
-        // costs: base, state override, state per-use
-        OrderedMap<Int> cost = move.cost;
-        for (const auto& st : actor.inStates) if (const auto* sc = move.stateCost.find(st)) cost = *sc;
-        std::vector<std::string> perUse;
-        for (const auto& sid : actor.inStates) {
-          const KitState* st = actor.kit->states.find(sid);
-          if (st && st->costPerUse && startsWith(token, st->costPerUse->prefix)) {
-            const Int* cur = cost.find(st->costPerUse->resource);
-            cost.set(st->costPerUse->resource, (cur ? *cur : 0) + st->costPerUse->amount);
-            perUse.push_back(sid);
-          }
-        }
-        for (const auto& [rid, amt] : cost) {
-          const Int have = resOr0(actor, rid);
-          if (have < amt) err(IssueCode::RESOURCE_BELOW_COST, loc, token + " costs " + std::to_string(amt) + " " + rid + "; " + actor.name + " has " + std::to_string(have) + ".");
-          else { actor.res[rid] = have - amt; result.push_back("−" + std::to_string(amt) + " " + rid); }
-        }
-        for (const auto& sid : perUse) {
-          const KitState& st = *actor.kit->states.find(sid);
-          if (st.exitBelow && resOr0(actor, st.exitBelow->resource) < st.exitBelow->amount) {
-            actor.inStates.erase(sid);
-            pendingNotes_.push_back(st.name + " ends");
-          }
-        }
-        const StartupInfo su = startupOf(move, actor);
-        const bool isAir = std::any_of(move.requirements.begin(), move.requirements.end(), [](const Requirement& r) { return r.type == Requirement::Type::Airborne; });
-        const bool enterAir = move.hasEffect("enterAir");
-        if (move.hasEffect("jump")) {
-          // A plain jump: airborne without spending the one Sky Step per airborne sequence.
-          actor.airborne = true; actor.rebound = false; actor.landingDue.reset();
-        } else if (enterAir) {
-          if (actor.airborne && actor.airUsed) err(IssueCode::REQUIREMENT_UNMET, loc, token + ": one Sky Step per airborne sequence; " + actor.name + " hasn't touched ground.");
-          actor.airborne = true; actor.airUsed = true; actor.rebound = false; actor.landingDue = move.landing;
-        } else if (!isAir && move.kind != "state" && actor.airborne) {
-          actor.airborne = false; actor.airUsed = false; actor.rebound = false; actor.landingDue.reset();  // implied landing
-        }
-        if (move.hasEffect("resetAirLimit")) { actor.airUsed = false; actor.rebound = false; }
-        bool entersState = false;
-        for (const auto& e : move.effects) {
-          if (startsWith(e, "enterState:")) {
-            entersState = true;
-            const std::string sid = e.substr(std::string_view("enterState:").size());
-            actor.inStates.add(sid);
-            result.push_back("enters " + stateName(actor, sid));
-          } else if (startsWith(e, "exitState:")) {
-            const std::string sid = e.substr(std::string_view("exitState:").size());
-            if (actor.inStates.erase(sid)) result.push_back("leaves " + stateName(actor, sid));
-          }
-        }
-        const bool respawns = move.hasEffect("respawn");
-        if (respawns && actor.kit->respawn) {
-          stepBusy_ = true;
-          actor.bodiless = false;
-          actor.health = actor.kit->respawn->restoresHealth;
-          if (actor.kit->respawn->restoresGuard) actor.guard = *actor.kit->respawn->restoresGuard;
-          if (actor.kit->respawn->restoresExhaustion) { actor.exhaustion = *actor.kit->respawn->restoresExhaustion; updateStage(actor); }
-          if (!actor.kit->respawn->restoresGuard || !actor.kit->respawn->restoresExhaustion)
-            warnOnce("respawn-" + actor.kit->id, IssueCode::RULE_UNDEFINED, loc, "What " + actor.kit->character + "'s respawn restores besides health is undefined.");
-          result.push_back(actor.name + " respawns at " + std::to_string(actor.health));
-        }
-        if (truthy(move.costUndefined))
-          warnOnce("cost-" + actor.kit->id + "-" + token, IssueCode::RULE_UNDEFINED, loc, actor.kit->character + " " + token + ": " + *move.costUndefined + " No number is written, so nothing is charged.");
-        if (move.advantage) { actor.adv = *move.advantage; }
-        if (move.kind == "state" && move.startup.kind == Startup::Kind::None && !respawns && !move.advantage)
-          warnOnce("frames-" + actor.kit->id + "-" + token, IssueCode::RULE_UNDEFINED, loc, actor.kit->character + " " + token + " has no frame values defined.");
-        const std::string modsText = su.mods.empty() ? std::string() : " (" + std::to_string(*su.base) + " base " + join(su.mods, ", ") + ")";
-        if (enterAir || move.hasEffect("jump") || move.kind == "state" || move.kind == "movement") {
-          actor.last = LastAct{token, std::nullopt};
-          if (opts_.clock) stepFrames += su.total ? *su.total : rules_.clock.stateMoveFrames;
-          if (opts_.checkClaims && step.startup && tokens.back() == token && su.total && *su.total != *step.startup) {
-            err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f, computed " + std::to_string(*su.total) + "f" + modsText + ".");
-          }
-          if (!entersState && !respawns && !targetedEffects(move)) result.push_back(token == "R1" && enterAir ? "Sky Step" : move.hasEffect("jump") ? "jumps" : token);
-          if (targetedEffects(move)) stateEffects(actor, move, token, step, loc, result);
-          continue;
-        }
-        const std::vector<F*> tgts = targetsOf(actor, step, loc);
-        if (tgts.empty()) tokenFailed = true;
-        const bool isAoE = (step.targets ? step.targets->size() : 0) > 1 || (step.extraTargets && *step.extraTargets != 0);
-        bool aoeState = false;
-        for (const auto& s : statesAtStart) if (const KitState* st = actor.kit->states.find(s); st && st->aoe) aoeState = true;
-        if (isAoE && !aoeState) err(IssueCode::REQUIREMENT_UNMET, loc, token + " hits several targets, but " + actor.name + " isn't in an area-of-effect state.");
-        if (opts_.checkClaims && step.startup && su.total && *su.total != *step.startup) {
-          err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f startup, computed " + std::to_string(*su.total) + "f" + modsText + ".");
-        }
-        if (isAir) actor.landingDue = move.landing;
-        effort(actor);
-        for (F* target : tgts) {
-          Attack a;
-          a.serial = nextSerial_++;
-          a.attacker = &actor;
-          a.target = target;
-          a.move = &move;
-          a.token = token;
-          a.startup = su.total;
-          a.recoveryPenalty = rules_.recoveryPenaltyAffectsAdvantage ? stageOf(actor).recovery.value_or(0) : 0;
-          a.stageRecovery = stageOf(actor).recovery.value_or(0);
-          a.advAtStart = advOn(actor, target);
-          target->present = true;
-          if (const Int* n = actor.indicted.find(token)) if (const ConditionRule* cr = condRule("Indicted"); cr && cr->recoveryPerStack) {
-            a.stageRecovery += *n * cr->recoveryPerStack;
-            if (rules_.recoveryPenaltyAffectsAdvantage) a.recoveryPenalty += *n * cr->recoveryPerStack;
-          }
-          a.wasVulnerable = target->vulnerable;
-          for (const auto& sid : statesAtStart)
-            if (const KitState* st = actor.kit->states.find(sid)) if (const auto* en = st->enhances.find(token)) { a.enhanced = *en; break; }
-          a.step = &step;
-          attacks.push_back(std::move(a));
-          stepBusy_ = true;
-        }
-        if (move.hasEffect("land") && !(step.outcome == Outcome::Hit && move.hasHitEffect("rebound"))) {
-          actor.airborne = false; actor.airUsed = false;
-        }
-      }
-      actor.lastPG = false;
-
-      auto removePending = [&](Int serial) {
-        pendings_.erase(std::remove_if(pendings_.begin(), pendings_.end(), [&](const Attack& x) { return x.serial == serial; }), pendings_.end());
-      };
-
-      // resolve a pending attack
-      if (step.resolves) {
-        const Attack* p = nullptr;
-        if (step.resolvesFor) { for (const auto& x : pendings_) if (x.attacker->id == *step.resolvesFor) { p = &x; break; } }
-        else {
-          for (const auto& x : pendings_) if (x.attacker == &actor) { p = &x; break; }
-          if (!p) for (const auto& x : pendings_) if (x.target == &actor) { p = &x; break; }
-        }
-        if (!p) err(IssueCode::UNRESOLVED_ATTACK, loc, std::string("Resolves \"") + outcomeName(*step.resolves) + "\", but there's no pending attack to resolve.");
-        else {
-          Attack copy = *p;
-          removePending(copy.serial);
-          if (step.bodyBlock) {
-            // Bodies block: the actor steps into the attack's path and takes it instead.
-            result.push_back(actor.name + " steps into " + copy.attacker->name + "'s " + copy.token + " (bodies block)");
-            copy.target = &actor;
-            copy.wasVulnerable = actor.vulnerable;
-            copy.advAtStart = advOn(*copy.attacker, &actor);
-          }
-          applyOutcome(copy, *step.resolves, loc, result, copy.attacker != &actor);
-          if (opts_.clock) stepFrames = std::max(stepFrames, attackFrames(copy, *step.resolves, loc));
-        }
-      }
-      if (step.interrupts) {
-        const Attack* p = nullptr;
-        for (const auto& x : pendings_) if (x.target == &actor) { p = &x; break; }
-        // Multi-fighter: a third party can interrupt an attack aimed at someone else by hitting its attacker.
-        if (!p && !attacks.empty()) for (const auto& x : pendings_) if (x.attacker == attacks.front().target) { p = &x; break; }
-        if (!p) err(IssueCode::UNRESOLVED_ATTACK, loc, "Interrupts, but there's no pending attack on " + actor.name + " to interrupt.");
-        else if (attacks.empty()) err(IssueCode::REQUIREMENT_UNMET, loc, "Interrupts with no attack.");
-        else {
-          const Attack theirsA = *p;
-          const Attack& mine = attacks.front();
-          if (mine.move->kind == "parry" && theirsA.step->fromBehind)
-            err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " can't parry " + theirsA.token + ": it comes from behind, outside the front arc.");
-          const Int behind = theirsA.advAtStart && *theirsA.advAtStart < 0 ? -*theirsA.advAtStart : 0;
-          if (theirsA.startup && mine.startup && !(*mine.startup < *theirsA.startup + behind)) {
-            err(IssueCode::REQUIREMENT_UNMET, loc,
-                mine.token + " (" + std::to_string(*mine.startup) + "f) can't interrupt " + theirsA.token + " (" + std::to_string(*theirsA.startup) + "f at " + fmt(-behind) +
-                    "): it lands on frame " + std::to_string(*theirsA.startup + behind) + ".");
-          }
-          removePending(theirsA.serial);
-          applyOutcome(theirsA, Outcome::Interrupted, loc, result);
-          // A parried attack costs what a blocked one does (Jacob, 2026-12-19); one interrupted by a hit costs `interrupted`.
-          if (mine.move->kind == "parry") {
-            addExh(*theirsA.attacker, rules_.exhaustion.parried.value_or(rules_.exhaustion.blocked));
-            collapseCheck(*theirsA.attacker);
-            effort(*theirsA.attacker);
+            const Int before = gap(actor, o);
+            setGap(actor, o, mv->travel == "forward" ? before - mm : before + mm);
           }
         }
       }
-
-      if (!attacks.empty()) {
-        if (step.outcome) {
-          Int longest = 0;
-          for (const auto& a : attacks) {
-            applyOutcome(a, *step.outcome, loc, result);
-            if (opts_.clock) longest = std::max(longest, attackFrames(a, *step.outcome, loc));
-          }
-          stepFrames += longest;
-          if (step.extraTargets && *step.extraTargets != 0) result.push_back("and " + std::to_string(*step.extraTargets) + " more");
-        } else if (!step.resolves) {
-          for (const auto& old : pendings_) {
-            if (old.attacker != &actor) continue;
-            warn(IssueCode::UNRESOLVED_ATTACK, loc, actor.name + "'s " + old.token + " from step " + stepText(old.step->n) + " never resolved.");
-            removePending(old.serial);
-            break;
-          }
-          pendings_.push_back(attacks.front());
-          result.push_back(attacks.front().token + " pending (" + (attacks.front().startup ? std::to_string(*attacks.front().startup) : "?") + "f), resolved later");
-          actor.last = LastAct{attacks.front().token, std::nullopt};
-        }
-      } else if (step.outcome && !tokenFailed && !(!errors_.empty() && errors_.back().step && *errors_.back().step == step.n)) {
-        err(IssueCode::REQUIREMENT_UNMET, loc, std::string("Step gives an outcome (") + outcomeName(*step.outcome) + ") but contains no attack.");
-      }
-      // "—" only settles the actor's own pending attack, so it keeps that attack as the last act (Μίμησις reads it).
-      if (step.resolves && attacks.empty() && !(tokens.size() == 1 && tokens.back() == "—")) actor.last = LastAct{tokens.empty() ? std::string() : tokens.back(), std::nullopt};
-      if (step.resolves == Outcome::PerfectGuard) actor.lastPG = true;
-
-      {
-        std::vector<FightEvent> evs;
-        if (step.arenaEvents) evs.insert(evs.end(), step.arenaEvents->begin(), step.arenaEvents->end());
-        if (step.events) evs.insert(evs.end(), step.events->begin(), step.events->end());
-        applyEvents(evs, loc, result);
-      }
-      for (auto& [id, f] : fighters_) checkTierUp(f);
-      result.insert(result.end(), pendingNotes_.begin(), pendingNotes_.end());
-
-      if (opts_.checkClaims) for (const auto& [fid, v] : step.adv) {
-        F* f = fighter(fid);
-        if (!f) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "Advantage claim for \"" + fid + "\", who isn't in this fight."); continue; }
-        if (f->adv != v) {
-          const Attack* a = nullptr;
-          for (const auto& x : attacks) if (x.attacker == f) { a = &x; break; }
-          const std::string why = a && a->recoveryPenalty ? " — " + stageOf(*f).name + " adds +" + std::to_string(a->recoveryPenalty) + "f recovery, which the claim leaves out" : "";
-          err(IssueCode::ADVANTAGE_MISMATCH, loc, f->name + " claimed " + fmt(v) + ", computed " + (f->adv ? fmt(*f->adv) : "unknown") + why + ".");
-        }
-      }
-      if (opts_.checkClaims) for (const auto& [fid, row] : step.advVs) {
-        F* f = fighter(fid);
-        if (!f) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "Advantage claim for \"" + fid + "\", who isn't in this fight."); continue; }
-        for (const auto& [oid, v] : row) {
-          F* o = fighter(oid);
-          if (!o) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "Advantage claim on \"" + oid + "\", who isn't in this fight."); continue; }
-          if (!fight_.perPairAdvantage) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "advVs needs \"advantage\": \"perPair\" on the fight."); break; }
-          const std::optional<Int> have = advOn(*f, o);
-          if (have != v)
-            err(IssueCode::ADVANTAGE_MISMATCH, loc, f->name + " on " + o->name + " claimed " + (v ? fmt(*v) : "none") + ", computed " + (have ? fmt(*have) : "none") + ".");
-        }
-      }
-      for (auto& [id, f] : fighters_) wantCheck(f, result);
-      checkClaims(step.claims, loc, "Step " + stepText(step.n));
-      checkArenaClaims(step.arena, loc);
-      pushRow(actor.name);
-      carry_ = stepFrames;
-      {
-        bool busy = stepBusy_ || !pendings_.empty();
-        for (const auto& [id, f] : fighters_) if (f.bodiless || (f.vulnerable && f.vulnerable->state != "downed")) busy = true;
-        carryNeutral_ = !busy;
-        stepBusy_ = false;
-      }
-      if (opts_.clock) settleMarks(stepFrames);
+      if (mv->guarding) actor.guarding = true;
+      if (token != "—" && token != "guard" && actor.airborne) { actor.airborne = false; actor.airUsed = false; actor.rebound = false; }
+      continue;
     }
-    for (const auto& p : pendings_) {
-      warn(IssueCode::UNRESOLVED_ATTACK, rloc, p.attacker->name + "'s " + p.token + " from step " + stepText(p.step->n) + " never resolved by round end.");
+    std::vector<const Move*> variants;
+    for (const auto& m : actor.kit->moves) if (m.input == token) variants.push_back(&m);
+    if (step.expectEmpty) {
+      bool any = false;
+      for (const Move* m : variants) if (m->tier <= actor.tier) any = true;
+      if (any) err(IssueCode::REQUIREMENT_UNMET, loc, "Expected " + token + " to be an empty slot, but " + actor.name + "'s kit has it at this tier.");
+      else {
+        result.push_back(token + ": empty slot, nothing comes out");
+        recordWhiff(actor, token, loc, result);  // an empty slot counts as a whiff, at no Exhaustion cost
+      }
+      continue;
     }
-    pendings_.clear();
-    report.rounds.push_back(std::move(rr));
+    if (variants.empty()) {
+      err(IssueCode::UNKNOWN_MOVE, loc, actor.name + " has no move \"" + token + "\" in the kit.");
+      continue;
+    }
+    std::vector<const Move*> inTier;
+    for (const Move* m : variants) if (m->tier <= actor.tier) inTier.push_back(m);
+    if (inTier.empty()) {
+      Int need = variants.front()->tier;
+      for (const Move* m : variants) need = std::min(need, m->tier);
+      err(IssueCode::REQUIREMENT_UNMET, loc, token + " unlocks at Tier " + std::to_string(need) + "; " + actor.name + " is Tier " + std::to_string(actor.tier) + ".");
+      continue;
+    }
+    const Move* movePtr = nullptr;
+    std::optional<std::string> firstFail;
+    if (actor.kit->mimesis && token == actor.kit->mimesis->input && actor.stored && !actor.bodiless) {
+      movePtr = &*actor.stored;
+      result.push_back("Μίμησις plays back " + actor.storedFrom);
+    }
+    for (const Move* m : inTier) {
+      if (movePtr) break;
+      bool needsBodiless = false;
+      std::vector<std::string> fails;
+      for (const auto& r : m->requirements) {
+        if (r.type == Requirement::Type::Bodiless) needsBodiless = true;
+        if (auto f = reqFailure(r, actor)) fails.push_back(*f);
+      }
+      if (actor.bodiless && !needsBodiless) fails.push_back(actor.name + " is bodiless");
+      if (fails.empty()) { movePtr = m; break; }
+      if (!firstFail) firstFail = join(fails, "; ");
+    }
+    if (!movePtr) {
+      err(IssueCode::REQUIREMENT_UNMET, loc, token + ": " + firstFail.value_or("undefined") + ".");
+      continue;
+    }
+    const Move& move = *movePtr;
+    if (auto by = disabledBy(actor, move, token)) {
+      // A disabled input counts as a whiff (Shame: no parry; Numb: one limb pair).
+      addExh(actor, rules_.exhaustion.whiff);
+      collapseCheck(actor);
+      effort(actor);
+      result.push_back(token + ": disabled by " + *by + ", nothing comes out (whiff)");
+      recordWhiff(actor, token, loc, result);
+      if (const ConditionRule* cr = condRule(*by); cr && cr->clearsOnUse) { actor.conditions.erase(*by); actor.numbUntil.reset(); result.push_back(*by + " clears"); }
+      continue;
+    }
+    const OrderedSet statesAtStart = actor.inStates;
+    // costs: base, state override, state per-use
+    OrderedMap<Int> cost = move.cost;
+    for (const auto& st : actor.inStates) if (const auto* sc = move.stateCost.find(st)) cost = *sc;
+    std::vector<std::string> perUse;
+    for (const auto& sid : actor.inStates) {
+      const KitState* st = actor.kit->states.find(sid);
+      if (st && st->costPerUse && startsWith(token, st->costPerUse->prefix)) {
+        const Int* cur = cost.find(st->costPerUse->resource);
+        cost.set(st->costPerUse->resource, (cur ? *cur : 0) + st->costPerUse->amount);
+        perUse.push_back(sid);
+      }
+    }
+    for (const auto& [rid, amt] : cost) {
+      const Int have = resOr0(actor, rid);
+      if (have < amt) err(IssueCode::RESOURCE_BELOW_COST, loc, token + " costs " + std::to_string(amt) + " " + rid + "; " + actor.name + " has " + std::to_string(have) + ".");
+      else { actor.res[rid] = have - amt; result.push_back("−" + std::to_string(amt) + " " + rid); }
+    }
+    for (const auto& sid : perUse) {
+      const KitState& st = *actor.kit->states.find(sid);
+      if (st.exitBelow && resOr0(actor, st.exitBelow->resource) < st.exitBelow->amount) {
+        actor.inStates.erase(sid);
+        pendingNotes_.push_back(st.name + " ends");
+      }
+    }
+    const StartupInfo su = startupOf(move, actor);
+    const bool isAir = std::any_of(move.requirements.begin(), move.requirements.end(), [](const Requirement& r) { return r.type == Requirement::Type::Airborne; });
+    const bool enterAir = move.hasEffect("enterAir");
+    if (move.hasEffect("jump")) {
+      // A plain jump: airborne without spending the one Sky Step per airborne sequence.
+      actor.airborne = true; actor.rebound = false; actor.landingDue.reset();
+    } else if (enterAir) {
+      if (actor.airborne && actor.airUsed) err(IssueCode::REQUIREMENT_UNMET, loc, token + ": one Sky Step per airborne sequence; " + actor.name + " hasn't touched ground.");
+      actor.airborne = true; actor.airUsed = true; actor.rebound = false; actor.landingDue = move.landing;
+    } else if (!isAir && move.kind != "state" && actor.airborne) {
+      actor.airborne = false; actor.airUsed = false; actor.rebound = false; actor.landingDue.reset();  // implied landing
+    }
+    if (move.hasEffect("resetAirLimit")) { actor.airUsed = false; actor.rebound = false; }
+    bool entersState = false;
+    for (const auto& e : move.effects) {
+      if (startsWith(e, "enterState:")) {
+        entersState = true;
+        const std::string sid = e.substr(std::string_view("enterState:").size());
+        actor.inStates.add(sid);
+        result.push_back("enters " + stateName(actor, sid));
+      } else if (startsWith(e, "exitState:")) {
+        const std::string sid = e.substr(std::string_view("exitState:").size());
+        if (actor.inStates.erase(sid)) result.push_back("leaves " + stateName(actor, sid));
+      }
+    }
+    const bool respawns = move.hasEffect("respawn");
+    if (respawns && actor.kit->respawn) {
+      stepBusy_ = true;
+      actor.bodiless = false;
+      actor.health = actor.kit->respawn->restoresHealth;
+      if (actor.kit->respawn->restoresGuard) actor.guard = *actor.kit->respawn->restoresGuard;
+      if (actor.kit->respawn->restoresExhaustion) { actor.exhaustion = *actor.kit->respawn->restoresExhaustion; updateStage(actor); }
+      if (!actor.kit->respawn->restoresGuard || !actor.kit->respawn->restoresExhaustion)
+        warnOnce("respawn-" + actor.kit->id, IssueCode::RULE_UNDEFINED, loc, "What " + actor.kit->character + "'s respawn restores besides health is undefined.");
+      result.push_back(actor.name + " respawns at " + std::to_string(actor.health));
+    }
+    if (truthy(move.costUndefined))
+      warnOnce("cost-" + actor.kit->id + "-" + token, IssueCode::RULE_UNDEFINED, loc, actor.kit->character + " " + token + ": " + *move.costUndefined + " No number is written, so nothing is charged.");
+    if (move.advantage) { actor.adv = *move.advantage; }
+    if (move.kind == "state" && move.startup.kind == Startup::Kind::None && !respawns && !move.advantage)
+      warnOnce("frames-" + actor.kit->id + "-" + token, IssueCode::RULE_UNDEFINED, loc, actor.kit->character + " " + token + " has no frame values defined.");
+    const std::string modsText = su.mods.empty() ? std::string() : " (" + std::to_string(*su.base) + " base " + join(su.mods, ", ") + ")";
+    if (enterAir || move.hasEffect("jump") || move.kind == "state" || move.kind == "movement") {
+      actor.last = LastAct{token, std::nullopt};
+      if (opts_.clock) stepFrames += su.total ? *su.total : rules_.clock.stateMoveFrames;
+      if (opts_.checkClaims && step.startup && tokens.back() == token && su.total && *su.total != *step.startup) {
+        err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f, computed " + std::to_string(*su.total) + "f" + modsText + ".");
+      }
+      if (!entersState && !respawns && !targetedEffects(move)) result.push_back(token == "R1" && enterAir ? "Sky Step" : move.hasEffect("jump") ? "jumps" : token);
+      if (targetedEffects(move)) stateEffects(actor, move, token, step, loc, result);
+      continue;
+    }
+    const std::vector<F*> tgts = targetsOf(actor, step, loc);
+    if (tgts.empty()) tokenFailed = true;
+    const bool isAoE = (step.targets ? step.targets->size() : 0) > 1 || (step.extraTargets && *step.extraTargets != 0);
+    bool aoeState = false;
+    for (const auto& s : statesAtStart) if (const KitState* st = actor.kit->states.find(s); st && st->aoe) aoeState = true;
+    if (isAoE && !aoeState) err(IssueCode::REQUIREMENT_UNMET, loc, token + " hits several targets, but " + actor.name + " isn't in an area-of-effect state.");
+    if (opts_.checkClaims && step.startup && su.total && *su.total != *step.startup) {
+      err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f startup, computed " + std::to_string(*su.total) + "f" + modsText + ".");
+    }
+    if (isAir) actor.landingDue = move.landing;
+    effort(actor);
+    for (F* target : tgts) {
+      Attack a;
+      a.serial = nextSerial_++;
+      a.attacker = &actor;
+      a.target = target;
+      a.move = &move;
+      a.token = token;
+      a.startup = su.total;
+      a.recoveryPenalty = rules_.recoveryPenaltyAffectsAdvantage ? stageOf(actor).recovery.value_or(0) : 0;
+      a.stageRecovery = stageOf(actor).recovery.value_or(0);
+      a.advAtStart = advOn(actor, target);
+      target->present = true;
+      if (const Int* n = actor.indicted.find(token)) if (const ConditionRule* cr = condRule("Indicted"); cr && cr->recoveryPerStack) {
+        a.stageRecovery += *n * cr->recoveryPerStack;
+        if (rules_.recoveryPenaltyAffectsAdvantage) a.recoveryPenalty += *n * cr->recoveryPerStack;
+      }
+      a.wasVulnerable = target->vulnerable;
+      for (const auto& sid : statesAtStart)
+        if (const KitState* st = actor.kit->states.find(sid)) if (const auto* en = st->enhances.find(token)) { a.enhanced = *en; break; }
+      a.step = &step;
+      attacks.push_back(std::move(a));
+      stepBusy_ = true;
+    }
+    if (move.hasEffect("land") && !(step.outcome == Outcome::Hit && move.hasHitEffect("rebound"))) {
+      actor.airborne = false; actor.airUsed = false;
+    }
+  }
+  actor.lastPG = false;
+
+  auto removePending = [&](Int serial) {
+    pendings_.erase(std::remove_if(pendings_.begin(), pendings_.end(), [&](const Attack& x) { return x.serial == serial; }), pendings_.end());
+  };
+
+  // resolve a pending attack
+  if (step.resolves) {
+    const Attack* p = nullptr;
+    if (step.resolvesFor) { for (const auto& x : pendings_) if (x.attacker->id == *step.resolvesFor) { p = &x; break; } }
+    else {
+      for (const auto& x : pendings_) if (x.attacker == &actor) { p = &x; break; }
+      if (!p) for (const auto& x : pendings_) if (x.target == &actor) { p = &x; break; }
+    }
+    if (!p) err(IssueCode::UNRESOLVED_ATTACK, loc, std::string("Resolves \"") + outcomeName(*step.resolves) + "\", but there's no pending attack to resolve.");
+    else {
+      Attack copy = *p;
+      removePending(copy.serial);
+      if (step.bodyBlock) {
+        // Bodies block: the actor steps into the attack's path and takes it instead.
+        result.push_back(actor.name + " steps into " + copy.attacker->name + "'s " + copy.token + " (bodies block)");
+        copy.target = &actor;
+        copy.wasVulnerable = actor.vulnerable;
+        copy.advAtStart = advOn(*copy.attacker, &actor);
+      }
+      applyOutcome(copy, *step.resolves, loc, result, copy.attacker != &actor);
+      if (opts_.clock) stepFrames = std::max(stepFrames, attackFrames(copy, *step.resolves, loc));
+    }
+  }
+  if (step.interrupts) {
+    const Attack* p = nullptr;
+    for (const auto& x : pendings_) if (x.target == &actor) { p = &x; break; }
+    // Multi-fighter: a third party can interrupt an attack aimed at someone else by hitting its attacker.
+    if (!p && !attacks.empty()) for (const auto& x : pendings_) if (x.attacker == attacks.front().target) { p = &x; break; }
+    if (!p) err(IssueCode::UNRESOLVED_ATTACK, loc, "Interrupts, but there's no pending attack on " + actor.name + " to interrupt.");
+    else if (attacks.empty()) err(IssueCode::REQUIREMENT_UNMET, loc, "Interrupts with no attack.");
+    else {
+      const Attack theirsA = *p;
+      const Attack& mine = attacks.front();
+      if (mine.move->kind == "parry" && theirsA.step->fromBehind)
+        err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " can't parry " + theirsA.token + ": it comes from behind, outside the front arc.");
+      const Int behind = theirsA.advAtStart && *theirsA.advAtStart < 0 ? -*theirsA.advAtStart : 0;
+      // A strike beats a throw that lands on the same frame (Phase 3, provisional).
+      const bool tieWins = mine.move->kind == "strike" && theirsA.move->kind == "throw";
+      if (theirsA.startup && mine.startup && !(*mine.startup < *theirsA.startup + behind || (tieWins && *mine.startup == *theirsA.startup + behind))) {
+        err(IssueCode::REQUIREMENT_UNMET, loc,
+            mine.token + " (" + std::to_string(*mine.startup) + "f) can't interrupt " + theirsA.token + " (" + std::to_string(*theirsA.startup) + "f at " + fmt(-behind) +
+                "): it lands on frame " + std::to_string(*theirsA.startup + behind) + ".");
+      }
+      removePending(theirsA.serial);
+      applyOutcome(theirsA, Outcome::Interrupted, loc, result);
+      // A parried attack costs what a blocked one does (Jacob, 2026-12-19); one interrupted by a hit costs `interrupted`.
+      if (mine.move->kind == "parry") {
+        addExh(*theirsA.attacker, rules_.exhaustion.parried.value_or(rules_.exhaustion.blocked));
+        collapseCheck(*theirsA.attacker);
+        effort(*theirsA.attacker);
+      }
+    }
   }
 
-  checkClaims(fight_.final, Loc{static_cast<Int>(fight_.rounds.size()), "final", std::nullopt, std::nullopt, std::nullopt, false}, "Final");
+  if (!attacks.empty() && step.outcome == Outcome::Clash) {
+    // A clash (Dragon Ball FighterZ): two attacks whose active frames overlap cancel each other out.
+    const Attack& mine = attacks.front();
+    const Attack* p = nullptr;
+    for (const auto& x : pendings_) if (x.target == &actor && x.attacker == mine.target) { p = &x; break; }
+    if (!p) for (const auto& x : pendings_) if (x.target == &actor) { p = &x; break; }
+    if (!p) err(IssueCode::UNRESOLVED_ATTACK, loc, "Clashes, but there's no pending attack on " + actor.name + " to clash with.");
+    else {
+      const Attack theirs = *p;
+      auto lands = [](const Attack& x) { return x.startup.value_or(0) + std::max<Int>(0, -x.advAtStart.value_or(0)); };
+      const Int lm = lands(mine), lt = lands(theirs);
+      if ((lm > lt ? lm - lt : lt - lm) >= rules_.clock.activeFrames)
+        err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " (lands frame " + std::to_string(lm) + ") and " + theirs.token + " (frame " + std::to_string(lt) +
+                                                   ") don't overlap: a clash needs their " + std::to_string(rules_.clock.activeFrames) + " active frames to meet.");
+      if (mine.move->kind == "throw" || theirs.move->kind == "throw") err(IssueCode::REQUIREMENT_UNMET, loc, "Throws don't clash.");
+      removePending(theirs.serial);
+      const Int cost = rules_.clashExhaustion.value_or(rules_.exhaustion.blocked);
+      if (!rules_.clashExhaustion) warnOnce("clash-cost", IssueCode::RULE_UNDEFINED, loc, "The Exhaustion cost of a clash is undefined (treated as a block's).");
+      for (F* f : {mine.attacker, theirs.attacker}) { addExh(*f, cost); effort(*f); collapseCheck(*f); }
+      setAdv(*mine.attacker, *theirs.attacker, 0);
+      if (distanceOn()) setGap(*mine.attacker, *theirs.attacker, gap(*mine.attacker, *theirs.attacker) + std::max(mine.attacker->move.pushback, theirs.attacker->move.pushback));
+      result.push_back(mine.token + " clashes with " + theirs.attacker->name + "'s " + theirs.token + ": both cancel");
+      if (opts_.clock) stepFrames += std::max(lm, lt) + rules_.clock.activeFrames;  // both cancel on contact and recover at once (provisional)
+    }
+  } else if (!attacks.empty()) {
+    if (step.outcome) {
+      Int longest = 0;
+      for (const auto& a : attacks) {
+        applyOutcome(a, *step.outcome, loc, result);
+        if (opts_.clock) longest = std::max(longest, attackFrames(a, *step.outcome, loc));
+      }
+      stepFrames += longest;
+      if (step.extraTargets && *step.extraTargets != 0) result.push_back("and " + std::to_string(*step.extraTargets) + " more");
+    } else if (!step.resolves) {
+      for (const auto& old : pendings_) {
+        if (old.attacker != &actor) continue;
+        warn(IssueCode::UNRESOLVED_ATTACK, loc, actor.name + "'s " + old.token + " from step " + stepText(old.step->n) + " never resolved.");
+        removePending(old.serial);
+        break;
+      }
+      pendings_.push_back(attacks.front());
+      result.push_back(attacks.front().token + " pending (" + (attacks.front().startup ? std::to_string(*attacks.front().startup) : "?") + "f), resolved later");
+      actor.last = LastAct{attacks.front().token, std::nullopt};
+    }
+  } else if (step.outcome && !tokenFailed && !(!errors_.empty() && errors_.back().step && *errors_.back().step == step.n)) {
+    err(IssueCode::REQUIREMENT_UNMET, loc, std::string("Step gives an outcome (") + outcomeName(*step.outcome) + ") but contains no attack.");
+  }
+  // "—" only settles the actor's own pending attack, so it keeps that attack as the last act (Μίμησις reads it).
+  if (step.resolves && attacks.empty() && !(tokens.size() == 1 && tokens.back() == "—")) actor.last = LastAct{tokens.empty() ? std::string() : tokens.back(), std::nullopt};
+  if (step.resolves == Outcome::PerfectGuard) actor.lastPG = true;
 
-  for (const auto& [id, f] : fighters_) report.final.set(id, snapshot(f));
-  report.fight = fight_.title;
-  report.pass = errors_.empty();
-  report.errors = std::move(errors_);
-  report.warnings = std::move(warnings_);
-  report.arena = std::move(arena_);
-  return report;
+  {
+    std::vector<FightEvent> evs;
+    if (step.arenaEvents) evs.insert(evs.end(), step.arenaEvents->begin(), step.arenaEvents->end());
+    if (step.events) evs.insert(evs.end(), step.events->begin(), step.events->end());
+    applyEvents(evs, loc, result);
+  }
+  for (auto& [id, f] : fighters_) checkTierUp(f);
+  result.insert(result.end(), pendingNotes_.begin(), pendingNotes_.end());
+
+  if (opts_.checkClaims) for (const auto& [fid, v] : step.adv) {
+    F* f = fighter(fid);
+    if (!f) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "Advantage claim for \"" + fid + "\", who isn't in this fight."); continue; }
+    if (f->adv != v) {
+      const Attack* a = nullptr;
+      for (const auto& x : attacks) if (x.attacker == f) { a = &x; break; }
+      const std::string why = a && a->recoveryPenalty ? " — " + stageOf(*f).name + " adds +" + std::to_string(a->recoveryPenalty) + "f recovery, which the claim leaves out" : "";
+      err(IssueCode::ADVANTAGE_MISMATCH, loc, f->name + " claimed " + fmt(v) + ", computed " + (f->adv ? fmt(*f->adv) : "unknown") + why + ".");
+    }
+  }
+  if (opts_.checkClaims) for (const auto& [fid, row] : step.advVs) {
+    F* f = fighter(fid);
+    if (!f) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "Advantage claim for \"" + fid + "\", who isn't in this fight."); continue; }
+    for (const auto& [oid, v] : row) {
+      F* o = fighter(oid);
+      if (!o) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "Advantage claim on \"" + oid + "\", who isn't in this fight."); continue; }
+      if (!fight_.perPairAdvantage) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "advVs needs \"advantage\": \"perPair\" on the fight."); break; }
+      const std::optional<Int> have = advOn(*f, o);
+      if (have != v)
+        err(IssueCode::ADVANTAGE_MISMATCH, loc, f->name + " on " + o->name + " claimed " + (v ? fmt(*v) : "none") + ", computed " + (have ? fmt(*have) : "none") + ".");
+    }
+  }
+  for (auto& [id, f] : fighters_) wantCheck(f, result);
+  checkClaims(step.claims, loc, "Step " + stepText(step.n));
+  checkArenaClaims(step.arena, loc);
+  pushRow(actor.name);
+  carry_ = stepFrames;
+  {
+    bool busy = stepBusy_ || !pendings_.empty();
+    for (const auto& [id, f] : fighters_) if (f.bodiless || (f.vulnerable && f.vulnerable->state != "downed")) busy = true;
+    carryNeutral_ = !busy;
+    stepBusy_ = false;
+  }
+  if (opts_.clock) settleMarks(stepFrames);
+}
+
+void Validator::endRound() {
+  const Loc& rloc = rloc_;
+  for (const auto& p : pendings_) {
+    warn(IssueCode::UNRESOLVED_ATTACK, rloc, p.attacker->name + "'s " + p.token + " from step " + stepText(p.step->n) + " never resolved by round end.");
+  }
+  pendings_.clear();
+  report_.rounds.push_back(std::move(rr_));
+}
+
+Report Validator::finish() {
+
+  checkClaims(fight_.final, Loc{static_cast<Int>(roundsBegun_), "final", std::nullopt, std::nullopt, std::nullopt, false}, "Final");
+
+  for (const auto& [id, f] : fighters_) report_.final.set(id, snapshot(f));
+  report_.fight = fight_.title;
+  report_.pass = errors_.empty();
+  report_.errors = std::move(errors_);
+  report_.warnings = std::move(warnings_);
+  report_.arena = std::move(arena_);
+  return std::move(report_);
+}
+
+Report Validator::run() {
+  begin();
+  for (const Round& round : fight_.rounds) {
+    beginRound(round);
+    for (const Step& s : round.steps) step(s);
+    endRound();
+  }
+  return finish();
 }
 
 }  // namespace
@@ -1957,5 +2215,57 @@ Report Validator::run() {
 Report validateFight(const Fight& fight, const Rules& rules, const OrderedMap<Kit>& kits, const RunOptions& opts) {
   return Validator(fight, rules, kits, opts).run();
 }
+
+// The Session owns its inputs, so the Validator's references and pending attacks' step pointers stay valid.
+struct Session::Impl {
+  Fight fight;
+  Rules rules;
+  OrderedMap<Kit> kits;
+  std::deque<Round> rounds;  // deque: stable addresses as it grows
+  std::deque<Step> steps;
+  Validator v;
+  bool inRound = false;
+  Impl(Fight f, Rules r, OrderedMap<Kit> k, RunOptions o)
+      : fight(std::move(f)), rules(std::move(r)), kits(std::move(k)), v(fight, rules, kits, o) {
+    v.begin();
+  }
+};
+
+Session::Session(Fight fight, Rules rules, OrderedMap<Kit> kits, RunOptions opts) {
+  fight.rounds.clear();
+  impl_ = std::make_unique<Impl>(std::move(fight), std::move(rules), std::move(kits), opts);
+}
+Session::~Session() = default;
+void Session::beginRound(const std::string& name) {
+  Round r;
+  r.name = name;
+  beginRound(std::move(r));
+}
+void Session::beginRound(Round r) {
+  r.steps.clear();
+  impl_->rounds.push_back(std::move(r));
+  impl_->v.beginRound(impl_->rounds.back());
+  impl_->inRound = true;
+}
+const LedgerRow& Session::step(Step s) {
+  impl_->steps.push_back(std::move(s));
+  impl_->v.step(impl_->steps.back());
+  return impl_->v.lastRow();
+}
+void Session::endRound() {
+  if (impl_->inRound) impl_->v.endRound();
+  impl_->inRound = false;
+}
+Report Session::finish() {
+  endRound();
+  return impl_->v.finish();
+}
+FighterView Session::view(const std::string& id) { return impl_->v.view(id); }
+Int Session::advOn(const std::string& id, const std::string& other) { return impl_->v.advOnPublic(id, other); }
+Int Session::gap(const std::string& id, const std::string& other) { return impl_->v.gapPublic(id, other); }
+std::vector<MoveOption> Session::options(const std::string& id) { return impl_->v.options(id); }
+Int Session::frame() const { return impl_->v.frame(); }
+std::size_t Session::errorCount() const { return impl_->v.errorCount(); }
+const Rules& Session::rules() const { return impl_->rules; }
 
 }  // namespace ub

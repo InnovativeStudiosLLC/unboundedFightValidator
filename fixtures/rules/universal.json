@@ -118,12 +118,16 @@
     ]
   },
   "movement": {
-    "walk in": { "frames": 30, "moves": true },
-    "walk back": { "frames": 30, "moves": true },
-    "walk": { "frames": 30, "moves": true },
-    "sidestep": { "frames": "sidestep", "moves": true },
-    "dash": { "exhaustion": "dash", "frames": "forwardDash", "moves": true },
-    "side dash": { "exhaustion": "dash", "frames": "sidestep", "moves": true },
+    "walk in": { "frames": 30, "moves": true, "travel": "forward" },
+    "walk back": { "frames": 30, "moves": true, "travel": "back" },
+    "walk": { "frames": 30, "moves": true, "travel": "forward" },
+    "sidestep": { "frames": "sidestep", "moves": true, "travel": "lateral" },
+    "dash": { "exhaustion": "dash", "frames": "forwardDash", "moves": true, "travel": "forward" },
+    "back dash": { "exhaustion": "dash", "frames": "backDash", "moves": true, "travel": "back" },
+    "side dash": { "exhaustion": "dash", "frames": "sidestep", "moves": true, "travel": "lateral" },
+    "stay down": { "frames": 20, "keepsDown": true, "note": "Oki (provisional): hold the knockdown" },
+    "back roll": { "frames": 30, "moves": true, "travel": "back", "distance": 1200, "note": "Oki (provisional): roll back and rise" },
+    "side roll": { "frames": 25, "moves": true, "travel": "lateral", "note": "Oki (provisional): roll out of a linear attack's path and rise" },
     "guard": { "guarding": true, "frames": 0 },
     "quick-rise": { "rises": true, "frames": 20 },
     "rise": { "rises": true, "frames": 30 },
@@ -132,6 +136,30 @@
     "d": { "frames": 0 },
     "landing": { "landing": true },
     "(landing)": { "landing": true }
+  },
+  "match": {
+    "roundFrames": 3600,
+    "startDistance": 2000,
+    "provisional": true,
+    "note": "Phase 3 (Jacob, 2026-12-20): one round to KO or time-out. 60 s at 60 fps; at time-out the higher share of health wins. Fighters start 2000 mm apart (2.5 widths; provisional): outside every light and heavy reach."
+  },
+  "throwBreak": {
+    "earliestFrame": 6,
+    "latestFrame": 20,
+    "neutralFrame": 12,
+    "mustMatch": true,
+    "provisional": true,
+    "note": "Jacob, 2026-12-20: the breaker's advantage follows how fast they break; frame 12 is 0/0, earlier is plus for the breaker, later is plus for the thrower. Must press the throw's button (1, 2 or 1+2); inputs before frame 6 don't count (anti-mash, provisional)."
+  },
+  "clash": {
+    "exhaustion": 4,
+    "provisional": true,
+    "note": "Jacob, 2026-12-20: attacks whose active frames meet clash (Dragon Ball FighterZ). Both cancel, both at 0. Cost: a block's 4% (provisional)."
+  },
+  "oki": {
+    "groundHitInputs": ["d+"],
+    "provisional": true,
+    "note": "Jacob, 2026-12-20: Tekken oki. Downed fighters can't be thrown; d+ moves (and moves with hitsGrounded) hit them. Wake-up: stay down, back roll, side roll, rise, quick-rise (soft KD only)."
   },
   "conditions": {
     "source": "💥 Combat State System → Conditions (2026-10-15). Counting rule: distinct conditions, whoever placed them; Spent counts, Winded doesn't.",

@@ -1,0 +1,58 @@
+{
+  "id": "bia",
+  "style": "Pressure. Strikes more than she blocks, heavy hard knockdowns, Momentum from every hit.",
+  "provisional": true,
+  "neutral": {
+    "attack": 50,
+    "throw": 10,
+    "block": 18,
+    "sidestep": 7,
+    "walk": 12,
+    "backdash": 3
+  },
+  "plus": {
+    "attack": 75,
+    "throw": 15,
+    "block": 10
+  },
+  "minus": {
+    "attack": 25,
+    "block": 50,
+    "sidestep": 17,
+    "backdash": 8
+  },
+  "moves": {
+    "1": 25,
+    "f+1": 15,
+    "d+1": 8,
+    "u+1": 8,
+    "2": 10,
+    "f+2": 10,
+    "d+2": 6,
+    "u+2": 8,
+    "1+2": 10,
+    "R1": 8,
+    "f+3": 8
+  },
+  "punishRate": 90,
+  "perfectGuardRate": 5,
+  "quickRiseRate": 70,
+  "oki": {
+    "stayDown": 10,
+    "backRoll": 15,
+    "sideRoll": 15,
+    "rise": 35,
+    "quickRise": 25
+  },
+  "okiAttack": {
+    "groundHit": 35,
+    "meaty": 25,
+    "throw": 30,
+    "wait": 10
+  },
+  "breakRate": 50,
+  "breakRead": 40,
+  "reactionFrames": 15,
+  "reactionSpread": 8,
+  "notes": "Provisional."
+}

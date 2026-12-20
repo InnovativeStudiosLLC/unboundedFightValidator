@@ -44,7 +44,9 @@
       "kind": "strike",
       "startup": 13,
       "onBlock": -4,
-      "onHit": 4
+      "onHit": 4,
+      "damage": 7,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "d+1",
@@ -52,7 +54,9 @@
       "kind": "strike",
       "startup": 11,
       "onBlock": -5,
-      "onHit": 2
+      "onHit": 2,
+      "damage": 5,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "u+1",
@@ -60,7 +64,9 @@
       "kind": "strike",
       "startup": 12,
       "onBlock": -8,
-      "onHit": 3
+      "onHit": 3,
+      "damage": 6,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "b+1",
@@ -132,7 +138,9 @@
       "evasive": [
         8,
         14
-      ]
+      ],
+      "damage": 10,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "air 1",
@@ -145,7 +153,9 @@
         {
           "type": "airborne"
         }
-      ]
+      ],
+      "damage": 5,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "air 2",
@@ -158,7 +168,9 @@
         {
           "type": "airborne"
         }
-      ]
+      ],
+      "damage": 11,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "1+2",
@@ -209,7 +221,9 @@
       ],
       "effects": [
         "land"
-      ]
+      ],
+      "damage": 5,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "R1→f+1",
@@ -226,7 +240,9 @@
       ],
       "effects": [
         "land"
-      ]
+      ],
+      "damage": 7,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "R1→d+1",
@@ -243,7 +259,9 @@
       ],
       "effects": [
         "land"
-      ]
+      ],
+      "damage": 5,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "R1→b+1",
@@ -339,7 +357,9 @@
       ],
       "effects": [
         "land"
-      ]
+      ],
+      "damage": 10,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "R1→1+2",
@@ -422,7 +442,9 @@
       ],
       "effects": [
         "land"
-      ]
+      ],
+      "damage": 12,
+      "estimate": "estimated 2026-12-20 (Phase 3), not from Notion"
     },
     {
       "input": "R1+3",
