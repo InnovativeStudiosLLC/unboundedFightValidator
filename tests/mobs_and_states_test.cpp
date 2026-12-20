@@ -171,3 +171,23 @@ TEST_CASE("Zeus vs. Kronus: the choreography passes on the clock; respawns are f
   // Καταπίνω empties the gauge; Zeus's own damage in Round 5 buys the 20-gauge Seal back.
   CHECK(*r.rounds.at(3).rows.back().fighters.find("kronus")->resources.find("gauge") == 0);
 }
+
+TEST_CASE("Crown fight: passes as approved; a parried attack costs 4%; on the clock Leonidas still Collapses") {
+  const Report r = runFixture("zeus-vs-leonidas");
+  CHECK(r.errors.empty());
+  // Ἀσπίς catches Zeus's jab: a parried attack pays the blocked-attack cost.
+  CHECK(r.rounds.at(0).rows.at(6).fighters.find("zeus")->exhaustion == 4);
+  // Neutral-only rest and regen: the Collapse finish survives the clock.
+  const Report c = runFixture("zeus-vs-leonidas", RunOptions{false, true});
+  const auto& l = *c.rounds.at(2).rows.at(34).fighters.find("leonidas");
+  CHECK(l.exhaustion == 100);
+}
+
+TEST_CASE("Zeus vs. Zelus: Μίμησις stores a whiff-punished move, plays it back 2f slower; the slot survives death") {
+  const Report r = runFixture("zeus-vs-zelus");
+  CHECK(r.errors.empty());
+  // #17: the gold u+2 crumples and deals Zeus's 13; #18 converts 14 × 2.25 = 31.5, rounded down.
+  CHECK(r.rounds.at(0).rows.at(16).fighters.find("zeus")->health == 67);
+  CHECK(r.rounds.at(0).rows.at(17).fighters.find("zeus")->health == 36);
+  CHECK(r.final.find("zeus")->tier == 1);
+}

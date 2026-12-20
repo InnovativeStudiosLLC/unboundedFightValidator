@@ -6,6 +6,8 @@
     "edited": "2026-12-15"
   },
   "conversionMultiplier": 2.25,
+  "damageRounding": "down",
+  "damageRoundingNote": "Decided 2026-12-19: damage rounds down (14 × 2.25 = 31.5 → 31), as the Zeus vs. Zelus tables do.",
   "states": {
     "launch": {
       "window": 35,
@@ -82,6 +84,8 @@
     "whiff": 8,
     "blocked": 4,
     "interrupted": 0,
+    "parried": 4,
+    "parriedNote": "Decided 2026-12-19: a parried attack costs what a blocked one does (4%), like a Perfect Guarded one. Only an attack interrupted by a hit costs 0.",
     "interruptedNote": "Decided 2026-12-19: an interrupted attack costs no Exhaustion; getting hit is the price. A per-frame cost would push Bia past the approved Zeus vs. Bia numbers from #26 on (she ends at 95, and +6 tips her toward Collapse).",
     "dash": 3,
     "restFrames": 60,
@@ -125,6 +129,7 @@
     "rise": { "rises": true, "frames": 30 },
     "recover": { "rises": true, "frames": 25 },
     "—": { "frames": 0 },
+    "d": { "frames": 0 },
     "landing": { "landing": true },
     "(landing)": { "landing": true }
   },
@@ -133,6 +138,8 @@
     "activeFrames": 2,
     "recovery": { "strike": 16, "throw": 24, "parry": 20 },
     "stateMoveFrames": 20,
+    "neutralOnly": true,
+    "neutralOnlyNote": "Decided 2026-12-19: Exhaustion rest and guard regen pay out only on neutral beats: not while anyone is attacking, has an attack in startup, is in a vulnerable state, or is rebuilding.",
     "collapse": { "frames": 90, "returnsTo": 60 },
     "note": "Phase 2 (2026-12-19). Steps carry no frame timing, so each beat's length is computed: an attack is startup + active + recovery (a kit's own recovery or whiffRecovery wins; Winded/Spent add their +2f), a movement token takes its frames here, and dash/sidestep lengths come from each character's ratings. Walk tokens are 30f, quick-rise 20f, rise 30f, recover 25f, guard and — take no time of their own. Every number except Collapse (90f, back at 60%, Combat State System) is a provisional default."
   },

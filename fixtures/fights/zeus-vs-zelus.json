@@ -1,0 +1,602 @@
+{
+  "schemaVersion": 1,
+  "id": "zeus-vs-zelus",
+  "title": "Zeus vs. Zelus (the Sky Step)",
+  "no": 5,
+  "status": "from-notion",
+  "source": {
+    "page": "Fight Ledger: Zeus vs. Zelus",
+    "url": "https://app.notion.com/p/3d90596e1aaa814b9b13ce656904a1d0",
+    "edited": "2026-12-15",
+    "outcome": "Decisive"
+  },
+  "rules": "../rules/universal.json",
+  "roundMode": "phases",
+  "fighters": [
+    {
+      "id": "zeus",
+      "kit": "../kits/zeus.json",
+      "tier": 0,
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    },
+    {
+      "id": "zelus",
+      "kit": "../kits/zelus.json",
+      "tier": 2,
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    },
+    {
+      "id": "bia",
+      "kit": "../kits/bia.json",
+      "tier": 2,
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    }
+  ],
+  "arena": {
+    "name": "The labour site",
+    "strata": [
+      {
+        "layer": 1,
+        "crackLimit": 3
+      },
+      {
+        "layer": 2,
+        "crackLimit": 2
+      }
+    ],
+    "sections": {
+      "site": {
+        "layer": 1,
+        "cracks": 0
+      }
+    },
+    "walls": {}
+  },
+  "rounds": [
+    {
+      "name": "The Plan",
+      "claims": {
+        "zeus": {
+          "health": 100,
+          "guard": 100,
+          "exhaustion": 0
+        },
+        "zelus": {
+          "health": 100,
+          "guard": 100,
+          "exhaustion": 0
+        }
+      },
+      "steps": [
+        {
+          "n": 1,
+          "input": "walk back",
+          "actor": "zelus",
+          "target": "zeus"
+        },
+        {
+          "n": 2,
+          "input": "dash",
+          "actor": "zeus",
+          "target": "zelus",
+          "claims": {
+            "zeus": {
+              "exhaustion": 3
+            }
+          }
+        },
+        {
+          "n": 3,
+          "input": "f+1",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 13,
+          "outcome": "whiff",
+          "claims": {
+            "zeus": {
+              "exhaustion": 11
+            }
+          }
+        },
+        {
+          "n": 4,
+          "input": "b+1",
+          "actor": "zelus",
+          "target": "zeus",
+          "startup": 14,
+          "outcome": "hit",
+          "adv": {
+            "zelus": 3
+          },
+          "claims": {
+            "zeus": {
+              "health": 93
+            }
+          },
+          "note": "Whiff punish: stores f+1"
+        },
+        {
+          "n": 5,
+          "input": "d+1",
+          "actor": "zelus",
+          "target": "zeus",
+          "startup": 13,
+          "at": 3,
+          "outcome": "hit",
+          "adv": {
+            "zelus": 1
+          },
+          "claims": {
+            "zeus": {
+              "health": 87
+            }
+          },
+          "note": "Hits low"
+        },
+        {
+          "n": 6,
+          "input": "1",
+          "actor": "zelus",
+          "target": "zeus",
+          "startup": 10,
+          "at": 1
+        },
+        {
+          "n": 7,
+          "input": "b+1",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 7,
+          "interrupts": true,
+          "outcome": "hit",
+          "claims": {
+            "zelus": {
+              "exhaustion": 4,
+              "state": "crumple"
+            }
+          }
+        },
+        {
+          "n": 8,
+          "input": "u+2",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 15,
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "terminal": "softKD"
+          },
+          "claims": {
+            "zelus": {
+              "health": 71
+            }
+          }
+        },
+        {
+          "n": 9,
+          "input": "quick-rise",
+          "actor": "zelus",
+          "target": "zeus"
+        },
+        {
+          "n": 10,
+          "input": "1",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 9,
+          "at": 3,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 5
+          },
+          "claims": {
+            "zelus": {
+              "health": 66
+            }
+          }
+        },
+        {
+          "n": 11,
+          "input": "1",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 9,
+          "at": 5,
+          "outcome": "hit",
+          "adv": {
+            "zeus": 5
+          },
+          "claims": {
+            "zelus": {
+              "health": 61
+            }
+          }
+        },
+        {
+          "n": 12,
+          "input": "u+2",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 15,
+          "at": 5,
+          "note": "The frame trap at +5"
+        },
+        {
+          "n": 13,
+          "input": "—",
+          "actor": "zeus",
+          "target": "zelus",
+          "resolves": "whiff",
+          "claims": {
+            "zeus": {
+              "exhaustion": 19
+            }
+          },
+          "note": "Zelus's b+1 steps back from −5: u+2 whiffs (actor is Zeus here: the row settles his u+2)"
+        },
+        {
+          "n": 14,
+          "input": "b+1",
+          "actor": "zelus",
+          "target": "zeus",
+          "startup": 14,
+          "outcome": "hit",
+          "adv": {
+            "zelus": 3
+          },
+          "claims": {
+            "zeus": {
+              "health": 80
+            }
+          },
+          "note": "Lands in u+2's recovery: stores u+2"
+        },
+        {
+          "n": 15,
+          "input": "walk back",
+          "actor": "zelus",
+          "target": "zeus"
+        },
+        {
+          "n": 16,
+          "input": "walk in",
+          "actor": "zeus",
+          "target": "zelus"
+        },
+        {
+          "n": 17,
+          "input": "R1",
+          "actor": "zelus",
+          "target": "zeus",
+          "startup": 17,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 67,
+              "state": "crumple"
+            }
+          },
+          "note": "Μίμησις: Zeus's u+2 in gold"
+        },
+        {
+          "n": 18,
+          "input": "f+2",
+          "actor": "zelus",
+          "target": "zeus",
+          "startup": 18,
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "terminal": "softKD"
+          },
+          "claims": {
+            "zeus": {
+              "health": 36
+            }
+          }
+        },
+        {
+          "n": 19,
+          "input": "quick-rise",
+          "actor": "zeus",
+          "target": "zelus"
+        },
+        {
+          "n": 20,
+          "input": "f+1",
+          "actor": "zelus",
+          "target": "zeus",
+          "startup": 13,
+          "outcome": "block",
+          "adv": {
+            "zelus": -3
+          },
+          "claims": {
+            "zeus": {
+              "guard": 95
+            },
+            "zelus": {
+              "exhaustion": 8
+            }
+          }
+        },
+        {
+          "n": 21,
+          "input": "1+2",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 11,
+          "at": 3,
+          "outcome": "hit",
+          "claims": {
+            "zelus": {
+              "health": 39
+            }
+          }
+        },
+        {
+          "n": 22,
+          "input": "quick-rise",
+          "actor": "zelus",
+          "target": "zeus"
+        },
+        {
+          "n": 23,
+          "input": "1",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 9,
+          "at": 3,
+          "outcome": "block",
+          "adv": {
+            "zeus": -2
+          },
+          "claims": {
+            "zelus": {
+              "guard": 96
+            },
+            "zeus": {
+              "exhaustion": 23
+            }
+          }
+        },
+        {
+          "n": 24,
+          "input": "walk back",
+          "actor": "zelus",
+          "target": "zeus",
+          "claims": {
+            "zeus": {
+              "exhaustion": 0
+            },
+            "zelus": {
+              "exhaustion": 0
+            }
+          },
+          "events": [
+            {
+              "type": "set",
+              "fighter": "zeus",
+              "values": {
+                "exhaustion": 0
+              },
+              "reason": "Several seconds of standoff: both rest"
+            },
+            {
+              "type": "set",
+              "fighter": "zelus",
+              "values": {
+                "exhaustion": 0
+              },
+              "reason": "Several seconds of standoff: both rest"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ignition — the Sky Step",
+      "steps": [
+        {
+          "n": 25,
+          "input": "walk in",
+          "actor": "zeus",
+          "target": "zelus"
+        },
+        {
+          "n": 26,
+          "input": "f+3",
+          "actor": "zelus",
+          "target": "zeus",
+          "startup": 14,
+          "note": "Ὁρμή, committed"
+        },
+        {
+          "n": "27a",
+          "input": "—",
+          "events": [
+            {
+              "type": "tier",
+              "fighter": "zeus",
+              "tier": 1,
+              "reason": "The Sky Step ignites: Tier 0 → 1 (Ember)"
+            }
+          ]
+        },
+        {
+          "n": 27,
+          "input": "R1",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 6,
+          "resolves": "whiff",
+          "claims": {
+            "zelus": {
+              "exhaustion": 8
+            }
+          },
+          "note": "Airborne from frame 6: Ὁρμή passes under"
+        },
+        {
+          "n": 28,
+          "input": "R1→1+2",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 13,
+          "outcome": "hit",
+          "claims": {
+            "zelus": {
+              "health": 9
+            }
+          },
+          "note": "A state and a throw: Μίμησις can't keep either"
+        },
+        {
+          "n": 29,
+          "input": "quick-rise",
+          "actor": "zelus",
+          "target": "zeus"
+        },
+        {
+          "n": 30,
+          "input": "4",
+          "actor": "zeus",
+          "target": "zelus",
+          "note": "Jump"
+        },
+        {
+          "n": 31,
+          "input": "R1",
+          "actor": "zelus",
+          "target": "zeus",
+          "startup": 17,
+          "note": "Gold u+2, timed for the landing"
+        },
+        {
+          "n": 32,
+          "input": "R1",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 1,
+          "resolves": "whiff",
+          "claims": {
+            "zelus": {
+              "exhaustion": 16
+            }
+          },
+          "note": "A Sky Step from the jump: no landing"
+        },
+        {
+          "n": 33,
+          "input": "R1→d+2",
+          "actor": "zeus",
+          "target": "zelus",
+          "startup": 17,
+          "outcome": "hit",
+          "env": {
+            "section": "site"
+          },
+          "claims": {
+            "zelus": {
+              "health": 0
+            }
+          },
+          "note": "Crack 1 of 3. Death"
+        }
+      ]
+    },
+    {
+      "name": "The Return",
+      "steps": [
+        {
+          "n": 34,
+          "input": "R1",
+          "actor": "zelus",
+          "target": "zeus",
+          "note": "Respawn"
+        },
+        {
+          "n": 35,
+          "input": "—",
+          "claims": {
+            "zelus": {
+              "health": 100,
+              "guard": 100,
+              "exhaustion": 0
+            },
+            "zeus": {
+              "health": 36,
+              "guard": 95,
+              "exhaustion": 0
+            }
+          },
+          "note": "Full reset. The slot carries over: Zeus's u+2"
+        }
+      ]
+    },
+    {
+      "name": "The Blindside",
+      "steps": [
+        {
+          "n": 36,
+          "input": "walk in",
+          "actor": "zelus",
+          "target": "zeus"
+        },
+        {
+          "n": 37,
+          "input": "u+2",
+          "actor": "bia",
+          "startup": 18,
+          "target": "zelus",
+          "outcome": "hit",
+          "env": {
+            "section": "site"
+          },
+          "claims": {
+            "zelus": {
+              "health": 84
+            },
+            "bia": {
+              "momentum": 1
+            }
+          },
+          "note": "From behind. Friendly fire. Crack 2 of 3"
+        },
+        {
+          "n": 38,
+          "input": "walk in",
+          "actor": "bia"
+        }
+      ]
+    }
+  ],
+  "final": {
+    "zeus": {
+      "health": 36,
+      "guard": 95,
+      "exhaustion": 0,
+      "tier": 1
+    },
+    "zelus": {
+      "health": 84
+    },
+    "bia": {
+      "health": 100,
+      "momentum": 1
+    }
+  }
+}

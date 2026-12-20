@@ -118,6 +118,8 @@ struct Inflict {
   std::optional<std::string> doubledInState;
 };
 
+struct Mimesis { std::string input; Int startupPenalty = 0; bool onWhiffPunish = true, onPerfectGuard = true; };
+
 struct Kit {
   std::string id, character, status;
   Int healthMax = 0, guardMax = 0;
@@ -125,6 +127,7 @@ struct Kit {
   std::vector<Layer> layers;
   std::optional<Respawn> respawn;
   std::optional<KoByHits> koByHits;
+  std::optional<Mimesis> mimesis;  // Zelus: stores an opponent's move and plays it back (Μίμησις)
   OrderedMap<KitState> states;
   std::vector<Inflict> inflicts;
   std::vector<Move> moves;
@@ -155,9 +158,11 @@ struct Clock {
   Int stateMoveFrames = 0;             // a state move with no startup (Rebound)
   Int haltedFrames = 0;                // Collapse: frames on one knee
   Int collapseReturnsTo = 0;           // Exhaustion after Collapse
+  bool neutralOnly = false;            // rest and guard regen pay out only on neutral beats (Jacob, 2026-12-19)
 };
 
 struct Rules {
+  bool damageRoundsDown = false;  // Jacob, 2026-12-19: damage rounds down (31.5 → 31); default rounds halves up
   Fixed conversionMultiplier;
   OrderedMap<StateRule> states;
   OrderedMap<Terminal> terminal;
@@ -167,7 +172,7 @@ struct Rules {
   std::optional<Int> guardRegenPerSecond;
   bool craterBounceStillBounces = false;
   bool recoveryPenaltyAffectsAdvantage = false;
-  struct Exhaustion { Int whiff = 0, blocked = 0, dash = 0, restFrames = 0, restDrainPerSecond = 0; std::optional<Int> interrupted; std::vector<Stage> stages; } exhaustion;
+  struct Exhaustion { Int whiff = 0, blocked = 0, dash = 0, restFrames = 0, restDrainPerSecond = 0; std::optional<Int> interrupted, parried; std::vector<Stage> stages; } exhaustion;
   OrderedMap<Movement> movement;
   // Between rounds: recovery is skill-based (a choreography input), capped here.
   std::optional<Int> recoveryHealthCap;     // health a fighter can recover between rounds

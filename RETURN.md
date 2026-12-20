@@ -60,6 +60,30 @@ The DRAFT from prose is replaced by a real choreography built in the sim: `fight
 | Round 5's Seal is paid for by Zeus | His 62 damage = 20 gauge = five seconds of Seal |
 | Gap: the Seal's 10f exit when the gauge runs out | Not modelled. The state just ends, so the exit punish's timing isn't checked |
 
+## What the crown fight showed (2026-12-19)
+
+Fight Ledger No. 4.5, `Zeus vs. Leonidas — the crown fight`, beat tables approved 2026-12-14. The new Leonidas kit comes from his Tier 0–2 Move Grid.
+
+- **Untimed, it passes** once two rules are settled. Jacob decided both on 2026-12-19:
+  - **A parried attack costs 4%,** the same as a blocked one. This keeps Life 2's Collapse finish. It also means Ἀσπίς catching Zeus's jab (Life 1 #7) costs Zeus 4%, which the approved tables missed, so Zeus ends at Exhaustion 12, not 8.
+  - **Rest and guard regen only pay out on neutral beats.** That means not while anyone is attacking, has an attack in startup, is in a vulnerable state (downed excepted) or is rebuilding (`rules.clock.neutralOnly`).
+- **On the clock**, the Collapse finish now holds: Leonidas reaches 100 at #35. The guard break at Life 2 #10 is still 10 guard short, because Zeus regains about 10 over the neutral walks and dashes. Zeus vs. Bia improves the same way: its #29 guard break misses by 6 (it was 36), and Bia ends Spent at 81 (she was Winded at 86). Both fights stay pinned untimed, as approved.
+- **Kit additions from the fight's Provisional Numbers:** Zeus's guard damage (light 4, heavies 10), d+2 damage 14, and a soft knockdown on his throw. Leonidas has a jump token `4`, which isn't on his grid, and `d` (crouch) is now a universal movement token.
+- **Not modelled:** Hold's guard reflection and front arc, Ἐπιστροφή hitting both sides, Hold's 2%/s Exhaustion (set by an event), and Ὑπομονά, which is folded into universal regen.
+
+## What Zeus vs. Zelus showed (2026-12-19)
+
+Fight Ledger No. 5, beat tables approved 2026-12-15. The new Zelus kit comes from his Tier 0–2 Move Grid. Bia enters at the end.
+
+- **It passes untimed** with these changes:
+  - **Μίμησις (`kit.mimesis`).** A whiff punish or a Perfect Guard stores the opponent's move. R1 plays it back 2f slower, with the source's damage and hit result, and the slot survives death. Throws, states, movement and R1 moves can't be stored. The 20f whiff-punish window isn't checked untimed, so each whiff is used for at most one store.
+  - **A plain jump (`effects: ["jump"]`)** makes the fighter airborne without spending the one Sky Step. Both Zeus and Leonidas have `4` now.
+  - **A bare `—` resolve keeps the actor's last act,** so the whiff is still there for the punish to store.
+  - **Damage rounds down** (Jacob, 2026-12-19; `rules.damageRounding: "down"`), as the Zelus tables do. 14 × 2.25 = 31, so Zeus goes into Bia on 36. In Zeus vs. Kronus this changes a few conversions by 1 and Καταπίνω to 230; its outcome is unchanged.
+- **Notion fix:** #23 Zeus's blocked jab is −2 (his grid), not −1.
+- **Conflict:** the fight uses R1→d+2 = 15, and the later 2026-12-19 estimate is 16. The kit keeps 16; Zelus dies either way.
+- **Bia's tier:** the Bia fight has her at Tier 2, so this fixture does too.
+
 ## What the clock showed (Phase 2, 2026-12-19)
 
 **Run forward already worked.** With every claim stripped, Zeus vs. Bia and Zeus vs. Wraiths produce the ledger the validator accepts, row for row. Claims were only ever checked, never used.

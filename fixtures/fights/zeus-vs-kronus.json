@@ -154,9 +154,8 @@
           "n": 6,
           "claims": {
             "kronus": {
-              "health": 55,
-              "exhaustion": 6,
-              "gauge": 15,
+              "health": 56,
+              "gauge": 14,
               "state": "wallSplat"
             }
           }
@@ -179,8 +178,7 @@
           "n": 7,
           "claims": {
             "kronus": {
-              "health": 32,
-              "exhaustion": 0,
+              "health": 34,
               "gauge": 22
             }
           }
@@ -194,7 +192,12 @@
           "actor": "kronus",
           "input": "b+2",
           "note": "Advances behind armour f6–24",
-          "n": 9
+          "n": 9,
+          "claims": {
+            "kronus": {
+              "exhaustion": 3
+            }
+          }
         },
         {
           "actor": "zeus",
@@ -204,8 +207,8 @@
           "n": 10,
           "claims": {
             "kronus": {
-              "health": 29,
-              "gauge": 43
+              "health": 32,
+              "gauge": 42
             }
           }
         },
@@ -219,7 +222,7 @@
               "health": 84
             },
             "kronus": {
-              "gauge": 51
+              "gauge": 50
             }
           }
         },
@@ -235,19 +238,14 @@
               "chronos": 1
             },
             "kronus": {
-              "gauge": 76
+              "gauge": 75
             }
           }
         },
         {
           "actor": "zeus",
           "input": "rise",
-          "n": 13,
-          "claims": {
-            "zeus": {
-              "exhaustion": 1
-            }
-          }
+          "n": 13
         },
         {
           "actor": "kronus",
@@ -271,8 +269,8 @@
               "guard": 70
             },
             "kronus": {
-              "exhaustion": 4,
-              "gauge": 80
+              "exhaustion": 7,
+              "gauge": 79
             }
           }
         },
@@ -291,8 +289,8 @@
           "n": 17,
           "claims": {
             "kronus": {
-              "health": 24,
-              "gauge": 82
+              "health": 27,
+              "gauge": 81
             }
           }
         },
@@ -319,8 +317,8 @@
           "n": 20,
           "claims": {
             "kronus": {
-              "health": 12,
-              "gauge": 86,
+              "health": 15,
+              "gauge": 85,
               "state": "launch"
             }
           }
@@ -337,12 +335,8 @@
           "note": "Conversion, ragdoll into the marble. Crack 1",
           "n": 21,
           "claims": {
-            "zeus": {
-              "guard": 71
-            },
             "kronus": {
               "health": 0,
-              "exhaustion": 3,
               "gauge": 90
             }
           }
@@ -358,9 +352,6 @@
           "note": "Full rebuild. The gauge is kept",
           "n": 1,
           "claims": {
-            "zeus": {
-              "guard": 77
-            },
             "kronus": {
               "health": 100,
               "exhaustion": 0
@@ -375,12 +366,7 @@
               "reason": "Kronus stands in Πέδων zone 1 (+8 armour threshold) and doesn't move"
             }
           ],
-          "n": 2,
-          "claims": {
-            "zeus": {
-              "guard": 80
-            }
-          }
+          "n": 2
         },
         {
           "actor": "zeus",
@@ -400,7 +386,7 @@
           "n": 4,
           "claims": {
             "zeus": {
-              "guard": 82
+              "guard": 72
             }
           }
         },
@@ -413,6 +399,7 @@
           "n": 5,
           "claims": {
             "kronus": {
+              "exhaustion": 4,
               "state": "crumple"
             }
           }
@@ -429,9 +416,6 @@
           "note": "Conversion, ragdoll into the marble",
           "n": 6,
           "claims": {
-            "zeus": {
-              "guard": 87
-            },
             "kronus": {
               "health": 73,
               "gauge": 99,
@@ -450,12 +434,9 @@
           "note": "The floor gives a new state; convert it into pillar B",
           "n": 7,
           "claims": {
-            "zeus": {
-              "guard": 93
-            },
             "kronus": {
-              "health": 41,
-              "gauge": 110,
+              "health": 42,
+              "gauge": 109,
               "state": "wallSplat"
             }
           }
@@ -477,11 +458,8 @@
           ],
           "n": 8,
           "claims": {
-            "zeus": {
-              "guard": 100
-            },
             "kronus": {
-              "health": 18,
+              "health": 20,
               "gauge": 117
             }
           }
@@ -499,8 +477,11 @@
           "note": "Ἅρπαγος: fixed vertical, no tracking. Zeus drifts and the column comes up empty. −30 gauge, −28 frames",
           "n": 10,
           "claims": {
+            "zeus": {
+              "guard": 73
+            },
             "kronus": {
-              "exhaustion": 8,
+              "exhaustion": 11,
               "gauge": 87
             }
           }
@@ -516,8 +497,8 @@
           "n": 11,
           "claims": {
             "kronus": {
-              "health": 4,
-              "gauge": 92,
+              "health": 6,
+              "gauge": 91,
               "state": "groundBounce"
             }
           }
@@ -580,7 +561,12 @@
               "reason": "Refusing and letting it bleed is the right idea and the wrong number: the bank lasts over twenty seconds"
             }
           ],
-          "n": 3
+          "n": 3,
+          "claims": {
+            "zeus": {
+              "guard": 75
+            }
+          }
         },
         {
           "actor": "zeus",
@@ -605,6 +591,7 @@
           "claims": {
             "zeus": {
               "health": 21,
+              "guard": 77,
               "state": "groundBounce"
             },
             "kronus": {
@@ -641,6 +628,7 @@
           "claims": {
             "zeus": {
               "health": 100,
+              "guard": 100,
               "exhaustion": 0
             },
             "kronus": {
@@ -684,7 +672,7 @@
           "n": 5,
           "claims": {
             "kronus": {
-              "health": 97,
+              "health": 98,
               "gauge": 129
             }
           }
@@ -808,9 +796,6 @@
           "outcome": "hit",
           "n": 10,
           "claims": {
-            "zeus": {
-              "exhaustion": 2
-            },
             "kronus": {
               "health": 88,
               "gauge": 4,
@@ -847,9 +832,8 @@
           "n": 12,
           "claims": {
             "kronus": {
-              "health": 38,
-              "exhaustion": 23,
-              "gauge": 21
+              "health": 39,
+              "gauge": 20
             }
           }
         },
@@ -857,12 +841,7 @@
           "actor": "zeus",
           "input": "R1",
           "note": "Out of the pit, before the Seal comes up",
-          "n": 13,
-          "claims": {
-            "kronus": {
-              "exhaustion": 17
-            }
-          }
+          "n": 13
         },
         {
           "actor": "kronus",
@@ -871,7 +850,7 @@
           "n": 14,
           "claims": {
             "kronus": {
-              "exhaustion": 16
+              "exhaustion": 23
             }
           }
         },
@@ -882,8 +861,8 @@
           "n": 15,
           "claims": {
             "kronus": {
-              "exhaustion": 9,
-              "gauge": 19
+              "exhaustion": 16,
+              "gauge": 18
             }
           }
         },
@@ -922,7 +901,7 @@
           "n": 18,
           "claims": {
             "kronus": {
-              "health": 24,
+              "health": 25,
               "gauge": 5,
               "state": "groundBounce"
             }
