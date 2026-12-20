@@ -113,7 +113,9 @@ struct Vuln {
 };
 
 struct LastAct { std::string input; std::optional<Outcome> outcome; };
-struct Stack { Int n = 0; std::string by; };
+struct Stack { Int n = 0; std::string by; Int dormant = 0; };  // dormant ≤ n; active = n − dormant
+struct CitationMark { std::string input, by; Int at = 0; };
+struct ZoneIn { std::string id, by, name; Int until = 0, percent = 0, acc = 0; };
 
 struct F {
   std::string id, name, group;
@@ -144,6 +146,17 @@ struct F {
   bool effortMark = false, blockMark = false, contactMark = false;  // set this step; timers start when the step ends
   OrderedMap<Int> drainAcc;
   std::optional<Int> haltedUntil;  // Collapse
+  // §6a (multi-fighter)
+  bool present = true;                  // false until they act or are targeted: not a default target before that
+  OrderedMap<Int> advVs;                // per-pair fights: this fighter's advantage on each opponent
+  std::optional<std::string> lastWhiff; // the last input that whiffed (empty slots and disabled inputs count)
+  std::optional<CitationMark> citation; // Momus: a mark on one input
+  OrderedMap<Int> indicted;             // input → Indicted stacks
+  std::vector<ZoneIn> zones;            // zones this fighter stands in (no positions: the zone's target stays in it)
+  Int exchangesNoMove = 0;              // exchanges with a noRest fighter since this fighter last moved
+  std::optional<std::string> noRest;    // name of the passive denying rest (Εξάντληση)
+  Int lastHit = 0; bool hitMark = false;  // clock: the end of the last step this fighter was hit
+  std::optional<Int> numbUntil;         // clock: Numb expiry
 };
 
 struct Attack {
@@ -299,6 +312,8 @@ class Validator {
       return out;
     }
     auto opp = opponentsOf(actor);
+    // Fighters who haven't entered yet (start.present: false) aren't default targets.
+    opp.erase(std::remove_if(opp.begin(), opp.end(), [](const F* f) { return !f->present; }), opp.end());
     if (opp.size() == 1) return opp;
     std::vector<F*> live;
     for (F* f : opp) if (!f->ko) live.push_back(f);
@@ -319,7 +334,7 @@ class Validator {
       const Inflict* inf = inflictOf(src, key);
       if (!inf) continue;
       const Int doubled = inf->doubledInState && src->inStates.has(*inf->doubledInState) ? 2 : 1;
-      add += s.n * inf->startupPerStack * doubled;
+      add += (s.n - s.dormant) * inf->startupPerStack * doubled;
     }
     return add;
   }
@@ -343,7 +358,8 @@ class Validator {
       std::vector<std::string> parts;
       for (const auto& [k, v] : f.stacks) {
         const Inflict* i = inflictOf(fighter(v.by), k);
-        parts.push_back(std::to_string(v.n) + " " + (i ? i->label : k));
+        if (v.n - v.dormant <= 0) continue;
+        parts.push_back(std::to_string(v.n - v.dormant) + " " + (i ? i->label : k) + (i && i->dormant ? " active" : ""));
       }
       out.mods.push_back("+" + std::to_string(inf) + "f " + join(parts, ", "));
     }
@@ -377,7 +393,11 @@ class Validator {
     s.tier = f.tier;
     s.ko = f.ko;
     s.inStates = f.inStates.items();
-    for (const auto& [k, v] : f.stacks) s.stacks.set(k, v.n);
+    for (const auto& [k, v] : f.stacks) {
+      s.stacks.set(k, v.n);
+      const Inflict* inf = inflictOf(fighters_.find(v.by), k);
+      if (inf && inf->dormant) s.stacks.set(k + "Active", v.n - v.dormant);
+    }
     s.health = f.health;
     s.guard = f.guard;
     s.exhaustion = f.exhaustion;
@@ -391,6 +411,12 @@ class Validator {
     else if (f.bodiless) s.state = "bodiless";
     else if (f.vulnerable) s.state = f.vulnerable->state;
     s.adv = f.adv;
+    if (fight_.perPairAdvantage) s.advVs = f.advVs;
+    for (const auto& [in, n] : f.indicted) s.marks.push_back("Indicted " + in + " ×" + std::to_string(n));
+    if (f.citation) s.marks.push_back("Citation on " + f.citation->input);
+    for (const auto& z : f.zones) s.marks.push_back("in " + z.name);
+    if (f.noRest) s.marks.push_back(*f.noRest + " (no rest)");
+    if (!f.present) s.marks.push_back("not yet in the fight");
     return s;
   }
   const Stratum* stratum(Int layer) const {
@@ -412,6 +438,237 @@ class Validator {
     }
     return join(parts, " · ");
   }
+
+  // ---------- §6a: per-pair advantage ----------
+  // In a per-pair fight, advantage is stored per (attacker, defender). `adv` still holds the latest
+  // value for the report. In single-advantage fights both stay as before.
+  void setAdv(F& att, F& def, Int x) {
+    att.adv = x; def.adv = -x;
+    if (fight_.perPairAdvantage) { att.advVs.set(def.id, x); def.advVs.set(att.id, -x); }
+  }
+  void resetAdv(F& att, F& def) {
+    att.adv.reset(); def.adv.reset();
+    if (fight_.perPairAdvantage) { att.advVs.erase(def.id); def.advVs.erase(att.id); }
+  }
+  std::optional<Int> advOn(const F& f, const F* other) const {
+    if (!fight_.perPairAdvantage || !other) return f.adv;
+    const Int* v = f.advVs.find(other->id);
+    return v ? std::optional<Int>(*v) : std::nullopt;
+  }
+
+  // ---------- §6a: conditions ----------
+  const ConditionRule* condRule(std::string_view name) const {
+    const std::size_t colon = name.find(':');
+    return rules_.conditions.find(colon == std::string_view::npos ? name : name.substr(0, colon));
+  }
+  // Distinct conditions, whoever placed them: three Burden stacks are one condition (Combat State System).
+  Int distinctConditions(const F& f) const {
+    std::set<std::string> seen;
+    for (const auto& c : f.conditions) {
+      if (std::find(rules_.conditionCountExcludes.begin(), rules_.conditionCountExcludes.end(), c) != rules_.conditionCountExcludes.end()) continue;
+      const std::size_t colon = c.find(':');
+      seen.insert(colon == std::string::npos ? c : c.substr(0, colon));
+    }
+    for (const auto& [key, st] : f.stacks) {
+      if (st.n <= 0) continue;
+      const Inflict* inf = inflictOf(fighters_.find(st.by), key);
+      if (inf && inf->countsAsCondition) seen.insert(inf->label);
+    }
+    return static_cast<Int>(seen.size());
+  }
+  // The resource Penia would drain: the first special resource the fighter has at this tier, else guard.
+  std::optional<std::string> specialResource(const F& f) const {
+    for (const auto& [rid, def] : f.resDefs) {
+      if (def.minTier && f.tier < *def.minTier) continue;
+      return rid;
+    }
+    return std::nullopt;
+  }
+  bool hasDeficit(const F& f) const {
+    if (auto rid = specialResource(f)) {
+      const ResourceDef* d = f.resDefs.find(*rid);
+      return d && d->max && resOr0(f, *rid) < *d->max;
+    }
+    return f.guard < f.kit->guardMax;
+  }
+  // A condition is applied: Want (doublesNext) doubles it and is spent. Returns the multiplier.
+  Int spendDoubler(F& target, std::string_view applying, std::vector<std::string>& result) {
+    for (const auto& c : target.conditions.items()) {
+      const ConditionRule* cr = condRule(c);
+      if (!cr || !cr->doublesNext || c == applying) continue;
+      const std::string name = c;
+      target.conditions.erase(name);
+      result.push_back(name + " doubles it and is spent");
+      return 2;
+    }
+    return 1;
+  }
+  void addCondition(F& target, const std::string& name, std::vector<std::string>& result) {
+    spendDoubler(target, name, result);
+    target.conditions.add(name);
+    if (opts_.clock) if (const ConditionRule* cr = condRule(name); cr && cr->frames) target.numbUntil = now_ + *cr->frames;
+    result.push_back(target.name + ": " + name);
+  }
+  // Is this input disabled by a condition the actor holds? Returns the condition name.
+  std::optional<std::string> disabledBy(const F& f, const Move& m, const std::string& token) const {
+    for (const auto& c : f.conditions) {
+      const ConditionRule* cr = condRule(c);
+      if (!cr) continue;
+      for (const auto& d : cr->disables) {
+        if (d == m.kind) return c;
+        if (d == "limb" && m.kind != "throw") {
+          const std::size_t colon = c.find(':');
+          const std::string variant = colon == std::string::npos ? "" : c.substr(colon + 1);
+          const std::string digits = variant == "arms" ? "12" : variant == "legs" ? "34" : "";
+          const std::string last = token.substr(token.rfind('+') == std::string::npos ? 0 : token.rfind('+') + 1);
+          if (!digits.empty() && last.find_first_of(digits) != std::string::npos) return c;
+        }
+      }
+    }
+    return std::nullopt;
+  }
+  // Place stacks of `inf` from `src` on `target`, capped; dormant inflicts add dormant stacks.
+  void placeStacks(F& src, F& target, const Inflict& inf, Int amount, std::vector<std::string>& result) {
+    amount *= spendDoubler(target, inf.label, result);
+    Stack& st = target.stacks[inf.key];
+    st.by = src.id;
+    const Int before = st.n;
+    st.n = std::min(inf.max, st.n + amount);
+    const Int added = st.n - before;
+    if (inf.dormant) st.dormant += added;
+    std::string txt = inf.label + " " + std::to_string(st.n);
+    if (inf.dormant) txt += st.dormant == st.n ? " (dormant)" : " (" + std::to_string(st.n - st.dormant) + " active)";
+    if (added < amount) txt += ", " + std::to_string(amount - added) + " over the cap lost";
+    result.push_back(txt);
+  }
+  // Guard lost outside a block (drains, zones). A drain to 0 is a guard break.
+  void loseGuard(F& f, Int amount, std::vector<std::string>& result) {
+    if (amount <= 0) return;
+    f.guard -= amount;
+    if (f.guard <= 0) {
+      f.guard = rules_.guardBreakRefill;
+      const StateRule* st = rules_.states.find(rules_.guardBreakState);
+      f.vulnerable = Vuln{rules_.guardBreakState, st ? st->window : std::nullopt, st ? st->convertible : false, std::nullopt};
+      result.push_back(f.name + " guard break → " + rules_.guardBreakState + ", guard refills to " + std::to_string(rules_.guardBreakRefill));
+    }
+  }
+  void applyDrain(F& victim, const Move::Drain& d, Int mult, const std::string& what, std::vector<std::string>& result) {
+    if (auto rid = specialResource(victim)) {
+      const Int take = std::min(resOr0(victim, *rid), d.resource * mult);
+      victim.res[*rid] = resOr0(victim, *rid) - take;
+      clampRes(victim, *rid);
+      result.push_back(what + ": " + victim.name + " −" + std::to_string(take) + " " + *rid);
+    } else {
+      const Int take = victim.kit->guardMax * d.guardPercent * mult / 100;
+      result.push_back(what + ": " + victim.name + " guard −" + std::to_string(take));
+      loseGuard(victim, take, result);
+    }
+  }
+  // An input whiffed (or an empty slot, or a disabled input). A cited input whiffing again is Indicted.
+  void recordWhiff(F& f, const std::string& token, const Loc& loc, std::vector<std::string>& result) {
+    if (f.citation && f.citation->input == token) {
+      const F* by = fighter(f.citation->by);
+      const Citation* c = by && by->kit->citation ? &*by->kit->citation : nullptr;
+      bool live = true;
+      if (opts_.clock && c) live = now_ - f.citation->at <= c->frames;
+      else if (c) warnOnce("citation-untimed", IssueCode::UNTIMED, loc, "The Citation lasts " + std::to_string(c->frames) + "f, but steps carry no frame timing, so whether a whiff is inside the mark isn't checked.");
+      if (live && c) {
+        Int amount = c->amount;
+        const bool other = distinctConditions(f) - (f.indicted.empty() ? 0 : 1) > 0;
+        std::string why;
+        if (c->doubledIfConditioned && other) { amount *= 2; why = ", doubled (Σφάλμα: already holds a condition)"; }
+        amount *= spendDoubler(f, "Indicted", result);
+        f.indicted[token] += amount;
+        f.conditions.add("Indicted");
+        result.push_back(f.name + "'s " + token + " Indicted ×" + std::to_string(*f.indicted.find(token)) + why);
+      }
+    }
+    f.lastWhiff = token;
+  }
+  // Εξάντληση: an exchange between a noRest fighter and an opponent counts toward denying rest.
+  void countExchange(F& a, F& b, std::vector<std::string>& result) {
+    auto one = [&](F& src, F& other) {
+      if (!src.kit->noRest || src.group == other.group) return;
+      if (other.noRest) return;
+      if (++other.exchangesNoMove >= src.kit->noRest->exchanges) {
+        other.noRest = src.kit->noRest->name;
+        result.push_back(src.kit->noRest->name + ": " + other.name + " can't rest");
+      }
+    };
+    one(a, b); one(b, a);
+  }
+  void moved(F& f, std::vector<std::string>& result) {
+    f.exchangesNoMove = 0;
+    if (f.noRest) { result.push_back(*f.noRest + " clears"); f.noRest.reset(); }
+  }
+  void wantCheck(F& f, std::vector<std::string>& out) {
+    for (const auto& c : f.conditions.items()) {
+      const ConditionRule* cr = condRule(c);
+      if (cr && cr->clearsWhenFull && !hasDeficit(f)) { const std::string n = c; f.conditions.erase(n); out.push_back(f.name + "'s " + n + " clears (refilled)"); return; }
+    }
+  }
+  static bool targetedEffects(const Move& m) {
+    for (const auto& e : m.effects)
+      if (startsWith(e, "activate:") || e == "cite" || startsWith(e, "apply:") || startsWith(e, "zone:")) return true;
+    return false;
+  }
+  // Moves with no hitbox that act on a target: Ponos's trigger, the Citation, Need State, Public Verdict, Κενό.
+  // One that finds nothing to act on is a whiff (Combat State System → Exhaustion).
+  void stateEffects(F& actor, const Move& move, const std::string& token, const Step& step, const Loc& loc, std::vector<std::string>& result) {
+    const std::vector<F*> tgts = targetsOf(actor, step, loc);
+    if (tgts.empty()) return;
+    F& t = *tgts.front();
+    t.present = true;
+    stepBusy_ = true;
+    effort(actor);
+    bool acted = false;
+    std::string nothing;
+    for (const auto& e : move.effects) {
+      if (startsWith(e, "activate:")) {
+        const std::string key = e.substr(9);
+        Stack* st = t.stacks.find(key);
+        const Inflict* inf = inflictOf(&actor, key);
+        if (st && st->by == actor.id && st->dormant > 0) {
+          st->dormant = 0;
+          acted = true;
+          result.push_back(token + ": " + (inf ? inf->label : key) + " " + std::to_string(st->n) + " active on " + t.name +
+                           (inf && inf->startupPerStack ? " (+" + std::to_string(st->n * inf->startupPerStack) + "f startup)" : ""));
+        } else nothing = t.name + " has no dormant " + (inf ? inf->label : key);
+      } else if (e == "cite") {
+        if (t.lastWhiff) {
+          t.citation = CitationMark{*t.lastWhiff, actor.id, now_};
+          acted = true;
+          result.push_back(token + ": Citation marks " + t.name + "'s " + *t.lastWhiff +
+                           (actor.kit->citation ? " (" + std::to_string(actor.kit->citation->frames) + "f)" : ""));
+        } else nothing = t.name + " hasn't whiffed anything to cite";
+      } else if (startsWith(e, "apply:")) {
+        const std::string cond = e.substr(6);
+        const ConditionRule* cr = condRule(cond);
+        if (cr && cr->placedOn && *cr->placedOn == "deficit" && !hasDeficit(t)) nothing = t.name + " has no deficit";
+        else if (cr && cr->needsConditions && distinctConditions(t) < cr->needsConditions)
+          nothing = t.name + " holds " + std::to_string(distinctConditions(t)) + " distinct condition(s), needs " + std::to_string(cr->needsConditions);
+        else if (t.conditions.has(cond)) { acted = true; result.push_back(t.name + " already holds " + cond); }
+        else { addCondition(t, cond, result); acted = true; }
+      } else if (startsWith(e, "zone:")) {
+        const std::string zid = e.substr(5);
+        const Zone* z = actor.kit->zones.find(zid);
+        if (!z) { err(IssueCode::RULE_UNDEFINED, loc, actor.kit->character + " has no zone \"" + zid + "\"."); continue; }
+        t.zones.erase(std::remove_if(t.zones.begin(), t.zones.end(), [&](const ZoneIn& x) { return x.id == zid && x.by == actor.id; }), t.zones.end());
+        t.zones.push_back(ZoneIn{zid, actor.id, z->name, now_ + z->frames, z->guardPercentPerSecond, 0});
+        acted = true;
+        result.push_back(z->name + " placed on " + t.name + " (" + std::to_string(z->widths) + " widths, " + std::to_string(z->frames) + "f, guard −" +
+                         std::to_string(z->guardPercentPerSecond) + "%/s inside)");
+        if (!opts_.clock) warnOnce("zone-untimed", IssueCode::UNTIMED, loc, z->name + " drains guard per second, but steps carry no frame timing: the drain comes from zoneTick events.");
+      }
+    }
+    if (!acted) {
+      addExh(actor, rules_.exhaustion.whiff);
+      collapseCheck(actor);
+      result.push_back(token + " finds nothing (" + nothing + "): whiff");
+      actor.lastWhiff = token;
+    }
+  }
+
   static void koFighter(F& f, std::string where) {
     f.ko = true;
     f.koAt = std::move(where);
@@ -530,6 +787,14 @@ class Validator {
         if (F* f = fighter(ev.fighter)) { f->tier = ev.tier; result.push_back(f->name + " → Tier " + std::to_string(ev.tier)); }
       } else if (ev.type == "note") {
         result.push_back(ev.reason);
+      } else if (ev.type == "zoneTick") {
+        // Untimed only: the choreography says how much guard a zone took this beat. The clock computes it instead.
+        F* f = fighter(ev.fighter);
+        if (!f) { err(IssueCode::REQUIREMENT_UNMET, loc, "Zone tick names \"" + ev.fighter + "\", who isn't in this fight."); continue; }
+        if (f->zones.empty()) { err(IssueCode::REQUIREMENT_UNMET, loc, f->name + " takes a zone tick but isn't in a zone."); continue; }
+        if (opts_.clock) { result.push_back("zone tick (computed by the clock)"); continue; }
+        result.push_back(f->zones.front().name + " tick: " + f->name + " guard −" + std::to_string(ev.amount.value_or(0)));
+        loseGuard(*f, ev.amount.value_or(0), result);
       }
     }
   }
@@ -544,6 +809,7 @@ class Validator {
     }
     f.vulnerable.reset();
     f.adv.reset();
+    f.advVs = {};
   }
 
   // ---------- claims ----------
@@ -581,7 +847,15 @@ class Validator {
           if (f.ko && f.kit->koByHits) actual = str(f.kit->koByHits->label.value_or("KO"));
           else if (f.vulnerable) actual = str(f.vulnerable->state);
           else actual = f.ko ? str("KO") : null();
+        } else if (k == "indicted") {
+          Int n = 0;
+          for (const auto& [in, c] : f.indicted) n += c;
+          actual = num(n);
         } else if (f.res.contains(k)) actual = num(*f.res.find(k));
+        else if (k.size() > 6 && k.substr(k.size() - 6) == "Active" && anyKitInflicts(k.substr(0, k.size() - 6))) {
+          const Stack* s = f.stacks.find(k.substr(0, k.size() - 6));
+          actual = num(s ? s->n - s->dormant : 0);
+        }
         else if (anyKitInflicts(k)) { const Stack* s = f.stacks.find(k); actual = num(s ? s->n : 0); }
         else { err(IssueCode::LEDGER_MISMATCH, loc, what + ": " + f.name + " has no resource \"" + k + "\"."); continue; }
         if (!strictEq(actual, v)) {
@@ -682,6 +956,8 @@ class Validator {
         const bool paused = rules_.clock.neutralOnly && !carryNeutral_;
         // Exhaustion rest: restFrames with no attack, block or dash, then restDrainPerSecond.
         if (paused) {
+        } else if (f.noRest) {
+          f.restAcc = 0;  // Εξάντληση: no rest near Ponos
         } else if (f.exhaustion > 0 && now_ - f.lastEffort > ex.restFrames) {
           f.restAcc += ex.restDrainPerSecond;
           while (f.restAcc >= 60 && f.exhaustion > 0) { f.restAcc -= 60; --f.exhaustion; }
@@ -716,6 +992,30 @@ class Validator {
           if (below) ended.push_back(sid);
         }
         for (const auto& sid : ended) { f.inStates.erase(sid); f.drainAcc.erase(sid); notes.push_back(stateName(f, sid) + " ends"); }
+        // §6a timers: zones drain guard (% of max per second), marks and conditions expire.
+        for (auto& z : f.zones) {
+          z.acc += z.percent * f.kit->guardMax;
+          while (z.acc >= 6000) { z.acc -= 6000; std::vector<std::string> gb; loseGuard(f, 1, gb); notes.insert(notes.end(), gb.begin(), gb.end()); }
+        }
+        const auto zoneEnds = std::remove_if(f.zones.begin(), f.zones.end(), [&](const ZoneIn& z) { return now_ >= z.until; });
+        for (auto it = zoneEnds; it != f.zones.end(); ++it) notes.push_back(it->name + " on " + f.name + " ends");
+        f.zones.erase(zoneEnds, f.zones.end());
+        if (f.citation) if (const F* by = fighters_.find(f.citation->by); by && by->kit->citation && now_ - f.citation->at > by->kit->citation->frames) {
+          notes.push_back("Citation on " + f.name + "'s " + f.citation->input + " expires");
+          f.citation.reset();
+        }
+        for (auto& [key, st] : f.stacks) {
+          const Inflict* inf = inflictOf(fighters_.find(st.by), key);
+          if (inf && inf->dormantClearFrames && st.dormant > 0 && now_ - f.lastHit >= *inf->dormantClearFrames) {
+            notes.push_back(std::to_string(st.dormant) + " dormant " + inf->label + " on " + f.name + " clears");
+            st.n -= st.dormant; st.dormant = 0;
+          }
+        }
+        if (f.numbUntil && now_ >= *f.numbUntil) {
+          for (const auto& c : f.conditions.items()) if (const ConditionRule* cr = condRule(c); cr && cr->frames) { const std::string n = c; f.conditions.erase(n); notes.push_back(f.name + "'s " + n + " wears off"); break; }
+          f.numbUntil.reset();
+        }
+        wantCheck(f, notes);
       }
     }
     std::vector<std::string> parts;
@@ -742,7 +1042,8 @@ class Validator {
       if (f.effortMark) { f.lastEffort = end; f.restAcc = 0; }
       if (f.blockMark) { f.lastBlock = end; f.guardAcc = 0; }
       if (f.contactMark) f.lastContact = end;
-      f.effortMark = f.blockMark = f.contactMark = false;
+      if (f.hitMark) f.lastHit = end;
+      f.effortMark = f.blockMark = f.contactMark = f.hitMark = false;
     }
   }
   void collapseCheck(F& f) {
@@ -806,6 +1107,9 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
   if (outcome == Outcome::PerfectGuard && def.conditions.has("Shame")) {
     err(IssueCode::REQUIREMENT_UNMET, loc, def.name + " is under Shame and can't Perfect Guard.");
   }
+  if ((outcome == Outcome::Block || outcome == Outcome::PerfectGuard) && a.step->fromBehind) {
+    err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " comes from behind " + def.name + ": guard covers the front arc only.");
+  }
   if (outcome == Outcome::Hit && move.airTargetOnly && !def.airborne) {
     err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " only connects against an airborne target, and " + def.name + " is grounded.");
   }
@@ -816,9 +1120,11 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
     case Outcome::Whiff:
       addExh(att, ex.whiff);
       collapseCheck(att);
-      att.adv.reset(); def.adv.reset();
+      resetAdv(att, def);
       if (def.vulnerable && !fromDefender) def.vulnerable.reset();
       result.push_back(who + a.token + " whiffs");
+      recordWhiff(att, a.token, loc, result);
+      countExchange(att, def, result);
       return;
     case Outcome::Interrupted:
       if (ex.interrupted) addExh(att, *ex.interrupted);
@@ -853,7 +1159,8 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
           if (auto note = storeMove(def, att, a.token)) result.push_back(def.name + " " + *note);
         result.push_back(fromDefender ? "Perfect Guards " + att.name + "'s " + a.token : a.token + " Perfect Guarded");
       }
-      if (blockAdv) { att.adv = *blockAdv; def.adv = -*blockAdv; }
+      if (blockAdv) setAdv(att, def, *blockAdv);
+      countExchange(att, def, result);
       if (def.guard <= 0) {
         def.guard = rules_.guardBreakRefill;
         const StateRule* st = rules_.states.find(rules_.guardBreakState);
@@ -866,6 +1173,15 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
     case Outcome::Hit: {
       const bool hit = outcome == Outcome::Hit;
       att.contactMark = def.contactMark = true;
+      if (hit) def.hitMark = true;
+      const bool conditioned = distinctConditions(def) > 0;
+      // Στέρηση: hitting this fighter costs the attacker, checked at contact before the hit's own effects.
+      if (hit && def.kit->whenHit) applyDrain(att, def.kit->whenHit->drain, 1, def.kit->whenHit->name, result);
+      bool stackBonus = false;
+      if (move.stackBonus) {
+        const Stack* st = def.stacks.find(move.stackBonus->inflict);
+        stackBonus = hit && st && st->n - st->dormant >= move.stackBonus->active;
+      }
       if (!hit) {
         resourceEvent(def, "absorb", loc);
         if (!rules_.armourDamagePercent)
@@ -908,7 +1224,12 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       // which stays inside 64 bits for any damage below ~10⁶.
       Int numer = dmgRaw * (Fixed::kScale + bonus.raw);
       Int denom = Fixed::kScale * Fixed::kScale;
-      if (converting) { numer *= rules_.conversionMultiplier.raw; denom *= Fixed::kScale; }
+      {
+        Fixed mult = converting ? rules_.conversionMultiplier : Fixed{Fixed::kScale};
+        // Ζυγός at full Burden: its multiplier doesn't stack with a conversion's (the larger one applies).
+        if (stackBonus && move.stackBonus->multiplier.raw > mult.raw) mult = move.stackBonus->multiplier;
+        if (mult.raw != Fixed::kScale) { numer *= mult.raw; denom *= Fixed::kScale; }
+      }
       if (!hit && rules_.armourDamagePercent) { numer *= *rules_.armourDamagePercent; denom *= 100; }
       if (a.enhanced && a.enhanced->damagePercent != 100) { numer *= a.enhanced->damagePercent; denom *= 100; }
       const Int total = rules_.damageRoundsDown ? numer / denom : roundHalfUp(numer, denom);
@@ -929,7 +1250,27 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
         if (auto note = storeMove(att, def, def.last->input)) result.push_back(*note);
         def.last->outcome.reset();
       }
+      std::vector<std::string> later;  // §6a effects, reported after the hit itself
       if (hit) {
+        for (const auto& c : att.conditions.items()) {
+          const ConditionRule* cr = condRule(c);
+          if (cr && cr->clearsOnCleanHit) { const std::string n = c; att.conditions.erase(n); later.push_back(att.name + " lands clean: " + n + " clears"); break; }
+        }
+        for (const auto& inf : att.kit->inflicts) {
+          if (inf.on != "hit") continue;
+          if (!inf.inputs.empty() && std::find(inf.inputs.begin(), inf.inputs.end(), a.token) == inf.inputs.end()) continue;
+          placeStacks(att, def, inf, inf.amount, later);
+        }
+        if (truthy(move.appliesOnHit)) addCondition(def, *move.appliesOnHit, later);
+        // Hitting the placer while any of their stacks is active clears every one of them (Burden).
+        for (const auto& inf : def.kit->inflicts) {
+          if (!inf.clearsWhenSourceHit) continue;
+          bool anyActive = false;
+          for (const auto& [id, f] : fighters_) if (const Stack* st = f.stacks.find(inf.key); st && st->by == def.id && st->n - st->dormant > 0) anyActive = true;
+          if (!anyActive) continue;
+          for (auto& [id, f] : fighters_) if (const Stack* st = f.stacks.find(inf.key); st && st->by == def.id) f.stacks.erase(inf.key);
+          later.push_back(def.name + " hit while " + inf.label + " is active: every stack is lost");
+        }
         resourceEvent(att, "hit", loc);
         if (converting) resourceEvent(att, "convert:" + v->state, loc);
         if (move.onHitGain) for (const auto& [rid, g] : *move.onHitGain) { att.res[rid] = resOr0(att, rid) + g; clampRes(att, rid); }
@@ -952,6 +1293,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
         const std::string dmgText = std::to_string(total) + (converting ? " (conversion ×" + formatFixed(rules_.conversionMultiplier) + " on " + v->state + ")" : "");
         result.push_back(a.token + " " + (hit ? "hits" : "absorbed") + " for " + dmgText);
       }
+      result.insert(result.end(), later.begin(), later.end());
 
       // KO
       bool koNow = false;
@@ -977,8 +1319,13 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       std::optional<RangeGate> splatRange;
       if (converting) state = env && env->terminal ? *env->terminal : std::string("softKD");  // `??`: an empty string is kept
       else if (a.step->counterHit && truthy(move.counterHitState)) state = move.counterHitState;
+      else if (conditioned && truthy(move.hitStateIfConditioned)) state = move.hitStateIfConditioned;
       else if (truthy(move.hitState)) state = move.hitState;
       else if (env && truthy(env->terminal)) state = env->terminal;
+      if (stackBonus && move.stackBonus->hitState) {
+        state = move.stackBonus->hitState;
+        result.push_back(std::to_string(move.stackBonus->active) + " active " + move.stackBonus->inflict + " on " + def.name);
+      }
       if (!truthy(state) && !move.onHit && !move.onHitGain) {
         warnOnce("state-" + att.kit->id + "-" + a.token, IssueCode::RULE_UNDEFINED, loc,
                  att.kit->character + " " + a.token + " has no hit state or hit advantage; set env.terminal on the step.");
@@ -1012,22 +1359,27 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       if (truthy(state) && rules_.states.find(*state)) {
         setVulnerableFromState(def, *state);
         if (splatRange && !splatRange->reachable && *state == "wallSplat") def.vulnerable->outOfRange = splatRange->text;
-        att.adv.reset(); def.adv.reset();
+        resetAdv(att, def);
         result.push_back("→ " + *state);
       } else if (truthy(state) && rules_.terminal.find(*state)) {
         const Terminal& t = *rules_.terminal.find(*state);
-        att.adv = t.advantage; def.adv = -t.advantage;
+        setAdv(att, def, t.advantage);
         if (*state != "wallBreak") def.vulnerable = Vuln{"downed", std::nullopt, false, std::nullopt};
         result.push_back("→ " + *state);
       } else if (move.onHit) {
-        const Int adv = *move.onHit - a.recoveryPenalty;
-        att.adv = adv; def.adv = -adv;
+        setAdv(att, def, *move.onHit - a.recoveryPenalty);
       }
+      countExchange(att, def, result);
       if (hit && move.hasHitEffect("rebound")) {
         att.airborne = true;
         att.rebound = true;
         att.landingDue.reset();
         result.push_back("Rebound available");
+      }
+      // Drains last, so a drain to 0 guard breaks after the hit's own state (Penia's Collector, Famine's Reach).
+      if (hit && move.drain) {
+        const Int mult = move.drain->doubledUnder && def.conditions.has(*move.drain->doubledUnder) ? 2 : 1;
+        applyDrain(def, *move.drain, mult, a.token + (mult == 2 ? " (doubled under " + *move.drain->doubledUnder + ")" : ""), result);
       }
       return;
     }
@@ -1063,6 +1415,7 @@ Report Validator::run() {
       f.guard = entry.start.guard;
       f.exhaustion = entry.start.exhaustion;
       for (const auto& c : entry.start.conditions) f.conditions.add(c);
+      f.present = entry.start.present;
       updateStage(f);
       fighters_.set(id, std::move(f));
     }
@@ -1127,8 +1480,10 @@ Report Validator::run() {
     const Round& round = fight_.rounds[ri];
     const Loc rloc{static_cast<Int>(ri + 1), round.name, std::nullopt, std::nullopt, std::nullopt, false};
     if (fight_.roundMode == "rounds" && ri > 0) {
-      for (auto& [id, f] : fighters_)
+      for (auto& [id, f] : fighters_) {
         for (const auto& [rid, def] : f.resDefs) if (def.resetsAtRoundStart) f.res[rid] = def.start.value_or(0);
+        if (const ConditionRule* cr = condRule("Indicted"); cr && cr->clearsAtRoundEnd && !f.indicted.empty()) { f.indicted = {}; f.conditions.erase("Indicted"); }
+      }
     }
     bool prevHadKO = false;
     if (ri > 0)
@@ -1137,7 +1492,7 @@ Report Validator::run() {
     if (round.sets || prevHadKO) {
       for (auto& [id, f] : fighters_) {
         f.airborne = false; f.airUsed = false; f.rebound = false; f.landingDue.reset();
-        f.vulnerable.reset(); f.adv.reset(); f.guarding = false; f.lastPG = false;
+        f.vulnerable.reset(); f.adv.reset(); f.advVs = {}; f.guarding = false; f.lastPG = false;
       }
     }
     if (round.sets) {
@@ -1214,8 +1569,20 @@ Report Validator::run() {
       }
       F& actor = *actorP;
 
-      if (opts_.checkClaims && step.at && actor.adv != step.at) {
-        err(IssueCode::ADVANTAGE_MISMATCH, loc, actor.name + " claimed to act at " + fmt(*step.at) + ", computed " + (actor.adv ? fmt(*actor.adv) : "unknown") + ".");
+      if (opts_.checkClaims && step.at) {
+        // Per-pair fights check `at` against the step's target (or the only present opponent).
+        const F* on = nullptr;
+        if (fight_.perPairAdvantage) {
+          if (truthy(step.target)) on = fighter(*step.target);
+          else {
+            std::vector<const F*> opp;
+            for (const auto& [id, f] : fighters_) if (f.group != actor.group && f.present) opp.push_back(&f);
+            if (opp.size() == 1) on = opp.front();
+          }
+        }
+        const std::optional<Int> have = advOn(actor, on);
+        if (have != step.at)
+          err(IssueCode::ADVANTAGE_MISMATCH, loc, actor.name + " claimed to act at " + fmt(*step.at) + (on && fight_.perPairAdvantage ? " on " + on->name : "") + ", computed " + (have ? fmt(*have) : "unknown") + ".");
       }
       const std::string koKey = std::to_string(loc.round) + ":" + actor.id;
       if (actor.ko && !koReported_.count(koKey)) {
@@ -1228,6 +1595,7 @@ Report Validator::run() {
 
       actor.guarding = false;
       actor.vulnerable.reset();  // acting means they're out of it
+      if (!actor.present) { actor.present = true; result.push_back(actor.name + " enters the fight"); }
 
       std::vector<Attack> attacks;
       bool tokenFailed = false;
@@ -1260,6 +1628,7 @@ Report Validator::run() {
             continue;
           }
           if (mv->dash) { addExh(actor, rules_.exhaustion.dash); effort(actor); collapseCheck(actor); }
+          if (mv->moves) moved(actor, result);
           if (mv->guarding) actor.guarding = true;
           if (token != "—" && token != "guard" && actor.airborne) { actor.airborne = false; actor.airUsed = false; actor.rebound = false; }
           continue;
@@ -1270,7 +1639,10 @@ Report Validator::run() {
           bool any = false;
           for (const Move* m : variants) if (m->tier <= actor.tier) any = true;
           if (any) err(IssueCode::REQUIREMENT_UNMET, loc, "Expected " + token + " to be an empty slot, but " + actor.name + "'s kit has it at this tier.");
-          else result.push_back(token + ": empty slot, nothing comes out");
+          else {
+            result.push_back(token + ": empty slot, nothing comes out");
+            recordWhiff(actor, token, loc, result);  // an empty slot counts as a whiff, at no Exhaustion cost
+          }
           continue;
         }
         if (variants.empty()) {
@@ -1308,6 +1680,16 @@ Report Validator::run() {
           continue;
         }
         const Move& move = *movePtr;
+        if (auto by = disabledBy(actor, move, token)) {
+          // A disabled input counts as a whiff (Shame: no parry; Numb: one limb pair).
+          addExh(actor, rules_.exhaustion.whiff);
+          collapseCheck(actor);
+          effort(actor);
+          result.push_back(token + ": disabled by " + *by + ", nothing comes out (whiff)");
+          recordWhiff(actor, token, loc, result);
+          if (const ConditionRule* cr = condRule(*by); cr && cr->clearsOnUse) { actor.conditions.erase(*by); actor.numbUntil.reset(); result.push_back(*by + " clears"); }
+          continue;
+        }
         const OrderedSet statesAtStart = actor.inStates;
         // costs: base, state override, state per-use
         OrderedMap<Int> cost = move.cost;
@@ -1381,7 +1763,8 @@ Report Validator::run() {
           if (opts_.checkClaims && step.startup && tokens.back() == token && su.total && *su.total != *step.startup) {
             err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f, computed " + std::to_string(*su.total) + "f" + modsText + ".");
           }
-          if (!entersState && !respawns) result.push_back(token == "R1" && enterAir ? "Sky Step" : move.hasEffect("jump") ? "jumps" : token);
+          if (!entersState && !respawns && !targetedEffects(move)) result.push_back(token == "R1" && enterAir ? "Sky Step" : move.hasEffect("jump") ? "jumps" : token);
+          if (targetedEffects(move)) stateEffects(actor, move, token, step, loc, result);
           continue;
         }
         const std::vector<F*> tgts = targetsOf(actor, step, loc);
@@ -1405,7 +1788,12 @@ Report Validator::run() {
           a.startup = su.total;
           a.recoveryPenalty = rules_.recoveryPenaltyAffectsAdvantage ? stageOf(actor).recovery.value_or(0) : 0;
           a.stageRecovery = stageOf(actor).recovery.value_or(0);
-          a.advAtStart = actor.adv;
+          a.advAtStart = advOn(actor, target);
+          target->present = true;
+          if (const Int* n = actor.indicted.find(token)) if (const ConditionRule* cr = condRule("Indicted"); cr && cr->recoveryPerStack) {
+            a.stageRecovery += *n * cr->recoveryPerStack;
+            if (rules_.recoveryPenaltyAffectsAdvantage) a.recoveryPenalty += *n * cr->recoveryPerStack;
+          }
           a.wasVulnerable = target->vulnerable;
           for (const auto& sid : statesAtStart)
             if (const KitState* st = actor.kit->states.find(sid)) if (const auto* en = st->enhances.find(token)) { a.enhanced = *en; break; }
@@ -1433,8 +1821,15 @@ Report Validator::run() {
         }
         if (!p) err(IssueCode::UNRESOLVED_ATTACK, loc, std::string("Resolves \"") + outcomeName(*step.resolves) + "\", but there's no pending attack to resolve.");
         else {
-          const Attack copy = *p;
+          Attack copy = *p;
           removePending(copy.serial);
+          if (step.bodyBlock) {
+            // Bodies block: the actor steps into the attack's path and takes it instead.
+            result.push_back(actor.name + " steps into " + copy.attacker->name + "'s " + copy.token + " (bodies block)");
+            copy.target = &actor;
+            copy.wasVulnerable = actor.vulnerable;
+            copy.advAtStart = advOn(*copy.attacker, &actor);
+          }
           applyOutcome(copy, *step.resolves, loc, result, copy.attacker != &actor);
           if (opts_.clock) stepFrames = std::max(stepFrames, attackFrames(copy, *step.resolves, loc));
         }
@@ -1442,11 +1837,15 @@ Report Validator::run() {
       if (step.interrupts) {
         const Attack* p = nullptr;
         for (const auto& x : pendings_) if (x.target == &actor) { p = &x; break; }
+        // Multi-fighter: a third party can interrupt an attack aimed at someone else by hitting its attacker.
+        if (!p && !attacks.empty()) for (const auto& x : pendings_) if (x.attacker == attacks.front().target) { p = &x; break; }
         if (!p) err(IssueCode::UNRESOLVED_ATTACK, loc, "Interrupts, but there's no pending attack on " + actor.name + " to interrupt.");
         else if (attacks.empty()) err(IssueCode::REQUIREMENT_UNMET, loc, "Interrupts with no attack.");
         else {
           const Attack theirsA = *p;
           const Attack& mine = attacks.front();
+          if (mine.move->kind == "parry" && theirsA.step->fromBehind)
+            err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " can't parry " + theirsA.token + ": it comes from behind, outside the front arc.");
           const Int behind = theirsA.advAtStart && *theirsA.advAtStart < 0 ? -*theirsA.advAtStart : 0;
           if (theirsA.startup && mine.startup && !(*mine.startup < *theirsA.startup + behind)) {
             err(IssueCode::REQUIREMENT_UNMET, loc,
@@ -1510,6 +1909,19 @@ Report Validator::run() {
           err(IssueCode::ADVANTAGE_MISMATCH, loc, f->name + " claimed " + fmt(v) + ", computed " + (f->adv ? fmt(*f->adv) : "unknown") + why + ".");
         }
       }
+      if (opts_.checkClaims) for (const auto& [fid, row] : step.advVs) {
+        F* f = fighter(fid);
+        if (!f) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "Advantage claim for \"" + fid + "\", who isn't in this fight."); continue; }
+        for (const auto& [oid, v] : row) {
+          F* o = fighter(oid);
+          if (!o) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "Advantage claim on \"" + oid + "\", who isn't in this fight."); continue; }
+          if (!fight_.perPairAdvantage) { err(IssueCode::ADVANTAGE_MISMATCH, loc, "advVs needs \"advantage\": \"perPair\" on the fight."); break; }
+          const std::optional<Int> have = advOn(*f, o);
+          if (have != v)
+            err(IssueCode::ADVANTAGE_MISMATCH, loc, f->name + " on " + o->name + " claimed " + (v ? fmt(*v) : "none") + ", computed " + (have ? fmt(*have) : "none") + ".");
+        }
+      }
+      for (auto& [id, f] : fighters_) wantCheck(f, result);
       checkClaims(step.claims, loc, "Step " + stepText(step.n));
       checkArenaClaims(step.arena, loc);
       pushRow(actor.name);

@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "momus",
+  "character": "Momus",
+  "status": "from-notion",
+  "source": {
+    "page": "Momus / Move Grid",
+    "url": "https://app.notion.com/p/36b0596e1aaa81218fd7fda3744e8e7d",
+    "edited": "2026-12-17"
+  },
+  "damageModel": "punisher",
+  "health": {
+    "max": 100
+  },
+  "guard": {
+    "max": 100
+  },
+  "citation": {
+    "frames": 600,
+    "amount": 1,
+    "doubledIfConditioned": true,
+    "notes": "Σφάλμα: a new Indicted stack counts double if the target holds another condition"
+  },
+  "gaps": [
+    "Public Verdict's 30f recovery on a miss isn't on the clock yet (state moves take their startup)."
+  ],
+  "moves": [
+    {
+      "input": "1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 10,
+      "onBlock": -2,
+      "onHit": 4,
+      "damage": 5,
+      "guardDamage": 4,
+      "provisional": [
+        "damage",
+        "guardDamage"
+      ]
+    },
+    {
+      "input": "f+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 11,
+      "name": "Error Compounded",
+      "onBlock": -6,
+      "onHit": 2,
+      "hitStateIfConditioned": "launch",
+      "damage": 7,
+      "guardDamage": 4,
+      "provisional": [
+        "damage",
+        "guardDamage"
+      ]
+    },
+    {
+      "input": "2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 16,
+      "onBlock": -11,
+      "hitState": "softKD",
+      "damage": 11,
+      "guardDamage": 10,
+      "provisional": [
+        "damage",
+        "guardDamage"
+      ]
+    },
+    {
+      "input": "R1",
+      "tier": 1,
+      "kind": "state",
+      "startup": 6,
+      "name": "Μῶμος (The Citation)",
+      "effects": [
+        "cite"
+      ],
+      "notes": "Ranged, no hitbox. Marks the target's last whiffed input"
+    },
+    {
+      "input": "3",
+      "tier": 2,
+      "kind": "state",
+      "startup": 20,
+      "name": "Δημόσια Ετυμηγορία (Public Verdict)",
+      "effects": [
+        "apply:Shame"
+      ],
+      "whiffRecovery": 30,
+      "notes": "Unblockable, full range. Lands only on 2+ distinct conditions"
+    }
+  ]
+}

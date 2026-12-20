@@ -77,7 +77,7 @@ if(BUILD_TESTING)
   target_include_directories(catch2_main SYSTEM PUBLIC third_party)
   unbounded_sanitize(catch2_main)
 
-  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp)
+  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp)
   target_link_libraries(unbounded_tests PRIVATE unbounded_io catch2_main)
   target_compile_definitions(unbounded_tests PRIVATE UNBOUNDED_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   unbounded_warnings(unbounded_tests)

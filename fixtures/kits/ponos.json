@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "id": "ponos",
+  "character": "Ponos",
+  "status": "from-notion",
+  "source": {
+    "page": "Ponos / Move Grid",
+    "url": "https://app.notion.com/p/36b0596e1aaa819dae99ce639775f017",
+    "edited": "2026-12-17"
+  },
+  "damageModel": "grab engine",
+  "health": {
+    "max": 100
+  },
+  "guard": {
+    "max": 100
+  },
+  "inflicts": [
+    {
+      "key": "burden",
+      "label": "Burden",
+      "on": "hit",
+      "inputs": [
+        "1",
+        "2",
+        "3"
+      ],
+      "amount": 1,
+      "max": 3,
+      "startupPerStack": 2,
+      "dormant": true,
+      "clearsWhenSourceHit": true,
+      "dormantClearFrames": 180,
+      "countsAsCondition": true,
+      "notes": "Stacks placed while Burden is active stay dormant; stacks over 3 are lost (trio fight decisions)"
+    }
+  ],
+  "noRest": {
+    "name": "Εξάντληση",
+    "exchanges": 3
+  },
+  "gaps": [
+    "Εξάντληση is \"no rest within ~2 widths\" on the grid (2026-10-19) but \"no rest after three exchanges without moving\" in the trio ledger. With no positions the engine uses the exchange count.",
+    "Throw (1+2) damage 15 and every guard-damage value are the trio fight's provisional numbers.",
+    "Ζυγός's guard damage isn't on the grid (heavy default 10).",
+    "Labor Circuit is a route, not a move."
+  ],
+  "moves": [
+    {
+      "input": "1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 13,
+      "onBlock": -3,
+      "onHit": 3,
+      "damage": 6,
+      "guardDamage": 4,
+      "provisional": [
+        "damage",
+        "guardDamage"
+      ]
+    },
+    {
+      "input": "2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 20,
+      "onBlock": -12,
+      "hitState": "stagger",
+      "damage": 12,
+      "guardDamage": 10,
+      "provisional": [
+        "damage",
+        "guardDamage"
+      ],
+      "notes": "Stagger guarantees Δέσιμο or the R1 trigger, not both"
+    },
+    {
+      "input": "1+2",
+      "tier": 0,
+      "kind": "throw",
+      "startup": 14,
+      "hitState": "hardKD",
+      "damage": 15,
+      "provisional": [
+        "damage"
+      ]
+    },
+    {
+      "input": "R1",
+      "tier": 1,
+      "kind": "state",
+      "startup": 8,
+      "name": "Πόνος",
+      "effects": [
+        "activate:burden"
+      ],
+      "notes": "No hitbox. Activates all dormant Burden on the target. An empty trigger is a whiff"
+    },
+    {
+      "input": "3",
+      "tier": 2,
+      "kind": "throw",
+      "startup": 16,
+      "name": "Δέσιμο",
+      "onHit": 8,
+      "damage": 8,
+      "whiffRecovery": 36,
+      "grab": true,
+      "provisional": [
+        "damage"
+      ],
+      "notes": "Chain grab, ~2 widths. Pull, +8"
+    },
+    {
+      "input": "d+3",
+      "tier": 2,
+      "kind": "strike",
+      "startup": 26,
+      "name": "Ζυγός",
+      "onBlock": -18,
+      "hitState": "softKD",
+      "damage": 16,
+      "guardDamage": 10,
+      "provisional": [
+        "damage",
+        "guardDamage"
+      ],
+      "stackBonus": {
+        "inflict": "burden",
+        "active": 3,
+        "hitState": "hardKD",
+        "multiplier": 2.25
+      },
+      "notes": "Overhead. At 3 active Burden on the body it hits: hard KD, ×2.25 (doesn't stack with a conversion's ×2.25)"
+    }
+  ]
+}

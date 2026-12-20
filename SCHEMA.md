@@ -165,7 +165,31 @@ Rest, regen and decay count from the **end** of the step that reset them. Each f
 | State drain | — | `drainPerSecond` while in the state. The state ends below `exitBelow` (or at 0) |
 | Collapse | reaching 100 | `clock.collapse.frames` on one knee, then Exhaustion `returnsTo` |
 
-Not timed yet: holding a stance (2%/s), condition timers (Burden, Numb, Wither, Pinned), recoverable health from armour.
+Not timed yet: holding a stance (2%/s), Wither and Pinned, recoverable health from armour. Timed since §6a: Κενό (drain and 600f), the Citation (600f), dormant Burden (180f without a hit), Numb (120f) and Want clearing on refill.
+
+## 3c. Multi-fighter (§6a, 2026-12-20)
+
+**Fight.** `"advantage": "perPair"` stores advantage per (attacker, defender). `at` is checked against the step's `target` (or the only present opponent). `advVs` claims a pair: `{ "zeus": { "ponos": 5, "penia": null } }` (null = none). A hit changes only the two fighters' pair. A fighter with `start.present: false` isn't a default target until they act or are targeted.
+
+**Step.** `fromBehind` puts the attack outside the defender's front arc, so it can't be blocked, Perfect Guarded or parried. `bodyBlock` on a resolving step (with `resolvesFor`) makes the actor take the pending attack instead (bodies block). Event `zoneTick` (`fighter`, `amount`) applies a zone's guard drain untimed. The clock ignores it and computes the drain itself. A third party can `interrupts` an attack aimed at someone else by hitting its attacker.
+
+**Rules: `conditions`.** These come from the Conditions table. The engine knows each flag:
+
+| Flag | Meaning |
+| --- | --- |
+| `countExcludes` | Not counted as conditions (Winded, Collapse). Spent counts. Dormant-type stacks with `countsAsCondition` count once |
+| `doublesNext` | The next condition applied (stacks, Indicted, another condition) is doubled, then this one is spent (Want) |
+| `placedOn: "deficit"` | Lands only if the target's special resource (else guard) is below full |
+| `needsConditions` | Lands only on this many distinct conditions (Shame) |
+| `disables` | Move kinds (`parry`), `perfectGuard`, or `limb` (a `Name:arms`/`Name:legs` variant: inputs ending in 1/2 or 3/4, throws excepted). A disabled input is a whiff (8%) and counts for the Citation |
+| `clearsOnCleanHit`, `clearsWhenFull`, `clearsOnUse`, `clearsAtRoundEnd`, `frames` | When it clears (`frames` on the clock only) |
+| `recoveryPerStack` | Indicted: + recovery on the indicted input (and advantage, if stage recovery affects advantage) |
+
+**Kit.** `inflicts[]` gains `on: "hit"` with `inputs`, `dormant` (placed dormant; `activate:<key>` makes them active; only active stacks add startup), `clearsWhenSourceHit` (every stack is lost when the placer is hit while any is active), `dormantClearFrames` (clock) and `countsAsCondition`. Claims: `burden` (all stacks), `burdenActive`, `indicted` (all stacks). `whenHit.drain` (Στέρηση), `zones.<id>` (`frames`, `guardPercentPerSecond`, `widths`), `citation` (`frames`, `amount`, `doubledIfConditioned` = Σφάλμα), `noRest` (`exchanges`: Εξάντληση). Movement tokens with `moves: true` clear it.
+
+**Move.** `drain` (`resource`, `guardPercent`, `doubledUnder`; on hit, after the hit's own state, so a drain to 0 guard breaks), `hitStateIfConditioned` (Error Compounded), `stackBonus` (`inflict`, `active`, `hitState`, `multiplier`; doesn't stack with a conversion's multiplier), `appliesOnHit` (`Numb:arms`). State moves with no hitbox take effects that act on their target: `activate:<key>`, `cite`, `apply:<condition>` and `zone:<id>`. One that finds nothing is a whiff.
+
+Report rows add `advVs` (per-pair fights) and `marks` (Citation, zones, Indicted inputs, Εξάντληση, not yet present) only when they're non-empty, so older reports are byte-identical.
 
 ## 4. Report
 

@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "penia",
+  "character": "Penia",
+  "status": "from-notion",
+  "source": {
+    "page": "Penia / Move Grid",
+    "url": "https://app.notion.com/p/36b0596e1aaa81c0855ec2362db9f21c",
+    "edited": "2026-12-17"
+  },
+  "damageModel": "none to speak of",
+  "health": {
+    "max": 100
+  },
+  "guard": {
+    "max": 100
+  },
+  "whenHit": {
+    "name": "Στέρηση",
+    "drain": {
+      "resource": 15,
+      "guardPercent": 7
+    }
+  },
+  "zones": {
+    "kenó": {
+      "name": "Κενό",
+      "frames": 600,
+      "guardPercentPerSecond": 3,
+      "widths": 2
+    }
+  },
+  "gaps": [
+    "The Collector's guard damage on block isn't on the grid (treated as undefined).",
+    "What she takes feeds her: Penia has no resource to receive it yet.",
+    "The Empty Hand's 20% guard punish isn't modelled.",
+    "Κενό has no positions: the target is treated as standing in it until it expires."
+  ],
+  "moves": [
+    {
+      "input": "1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 10,
+      "onBlock": -1,
+      "onHit": 3,
+      "damage": 4,
+      "guardDamage": 4,
+      "provisional": [
+        "damage",
+        "guardDamage"
+      ]
+    },
+    {
+      "input": "2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 17,
+      "onBlock": -10,
+      "hitState": "softKD",
+      "damage": 8,
+      "guardDamage": 10,
+      "provisional": [
+        "damage",
+        "guardDamage"
+      ]
+    },
+    {
+      "input": "1+2",
+      "tier": 0,
+      "kind": "throw",
+      "startup": 12,
+      "name": "Famine's Reach",
+      "hitState": "softKD",
+      "damage": 6,
+      "drain": {
+        "resource": 25,
+        "guardPercent": 12
+      },
+      "provisional": [
+        "damage"
+      ]
+    },
+    {
+      "input": "R1",
+      "tier": 1,
+      "kind": "state",
+      "startup": 10,
+      "name": "Πενία",
+      "effects": [
+        "apply:Want"
+      ],
+      "notes": "Need State. Lands only on a deficit"
+    },
+    {
+      "input": "3",
+      "tier": 2,
+      "kind": "strike",
+      "startup": 9,
+      "name": "Εκτόπιση (The Collector)",
+      "onBlock": 0,
+      "onHit": 2,
+      "damage": 0,
+      "drain": {
+        "resource": 15,
+        "guardPercent": 7,
+        "doubledUnder": "Want"
+      }
+    },
+    {
+      "input": "d+3",
+      "tier": 2,
+      "kind": "state",
+      "startup": 22,
+      "name": "Κενό",
+      "effects": [
+        "zone:kenó"
+      ]
+    },
+    {
+      "input": "f+3",
+      "tier": 2,
+      "kind": "state",
+      "startup": 14,
+      "name": "The Empty Hand",
+      "whiffRecovery": 18,
+      "notes": "Deliberate whiff. Anyone who hits her during it loses 20% guard (not modelled)"
+    }
+  ]
+}

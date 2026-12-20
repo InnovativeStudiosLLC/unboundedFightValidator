@@ -92,6 +92,19 @@ Fight Ledger No. 5, beat tables approved 2026-12-15. The new Zelus kit comes fro
 
 **Your call:** the guard-break route needs one of these: slower regen (5/s, or a longer delay), regen only in neutral (not while attacking), or Zeus vs. Bia beats that let time pass less. The same choice decides how much Exhaustion matters at all, since rest clears it fast between exchanges.
 
+## What the trio fight showed (§6a, 2026-12-20)
+
+Zeus vs. Ponos, Penia & Momus (Ledger No. 3), encoded from the tables approved 2026-10-18, **passes untimed**: every health, guard, Burden, condition and per-pair advantage claim matches. The fixture is `DRAFT` and not pinned as a golden. The choreography session owns it.
+
+1. **Εξάντληση conflicts.** Ponos's grid (2026-10-19) says "no rest within ~2 widths of him". The ledger and the handoff say "no rest after three exchanges without moving". With no positions, the engine counts exchanges, so it switches on at Phase 1 #3, not Phase 2 #12 as the ledger says. Phase 3's sidestep clears it, and it comes back at #16. Untimed, it changes no numbers. **Needs Jacob:** pick one rule.
+2. **Κενό is a net gain in neutral.** Under the provisional regen (+10/s after 60f without blocking), its −3%/s drain only bites while the target keeps blocking. On the clock, the trio fight's guard drifts 1–5 points high per beat, the same drift as Bia's #29 and the crown fight. Should a zone also stop regen?
+3. **Ζυγός on a launched target.** The ledger's 16 × 2.25 = 36 means the Burden ×2.25 and the conversion ×2.25 don't stack. The engine takes the larger. Confirm.
+4. **Third-party interrupts.** Penia interrupts Zeus's launcher aimed at Ponos by hitting Zeus. The engine now finds a pending attack by its attacker, not only by its target.
+5. **Hits don't touch other pairs.** When Penia hits Zeus, his +5 on Ponos stays. That's what the ledger assumes (Phase 2 #1–#2). In the 3D game, hitstun would cost him that advantage. Worth a rule.
+6. **"Special resource" for Want and the drains** means the first resource the fighter has at their tier. Zeus at Tier 0 has none (Storm Charge is Tier 4), so it's guard. The ledger's "no special resource counts as zero" reading lands Want the same way here, but it would land on a fighter at full guard, and this rule wouldn't.
+7. **Leonidas** joins with `present: false`, takes Ζυγός via `bodyBlock`, and keeps the crown kit's 100 health (the trio fight flagged that he had none).
+8. **Aspasia** is in as a Tier 0–2 kit with Numb. The Ledger (R1), registration, Exchange, Πρόσχημα and Λιποθυμία's Winded crumple aren't modelled yet. The First Revolt will need them.
+
 ## How Notion maps to the schema
 
 | Notion | Schema |
@@ -126,7 +139,7 @@ Fight Ledger No. 5, beat tables approved 2026-12-15. The new Zelus kit comes fro
 8. **Floor rules disagree.** Zeus's grid still says R1→f+2 "floor breaks on already-spent floor". The Combat State System says that's superseded by cracks and craters. The validator follows cracks, and the Zeus grid line is stale.
 9. **Crack limits per layer** (3 for Section A, 2 for the pit floor) come from the fight page, not a shared arena spec. The pit lip's name ("A-lip") is mine.
 10. **Undefined rules.** Guard regen rate, Rebound frames, wall-splat range after a carry, the Exhaustion cost of an interrupted attack, damage through armour, what a respawn restores besides health, and whether a Sky Step costs dash Exhaustion (the validator treats it as free, which matches the fight).
-11. **Conditions vs. stages.** Only Spent counts as a condition, but the fight writes "Winded" the same way. The validator records both as tags. Condition-counting mechanics like Penia's Want will need to tell them apart.
+11. **Conditions vs. stages.** Only Spent counts as a condition, but the fight writes "Winded" the same way. The validator records both as tags. Condition counting now excludes Winded and Collapse (`rules.conditions.countExcludes`).
 12. **Mob and team fights.** Wraith beats name the wraith (W1, W2…) but not who Zeus targets when he swings; I inferred it from the next beat. A Target column would make this mechanical. Area hits ("W11, W12 and three more") are supported, but Stormform's enhanced damage is undefined.
 13. **No rule for multiple attackers in startup at once.** All frame data is 1v1 (the Wraiths fight flags this itself).
 14. **Rebuild budgets have no numbers.** The Wraiths fight sets Zeus to 30; the Kronus prose gives none, so the fixture sets 100 and says so.
