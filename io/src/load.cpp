@@ -166,6 +166,15 @@ Requirement parseRequirement(const Json& j, const std::string& ctx) {
   return r;
 }
 
+Move::Drain parseDrain(const Json& j, const std::string& ctx) {
+  obj(j, ctx);
+  Move::Drain d;
+  d.resource = optInt(j, "resource", ctx).value_or(0);
+  d.guardPercent = optInt(j, "guardPercent", ctx).value_or(0);
+  d.doubledUnder = optStr(j, "doubledUnder", ctx);
+  return d;
+}
+
 Move parseMove(const Json& j, const std::string& ctx0) {
   obj(j, ctx0);
   Move m;
@@ -206,6 +215,19 @@ Move parseMove(const Json& j, const std::string& ctx0) {
     if (!per) bad(ctx + ".damagePerResource.perUnit is required.");
     m.damagePerResource = DamagePerResource{reqStr(d, "resource", ctx + ".damagePerResource"), *per};
   }
+  m.hitStateIfConditioned = optStr(j, "hitStateIfConditioned", ctx);
+  if (has(j, "drain")) m.drain = parseDrain(j.at("drain"), ctx + ".drain");
+  if (has(j, "stackBonus")) {
+    const Json& b = j.at("stackBonus");
+    const std::string bctx = ctx + ".stackBonus";
+    Move::StackBonus sb;
+    sb.inflict = reqStr(b, "inflict", bctx);
+    sb.active = reqInt(b, "active", bctx);
+    sb.hitState = optStr(b, "hitState", bctx);
+    sb.multiplier = optFixed(b, "multiplier", bctx).value_or(Fixed{Fixed::kScale});
+    m.stackBonus = sb;
+  }
+  m.appliesOnHit = optStr(j, "appliesOnHit", ctx);
   return m;
 }
 
@@ -326,6 +348,7 @@ FightEvent parseEvent(const Json& j, const std::string& ctx) {
   e.tier = optInt(j, "tier", ctx).value_or(0);
   e.section = optStr(j, "section", ctx);
   e.wall = optStr(j, "wall", ctx);
+  e.amount = optInt(j, "amount", ctx);
   return e;
 }
 std::vector<FightEvent> parseEvents(const Json& j, const std::string& ctx) {
@@ -368,6 +391,14 @@ Step parseStep(const Json& j, const std::string& ctx0) {
   if (has(j, "events")) s.events = parseEvents(j.at("events"), ctx + ".events");
   s.inferred = optBool(j, "inferred");
   s.note = optStr(j, "note", ctx);
+  s.fromBehind = flag(j, "fromBehind");
+  s.bodyBlock = flag(j, "bodyBlock");
+  if (has(j, "advVs")) for (const auto& [fid, m] : obj(j.at("advVs"), ctx + ".advVs").items()) {
+    OrderedMap<std::optional<Int>> row;
+    for (const auto& [oid, v] : obj(m, ctx + ".advVs." + fid).items())
+      row.set(oid, v.is_null() ? std::nullopt : std::optional<Int>(toInt(v, ctx + ".advVs." + fid + "." + oid)));
+    s.advVs.set(fid, std::move(row));
+  }
   return s;
 }
 
@@ -416,6 +447,7 @@ FighterEntry parseEntry(const Json& j) {
   e.start.exhaustion = reqInt(s, "exhaustion", ctx + ".start");
   e.start.resources = intMap(s, "resources", ctx + ".start");
   e.start.conditions = strList(s, "conditions", ctx + ".start");
+  if (has(s, "present")) e.start.present = flag(s, "present");
   return e;
 }
 
@@ -432,6 +464,10 @@ Fight parseFight(const Json& j) {
   }
   f.draftNote = optStr(j, "draftNote", "fight");
   f.roundMode = optStr(j, "roundMode", "fight").value_or("phases");
+  if (auto adv = optStr(j, "advantage", "fight")) {
+    if (*adv != "perPair" && *adv != "single") bad("fight.advantage must be \"perPair\" or \"single\".");
+    f.perPairAdvantage = *adv == "perPair";
+  }
   if (!has(j, "fighters") || !j.at("fighters").is_array()) bad("fight.fighters must be an array.");
   for (const auto& e : j.at("fighters")) f.fighters.push_back(parseEntry(e));
   if (!has(j, "arena")) bad("fight.arena is required.");
@@ -640,7 +676,29 @@ Kit parseKit(const Json& j) {
     inf.max = reqInt(i, "max", ctx + ".inflicts[]");
     inf.startupPerStack = reqInt(i, "startupPerStack", ctx + ".inflicts[]");
     inf.doubledInState = optStr(i, "doubledInState", ctx + ".inflicts[]");
+    inf.inputs = strList(i, "inputs", ctx + ".inflicts[]");
+    inf.dormant = flag(i, "dormant");
+    inf.clearsWhenSourceHit = flag(i, "clearsWhenSourceHit");
+    inf.dormantClearFrames = optInt(i, "dormantClearFrames", ctx + ".inflicts[]");
+    inf.countsAsCondition = flag(i, "countsAsCondition");
+    if (inf.on != "grab" && inf.on != "hit") bad(ctx + ".inflicts[]: \"on\" must be \"grab\" or \"hit\".");
     k.inflicts.push_back(std::move(inf));
+  }
+  if (has(j, "whenHit")) {
+    const Json& w = j.at("whenHit");
+    k.whenHit = WhenHit{parseDrain(w.at("drain"), ctx + ".whenHit.drain"), optStr(w, "name", ctx + ".whenHit").value_or("")};
+  }
+  if (has(j, "zones")) for (const auto& [zid, z] : j.at("zones").items()) {
+    const std::string zctx = ctx + ".zones." + zid;
+    k.zones.set(zid, Zone{optStr(z, "name", zctx).value_or(zid), reqInt(z, "frames", zctx), reqInt(z, "guardPercentPerSecond", zctx), optInt(z, "widths", zctx).value_or(0)});
+  }
+  if (has(j, "citation")) {
+    const Json& c = j.at("citation");
+    k.citation = Citation{reqInt(c, "frames", ctx + ".citation"), optInt(c, "amount", ctx + ".citation").value_or(1), flag(c, "doubledIfConditioned")};
+  }
+  if (has(j, "noRest")) {
+    const Json& n = j.at("noRest");
+    k.noRest = NoRest{optStr(n, "name", ctx + ".noRest").value_or("no rest"), reqInt(n, "exchanges", ctx + ".noRest")};
   }
   if (!has(j, "moves") || !j.at("moves").is_array()) bad("Kit for \"" + k.id + "\" has no moves array.");
   for (const auto& m : j.at("moves")) k.moves.push_back(parseMove(m, ctx + " move"));
@@ -726,6 +784,7 @@ Rules parseRules(const Json& j) {
     mv.dash = optStr(m, "exhaustion", "rules.movement." + tok) == std::optional<std::string>("dash");
     mv.guarding = flag(m, "guarding");
     mv.landing = flag(m, "landing");
+    mv.moves = flag(m, "moves");
     if (has(m, "frames")) {
       const Json& fr = m.at("frames");
       if (fr.is_string()) {
@@ -735,6 +794,23 @@ Rules parseRules(const Json& j) {
       } else mv.frames = optInt(m, "frames", "rules.movement." + tok);
     }
     r.movement.set(tok, mv);
+  }
+  if (has(j, "conditions")) for (const auto& [cid, c] : obj(j.at("conditions"), "rules.conditions").items()) {
+    const std::string cctx = "rules.conditions." + cid;
+    if (cid == "countExcludes") { r.conditionCountExcludes = strList(j.at("conditions"), "countExcludes", "rules.conditions"); continue; }
+    if (!c.is_object()) continue;
+    ConditionRule cr;
+    cr.doublesNext = flag(c, "doublesNext");
+    cr.placedOn = optStr(c, "placedOn", cctx);
+    cr.needsConditions = optInt(c, "needsConditions", cctx).value_or(0);
+    cr.disables = strList(c, "disables", cctx);
+    cr.clearsOnCleanHit = flag(c, "clearsOnCleanHit");
+    cr.clearsWhenFull = flag(c, "clearsWhenFull");
+    cr.clearsOnUse = flag(c, "clearsOnUse");
+    cr.clearsAtRoundEnd = flag(c, "clearsAtRoundEnd");
+    cr.recoveryPerStack = optInt(c, "recoveryPerStack", cctx).value_or(0);
+    cr.frames = optInt(c, "frames", cctx);
+    r.conditions.set(cid, cr);
   }
   if (has(j, "clock")) {
     const Json& c = j.at("clock");

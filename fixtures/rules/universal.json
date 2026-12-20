@@ -118,12 +118,12 @@
     ]
   },
   "movement": {
-    "walk in": { "frames": 30 },
-    "walk back": { "frames": 30 },
-    "walk": { "frames": 30 },
-    "sidestep": { "frames": "sidestep" },
-    "dash": { "exhaustion": "dash", "frames": "forwardDash" },
-    "side dash": { "exhaustion": "dash", "frames": "sidestep" },
+    "walk in": { "frames": 30, "moves": true },
+    "walk back": { "frames": 30, "moves": true },
+    "walk": { "frames": 30, "moves": true },
+    "sidestep": { "frames": "sidestep", "moves": true },
+    "dash": { "exhaustion": "dash", "frames": "forwardDash", "moves": true },
+    "side dash": { "exhaustion": "dash", "frames": "sidestep", "moves": true },
     "guard": { "guarding": true, "frames": 0 },
     "quick-rise": { "rises": true, "frames": 20 },
     "rise": { "rises": true, "frames": 30 },
@@ -132,6 +132,14 @@
     "d": { "frames": 0 },
     "landing": { "landing": true },
     "(landing)": { "landing": true }
+  },
+  "conditions": {
+    "source": "💥 Combat State System → Conditions (2026-10-15). Counting rule: distinct conditions, whoever placed them; Spent counts, Winded doesn't.",
+    "countExcludes": ["Winded", "Collapse"],
+    "Want": { "doublesNext": true, "placedOn": "deficit", "clearsWhenFull": true },
+    "Shame": { "needsConditions": 2, "disables": ["parry", "perfectGuard"], "clearsOnCleanHit": true },
+    "Indicted": { "recoveryPerStack": 4, "clearsAtRoundEnd": true },
+    "Numb": { "disables": ["limb"], "clearsOnUse": true, "frames": 120, "provisional": true }
   },
   "clock": {
     "provisional": true,

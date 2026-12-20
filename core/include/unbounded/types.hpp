@@ -63,6 +63,13 @@ struct Move {
   OrderedMap<OrderedMap<Int>> stateCost;
   std::optional<std::string> costUndefined;
   std::optional<DamagePerResource> damagePerResource;
+  // §6a (multi-fighter): conditions, drains, conditional hit states.
+  std::optional<std::string> hitStateIfConditioned;  // Error Compounded: this state if the target holds any condition
+  struct Drain { Int resource = 0, guardPercent = 0; std::optional<std::string> doubledUnder; };
+  std::optional<Drain> drain;  // on hit: takes the target's special resource, or a % of guard max if they have none
+  struct StackBonus { std::string inflict; Int active = 0; std::optional<std::string> hitState; Fixed multiplier; };
+  std::optional<StackBonus> stackBonus;  // Ζυγός: at N active stacks on the hit body, a new state and multiplier
+  std::optional<std::string> appliesOnHit;  // a condition placed on hit, e.g. "Numb:arms"
 
   bool hasEffect(std::string_view e) const {
     for (const auto& x : effects) if (x == e) return true;
@@ -113,10 +120,21 @@ struct KitState {
 };
 
 struct Inflict {
-  std::string key, label, on;
+  std::string key, label, on;  // on: "grab" or "hit"
   Int amount = 0, max = 0, startupPerStack = 0;
   std::optional<std::string> doubledInState;
+  std::vector<std::string> inputs;      // on "hit": only these inputs place it (empty = any)
+  bool dormant = false;                 // new stacks are dormant until an `activate:<key>` move (Burden)
+  bool clearsWhenSourceHit = false;     // the placer is hit while any stack is active: every stack, everywhere, is lost
+  std::optional<Int> dormantClearFrames;  // dormant stacks clear after this long without the holder being hit
+  bool countsAsCondition = false;       // counts as one distinct condition (Burden)
 };
+
+// Penia's Στέρηση: when this fighter is hit, the attacker loses resource (or % guard).
+struct WhenHit { Move::Drain drain; std::string name; };
+struct Zone { std::string name; Int frames = 0, guardPercentPerSecond = 0, widths = 0; };
+struct Citation { Int frames = 0; Int amount = 1; bool doubledIfConditioned = false; };
+struct NoRest { std::string name; Int exchanges = 0; };
 
 struct Mimesis { std::string input; Int startupPenalty = 0; bool onWhiffPunish = true, onPerfectGuard = true; };
 
@@ -128,6 +146,10 @@ struct Kit {
   std::optional<Respawn> respawn;
   std::optional<KoByHits> koByHits;
   std::optional<Mimesis> mimesis;  // Zelus: stores an opponent's move and plays it back (Μίμησις)
+  std::optional<WhenHit> whenHit;  // Penia: Στέρηση
+  OrderedMap<Zone> zones;          // Penia: Κενό, placed by `zone:<id>`
+  std::optional<Citation> citation;  // Momus: the Citation (`cite`) and Σφάλμα
+  std::optional<NoRest> noRest;    // Ponos: Εξάντληση
   OrderedMap<KitState> states;
   std::vector<Inflict> inflicts;
   std::vector<Move> moves;
@@ -143,6 +165,7 @@ struct Terminal { Int advantage = 0; };
 struct Stage { std::string name; Int min = 0; std::optional<Int> recovery, startup; bool cannotAct = false; };
 struct Movement {
   bool dash = false, guarding = false, landing = false;
+  bool moves = false;  // the fighter changes position (walks, sidesteps, dashes): clears Εξάντληση
   // Clock: how long the token takes. `framesFrom` names a derived burst move instead
   // (forwardDash, backDash, sidestep), so each character's dash length comes from its ratings.
   std::optional<Int> frames;
@@ -161,7 +184,23 @@ struct Clock {
   bool neutralOnly = false;            // rest and guard regen pay out only on neutral beats (Jacob, 2026-12-19)
 };
 
+// Conditions as data (💥 Combat State System → Conditions). The engine knows each flag's meaning.
+struct ConditionRule {
+  bool doublesNext = false;          // Want: the next condition applied is doubled, then this is spent
+  std::optional<std::string> placedOn;  // "deficit" (Want)
+  Int needsConditions = 0;           // Shame: lands only on this many distinct conditions
+  std::vector<std::string> disables; // move kinds ("parry"), "perfectGuard", or "limb" (Numb: its variant's inputs)
+  bool clearsOnCleanHit = false;     // Shame
+  bool clearsWhenFull = false;       // Want: the deficit resource refills
+  bool clearsOnUse = false;          // Numb: the first disabled use
+  bool clearsAtRoundEnd = false;     // Indicted
+  Int recoveryPerStack = 0;          // Indicted
+  std::optional<Int> frames;         // Numb: 120f
+};
+
 struct Rules {
+  OrderedMap<ConditionRule> conditions;
+  std::vector<std::string> conditionCountExcludes;  // Winded and Collapse aren't conditions; Spent is
   bool damageRoundsDown = false;  // Jacob, 2026-12-19: damage rounds down (31.5 → 31); default rounds halves up
   Fixed conversionMultiplier;
   OrderedMap<StateRule> states;
@@ -241,6 +280,7 @@ struct FightEvent {
   std::string state;
   Int tier = 0;
   std::optional<std::string> section, wall, wallState;
+  std::optional<Int> amount;  // zoneTick: guard lost to a zone this beat (untimed only; the clock computes it)
 };
 
 struct Env { std::optional<std::string> section, wall, terminal; };
@@ -263,6 +303,10 @@ struct Step {
   std::optional<std::vector<FightEvent>> arenaEvents, events;
   std::optional<bool> inferred;
   std::optional<std::string> note;
+  // §6a
+  bool fromBehind = false;   // outside the defender's front arc: guard, Perfect Guard and parry don't cover it
+  bool bodyBlock = false;    // the actor steps into the resolved attack's path and takes it (bodies block)
+  OrderedMap<OrderedMap<std::optional<Int>>> advVs;  // per-pair advantage claims: fighter → opponent → value (null = none)
 };
 
 struct Round {
@@ -285,7 +329,7 @@ struct FighterEntry {
   std::optional<std::string> group;
   OrderedMap<ResourceDef> resources;
   std::optional<TierUp> tierUp;
-  struct Start { Int health = 0, guard = 0, exhaustion = 0; OrderedMap<Int> resources; std::vector<std::string> conditions; } start;
+  struct Start { Int health = 0, guard = 0, exhaustion = 0; OrderedMap<Int> resources; std::vector<std::string> conditions; bool present = true; } start;
 };
 
 struct Fight {
@@ -293,6 +337,7 @@ struct Fight {
   std::optional<Int> no;
   std::optional<std::string> sourceUrl, sourceOutcome, draftNote;
   std::string roundMode = "phases";
+  bool perPairAdvantage = false;  // "advantage": "perPair" — advantage is stored per (attacker, defender)
   std::vector<FighterEntry> fighters;
   Arena arena;
   std::vector<Round> rounds;
@@ -332,6 +377,8 @@ struct Snapshot {
   std::vector<std::string> conditions;
   std::optional<std::string> state;
   std::optional<Int> adv;
+  OrderedMap<Int> advVs;           // per-pair fights only
+  std::vector<std::string> marks;  // non-condition marks: Citation, zones, Εξάντληση (only written when present)
 };
 
 struct LedgerRow {

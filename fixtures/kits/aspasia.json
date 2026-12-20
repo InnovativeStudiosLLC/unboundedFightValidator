@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "aspasia",
+  "character": "Aspasia",
+  "status": "from-notion",
+  "source": {
+    "page": "Aspasia / Move Grid",
+    "url": "https://app.notion.com/p/4240596e1aaa8142b529daba4814a61d",
+    "edited": "2026-12-10"
+  },
+  "damageModel": "Exhaustion engine",
+  "health": {
+    "max": 100
+  },
+  "guard": {
+    "max": 100
+  },
+  "gaps": [
+    "Tier 1 R1 (the Ledger: Open the books, Withdrawal, Deposit, Relief, Self-Deposit) isn't modelled: it needs an armed-attack state and ally targeting.",
+    "Tier 2 Ἀπογραφή registration, Exchange and Πρόσχημα aren't modelled.",
+    "Ἀκρίβεια (Νάρκη on counter-hit Numbs for 180f) isn't modelled.",
+    "Λιποθυμία's crumple vs. Winded targets isn't modelled.",
+    "Πτέρυξ is \"KD\" on the grid; treated as soft KD.",
+    "Respawn (Tier 2 R1 from bodiless) frames are undefined.",
+    "Respawn (Tier 2, R1 from bodiless) isn't in the kit: what it restores is undefined."
+  ],
+  "moves": [
+    {
+      "input": "1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 8,
+      "name": "Νύγμα",
+      "onBlock": 1,
+      "onHit": 6,
+      "damage": 4,
+      "guardDamage": 5
+    },
+    {
+      "input": "f+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 12,
+      "name": "Νάρκη (high)",
+      "onBlock": -3,
+      "onHit": 3,
+      "damage": 5,
+      "guardDamage": 6,
+      "appliesOnHit": "Numb:arms"
+    },
+    {
+      "input": "d+1",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 14,
+      "name": "Νάρκη (low)",
+      "onBlock": -5,
+      "onHit": 2,
+      "damage": 4,
+      "guardDamage": 5,
+      "appliesOnHit": "Numb:legs"
+    },
+    {
+      "input": "2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 16,
+      "name": "Πτέρυξ",
+      "onBlock": -8,
+      "hitState": "softKD",
+      "counterHitState": "launch",
+      "damage": 12,
+      "guardDamage": 12
+    },
+    {
+      "input": "u+2",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 18,
+      "name": "Λιποθυμία",
+      "onBlock": -12,
+      "hitState": "softKD",
+      "damage": 10,
+      "guardDamage": 8,
+      "notes": "Crumple if the target is Winded or worse (not modelled: needs a stage-conditional hit state)"
+    },
+    {
+      "input": "1+2",
+      "tier": 0,
+      "kind": "throw",
+      "startup": 13,
+      "name": "Στρέμμα",
+      "hitState": "softKD",
+      "damage": 16,
+      "guardDamage": 0
+    },
+    {
+      "input": "SS+4",
+      "tier": 0,
+      "kind": "movement",
+      "name": "Κυβίστησις",
+      "notes": "Evasive 4–22f, 34f total. Counts as a sidestep: 0% Exhaustion"
+    }
+  ]
+}

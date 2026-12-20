@@ -1,0 +1,866 @@
+{
+  "schemaVersion": 1,
+  "id": "zeus-vs-ponos-penia-momus",
+  "title": "Zeus vs. Ponos, Penia & Momus",
+  "no": 3,
+  "status": "DRAFT",
+  "draftNote": "Encoded by the engine session from the beat tables approved 2026-10-18, to prove the §6a engine. The choreography session owns this fixture: review before pinning.",
+  "source": {
+    "url": "https://app.notion.com/p/3d90596e1aaa8100a869ddcd52156353",
+    "outcome": "Ponos, Penia & Momus. Leonidas saves Zeus's life"
+  },
+  "rules": "../rules/universal.json",
+  "roundMode": "phases",
+  "advantage": "perPair",
+  "fighters": [
+    {
+      "id": "zeus",
+      "kit": "../kits/zeus.json",
+      "tier": 0,
+      "group": "lakedaimon",
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    },
+    {
+      "id": "leonidas",
+      "kit": "../kits/leonidas.json",
+      "tier": 0,
+      "group": "lakedaimon",
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0,
+        "present": false
+      }
+    },
+    {
+      "id": "ponos",
+      "kit": "../kits/ponos.json",
+      "tier": 2,
+      "group": "trio",
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    },
+    {
+      "id": "penia",
+      "kit": "../kits/penia.json",
+      "tier": 2,
+      "group": "trio",
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0,
+        "present": false
+      }
+    },
+    {
+      "id": "momus",
+      "kit": "../kits/momus.json",
+      "tier": 2,
+      "group": "trio",
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    }
+  ],
+  "arena": {
+    "name": "The settlement work yard",
+    "strata": [
+      {
+        "layer": 1,
+        "crackLimit": 3
+      }
+    ],
+    "sections": {
+      "yard": {
+        "layer": 1,
+        "cracks": 0
+      }
+    },
+    "walls": {}
+  },
+  "rounds": [
+    {
+      "name": "Phase 1",
+      "steps": [
+        {
+          "n": 1,
+          "actor": "ponos",
+          "input": "3",
+          "target": "zeus",
+          "startup": 16,
+          "outcome": "whiff",
+          "note": "Δέσιμο. Zeus sidesteps. 36f recovery"
+        },
+        {
+          "n": 2,
+          "actor": "zeus",
+          "input": "u+2",
+          "target": "ponos",
+          "startup": 15,
+          "outcome": "hit",
+          "claims": {
+            "ponos": {
+              "health": 87,
+              "state": "crumple"
+            }
+          }
+        },
+        {
+          "n": 3,
+          "actor": "zeus",
+          "input": "2",
+          "target": "ponos",
+          "startup": 16,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "ponos": {
+              "health": 60
+            }
+          },
+          "advVs": {
+            "zeus": {
+              "ponos": 3
+            }
+          },
+          "note": "Conversion inside the 40f crumple, 12 × 2.25. Soft KD"
+        },
+        {
+          "n": 4,
+          "actor": "ponos",
+          "input": "quick-rise, 1",
+          "target": "zeus",
+          "startup": 13,
+          "outcome": "block",
+          "claims": {
+            "zeus": {
+              "guard": 96
+            }
+          },
+          "advVs": {
+            "ponos": {
+              "zeus": -3
+            }
+          }
+        },
+        {
+          "n": 5,
+          "actor": "zeus",
+          "input": "1",
+          "target": "ponos",
+          "startup": 9,
+          "at": 3,
+          "outcome": "hit",
+          "claims": {
+            "ponos": {
+              "health": 55
+            }
+          },
+          "advVs": {
+            "zeus": {
+              "ponos": 5
+            }
+          }
+        },
+        {
+          "n": 6,
+          "actor": "zeus",
+          "input": "2",
+          "target": "ponos",
+          "startup": 16,
+          "at": 5,
+          "outcome": "hit",
+          "claims": {
+            "ponos": {
+              "health": 43,
+              "state": "launch"
+            }
+          },
+          "note": "16 − 5 = 11, under Ponos's 13f jab"
+        },
+        {
+          "n": 7,
+          "actor": "zeus",
+          "input": "R1",
+          "expect": "empty",
+          "note": "Empty slot. Nothing comes out. Launch window expires"
+        },
+        {
+          "n": 8,
+          "actor": "momus",
+          "input": "R1",
+          "target": "zeus",
+          "startup": 6,
+          "note": "The Citation, from the edge. Marks R1"
+        },
+        {
+          "n": 9,
+          "actor": "ponos",
+          "input": "—",
+          "note": "Lands, downed"
+        },
+        {
+          "n": 10,
+          "actor": "ponos",
+          "input": "recover",
+          "note": "Backrolls"
+        },
+        {
+          "n": 11,
+          "actor": "zeus",
+          "input": "f+2",
+          "target": "ponos",
+          "startup": 20,
+          "outcome": "whiff",
+          "note": "Whiffs at the roll. 32f recovery"
+        },
+        {
+          "n": 12,
+          "actor": "ponos",
+          "input": "2",
+          "target": "zeus",
+          "startup": 20,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 88,
+              "burden": 1,
+              "burdenActive": 0,
+              "state": "stagger"
+            }
+          },
+          "note": "Whiff punish. Stagger"
+        },
+        {
+          "n": 13,
+          "actor": "ponos",
+          "input": "3",
+          "target": "zeus",
+          "startup": 16,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 80,
+              "burden": 2,
+              "burdenActive": 0
+            }
+          },
+          "advVs": {
+            "ponos": {
+              "zeus": 8
+            }
+          },
+          "note": "Δέσιμο, guaranteed off the stagger. Pull, +8"
+        },
+        {
+          "n": 14,
+          "actor": "ponos",
+          "input": "R1",
+          "target": "zeus",
+          "startup": 8,
+          "at": 8,
+          "claims": {
+            "zeus": {
+              "burden": 2,
+              "burdenActive": 2
+            }
+          },
+          "note": "Trigger, inside the +8. Zeus +4f on everything"
+        },
+        {
+          "n": 15,
+          "actor": "ponos",
+          "input": "1",
+          "target": "zeus",
+          "startup": 13,
+          "outcome": "block",
+          "claims": {
+            "zeus": {
+              "guard": 92
+            }
+          },
+          "advVs": {
+            "ponos": {
+              "zeus": -3
+            }
+          }
+        },
+        {
+          "n": 16,
+          "actor": "zeus",
+          "input": "1",
+          "target": "ponos",
+          "startup": 13,
+          "at": 3,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "burden": 0,
+              "burdenActive": 0
+            },
+            "ponos": {
+              "health": 38
+            }
+          },
+          "advVs": {
+            "zeus": {
+              "ponos": 5
+            }
+          },
+          "note": "9 + 4. From +3, effectively 10 against 13. Hitting Ponos while Burden is active wipes it"
+        }
+      ],
+      "end": "Zeus health 80, guard 92, no conditions, +5 on Ponos. Ponos 38, Burden 0."
+    },
+    {
+      "name": "Phase 2",
+      "steps": [
+        {
+          "n": 1,
+          "actor": "zeus",
+          "input": "2",
+          "target": "ponos",
+          "startup": 16,
+          "at": 5,
+          "note": "Starts the launcher on Ponos from +5"
+        },
+        {
+          "n": 2,
+          "actor": "penia",
+          "input": "3",
+          "target": "zeus",
+          "startup": 9,
+          "fromBehind": true,
+          "interrupts": true,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "guard": 85
+            }
+          },
+          "advVs": {
+            "penia": {
+              "zeus": 2
+            },
+            "zeus": {
+              "ponos": 5
+            }
+          },
+          "note": "The Collector, from outside his front arc. Clean, interrupts the launcher"
+        },
+        {
+          "n": 3,
+          "actor": "penia",
+          "input": "R1",
+          "target": "zeus",
+          "startup": 10,
+          "claims": {
+            "zeus": {
+              "condition": "Want"
+            }
+          },
+          "note": "Need State. His guard is below full: a deficit"
+        },
+        {
+          "n": 4,
+          "actor": "zeus",
+          "input": "1",
+          "target": "penia",
+          "startup": 9,
+          "outcome": "hit",
+          "claims": {
+            "penia": {
+              "health": 95
+            },
+            "zeus": {
+              "guard": 78
+            }
+          },
+          "note": "Turns and jabs Penia. Στέρηση: 7% guard"
+        },
+        {
+          "n": 5,
+          "actor": "ponos",
+          "input": "1",
+          "target": "zeus",
+          "startup": 13,
+          "fromBehind": true,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 74,
+              "burden": 2,
+              "burdenActive": 0
+            }
+          },
+          "note": "From behind, outside the arc. Burden +1, doubled by Want: 2 dormant. Want spent"
+        },
+        {
+          "n": 6,
+          "actor": "ponos",
+          "input": "R1",
+          "target": "zeus",
+          "startup": 8,
+          "claims": {
+            "zeus": {
+              "burdenActive": 2
+            }
+          },
+          "note": "Trigger. Zeus is facing the wrong way to stop it"
+        },
+        {
+          "n": 7,
+          "actor": "penia",
+          "input": "d+3",
+          "target": "zeus",
+          "startup": 22,
+          "note": "Κενό, centred on Zeus. 2 widths, 600f"
+        },
+        {
+          "n": 8,
+          "actor": "ponos",
+          "input": "1",
+          "target": "zeus",
+          "startup": 13,
+          "outcome": "block",
+          "claims": {
+            "zeus": {
+              "guard": 74
+            }
+          },
+          "advVs": {
+            "ponos": {
+              "zeus": -3
+            }
+          },
+          "note": "Zeus faces him and blocks"
+        },
+        {
+          "n": 9,
+          "actor": "zeus",
+          "input": "1",
+          "target": "ponos",
+          "startup": 13,
+          "at": 3,
+          "note": "The Phase 1 reset: from +3, effectively 10 against 13"
+        },
+        {
+          "n": 10,
+          "actor": "penia",
+          "input": "1",
+          "target": "zeus",
+          "startup": 10,
+          "fromBehind": true,
+          "interrupts": true,
+          "outcome": "hit",
+          "events": [
+            {
+              "type": "zoneTick",
+              "fighter": "zeus",
+              "amount": 3
+            }
+          ],
+          "claims": {
+            "zeus": {
+              "health": 70,
+              "guard": 71
+            }
+          },
+          "note": "Starts during beat 9, from behind. Lands on frame 10, before his 13th"
+        },
+        {
+          "n": 11,
+          "actor": "ponos",
+          "input": "2",
+          "target": "zeus",
+          "startup": 20,
+          "outcome": "block",
+          "claims": {
+            "zeus": {
+              "guard": 61
+            }
+          },
+          "advVs": {
+            "ponos": {
+              "zeus": -12
+            }
+          }
+        },
+        {
+          "n": 12,
+          "actor": "zeus",
+          "input": "—",
+          "note": "−12 is a punish on any other night. His fastest button is 9 + 4 = 13. Nothing reaches"
+        },
+        {
+          "n": 13,
+          "actor": "penia",
+          "input": "3",
+          "target": "zeus",
+          "startup": 9,
+          "fromBehind": true,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "guard": 54
+            }
+          },
+          "note": "Collector, from behind"
+        },
+        {
+          "n": 14,
+          "actor": "zeus",
+          "input": "R1",
+          "expect": "empty",
+          "events": [
+            {
+              "type": "zoneTick",
+              "fighter": "zeus",
+              "amount": 3
+            }
+          ],
+          "claims": {
+            "zeus": {
+              "indicted": 2,
+              "condition": "Indicted",
+              "guard": 51
+            }
+          },
+          "note": "Second R1 whiff inside the Citation: Indicted. Σφάλμα: he already holds Burden, so it counts double"
+        },
+        {
+          "n": 15,
+          "actor": "momus",
+          "input": "—",
+          "note": "Steps in from the edge of the yard. Zeus holds two distinct conditions"
+        }
+      ],
+      "end": "Zeus 70, guard 51. Burden 2 active, Indicted on R1 ×2, standing in Κενό."
+    },
+    {
+      "name": "Phase 3",
+      "steps": [
+        {
+          "n": 1,
+          "actor": "momus",
+          "input": "3",
+          "target": "zeus",
+          "startup": 20,
+          "claims": {
+            "zeus": {
+              "condition": "Shame"
+            }
+          },
+          "note": "Public Verdict, from range. Two distinct conditions: Burden and Indicted"
+        },
+        {
+          "n": 2,
+          "actor": "zeus",
+          "input": "sidestep",
+          "note": "Moves for the first time in three exchanges. Εξάντληση clears"
+        },
+        {
+          "n": 3,
+          "actor": "ponos",
+          "input": "2",
+          "target": "zeus",
+          "startup": 20,
+          "note": "Incoming"
+        },
+        {
+          "n": 4,
+          "actor": "zeus",
+          "input": "b+1",
+          "note": "Reaches for the parry. Under Shame nothing comes out, so it's a whiff"
+        },
+        {
+          "n": 5,
+          "actor": "ponos",
+          "input": "—",
+          "resolves": "hit",
+          "claims": {
+            "zeus": {
+              "health": 58,
+              "burden": 3,
+              "burdenActive": 2,
+              "state": "stagger"
+            }
+          },
+          "note": "The heavy from beat 3 lands. Burden +1 dormant (placed while active)"
+        },
+        {
+          "n": 6,
+          "actor": "momus",
+          "input": "R1",
+          "target": "zeus",
+          "startup": 6,
+          "note": "Citation. Marks b+1"
+        },
+        {
+          "n": 7,
+          "actor": "ponos",
+          "input": "R1",
+          "target": "zeus",
+          "startup": 8,
+          "claims": {
+            "zeus": {
+              "burdenActive": 3
+            }
+          },
+          "note": "Trigger, off the stagger. His jab is now 15f"
+        },
+        {
+          "n": 8,
+          "actor": "momus",
+          "input": "f+1",
+          "target": "zeus",
+          "startup": 11,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 51,
+              "state": "launch"
+            }
+          },
+          "note": "Error Compounded. Zeus holds conditions: launch"
+        },
+        {
+          "n": 9,
+          "actor": "momus",
+          "input": "1",
+          "target": "zeus",
+          "startup": 10,
+          "outcome": "hit",
+          "conversion": true,
+          "claims": {
+            "zeus": {
+              "health": 40
+            }
+          },
+          "advVs": {
+            "momus": {
+              "zeus": 3
+            }
+          },
+          "note": "Conversion inside the ~35f airtime, 5 × 2.25. Soft KD"
+        },
+        {
+          "n": 10,
+          "actor": "zeus",
+          "input": "quick-rise, 1",
+          "target": "momus",
+          "startup": 15,
+          "events": [
+            {
+              "type": "zoneTick",
+              "fighter": "zeus",
+              "amount": 6
+            }
+          ],
+          "claims": {
+            "zeus": {
+              "guard": 45
+            }
+          },
+          "note": "Quick-rises and swings at Momus. One clean hit clears Shame"
+        },
+        {
+          "n": 11,
+          "actor": "momus",
+          "input": "1",
+          "target": "zeus",
+          "startup": 10,
+          "interrupts": true,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 35,
+              "condition": "Shame"
+            }
+          },
+          "note": "From +3, that's 10 against 18. Hits first"
+        },
+        {
+          "n": 12,
+          "actor": "penia",
+          "input": "R1",
+          "target": "zeus",
+          "startup": 10,
+          "claims": {
+            "zeus": {
+              "condition": "Want"
+            }
+          },
+          "note": "Want, re-applied"
+        },
+        {
+          "n": 13,
+          "actor": "penia",
+          "input": "3",
+          "target": "zeus",
+          "startup": 9,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "guard": 31
+            }
+          },
+          "note": "Collector, doubled under Want"
+        },
+        {
+          "n": 14,
+          "actor": "ponos",
+          "input": "2",
+          "target": "zeus",
+          "startup": 20,
+          "outcome": "block",
+          "claims": {
+            "zeus": {
+              "guard": 21
+            }
+          },
+          "note": "Zeus blocks. He doesn't reach for the parry this time"
+        },
+        {
+          "n": 15,
+          "actor": "penia",
+          "input": "3",
+          "target": "zeus",
+          "startup": 9,
+          "outcome": "hit",
+          "events": [
+            {
+              "type": "zoneTick",
+              "fighter": "zeus",
+              "amount": 3
+            }
+          ],
+          "claims": {
+            "zeus": {
+              "guard": 4
+            }
+          },
+          "note": "Collector, doubled"
+        },
+        {
+          "n": 16,
+          "actor": "ponos",
+          "input": "1",
+          "target": "zeus",
+          "startup": 13,
+          "outcome": "block",
+          "claims": {
+            "zeus": {
+              "state": "stagger"
+            }
+          },
+          "note": "Blocked. Guard 0. Guard break: stagger"
+        },
+        {
+          "n": 17,
+          "actor": "ponos",
+          "input": "3",
+          "target": "zeus",
+          "startup": 16,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 27,
+              "burden": 3
+            }
+          },
+          "advVs": {
+            "ponos": {
+              "zeus": 8
+            }
+          },
+          "note": "Δέσιμο, guaranteed off the stagger. Pull, +8. Burden already capped at 3"
+        },
+        {
+          "n": 18,
+          "actor": "zeus",
+          "input": "1",
+          "target": "ponos",
+          "startup": 15,
+          "at": -8,
+          "note": "At Ponos. One clean hit wipes all three stacks"
+        },
+        {
+          "n": 19,
+          "actor": "momus",
+          "input": "f+1",
+          "target": "zeus",
+          "startup": 11,
+          "fromBehind": true,
+          "interrupts": true,
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 20,
+              "state": "launch"
+            }
+          },
+          "note": "From behind, outside the arc. Lands first. Launch"
+        },
+        {
+          "n": 20,
+          "actor": "ponos",
+          "input": "d+3",
+          "target": "zeus",
+          "startup": 26,
+          "note": "Ζυγός, started on the launch. Three active Burden: hard KD, 16 × 2.25 = 36. Zeus has 20"
+        },
+        {
+          "n": 21,
+          "actor": "leonidas",
+          "input": "—",
+          "resolves": "hit",
+          "resolvesFor": "ponos",
+          "bodyBlock": true,
+          "claims": {
+            "leonidas": {
+              "health": 84,
+              "state": "downed"
+            }
+          },
+          "note": "Steps into its path. Bodies block. No Burden on him: soft KD for 16"
+        },
+        {
+          "n": 22,
+          "input": "—",
+          "note": "The launch goes unconverted. Zeus falls, downed"
+        }
+      ],
+      "end": "Zeus 20, downed, guard broken. Leonidas has taken 16."
+    }
+  ],
+  "final": {
+    "zeus": {
+      "health": 20,
+      "burden": 3,
+      "burdenActive": 3,
+      "indicted": 2
+    },
+    "ponos": {
+      "health": 38
+    },
+    "penia": {
+      "health": 95
+    },
+    "momus": {
+      "health": 100
+    },
+    "leonidas": {
+      "health": 84
+    }
+  }
+}

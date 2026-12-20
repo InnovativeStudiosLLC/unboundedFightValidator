@@ -55,6 +55,8 @@ Json snapshotJson(const Snapshot& s) {
   o["conditions"] = strList(s.conditions);
   o["state"] = s.state ? Json(*s.state) : Json(nullptr);
   o["adv"] = s.adv ? Json(*s.adv) : Json(nullptr);
+  if (!s.advVs.empty()) o["advVs"] = intMapJson(s.advVs);
+  if (!s.marks.empty()) o["marks"] = strList(s.marks);
   return o;
 }
 
