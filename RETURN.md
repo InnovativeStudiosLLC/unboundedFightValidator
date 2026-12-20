@@ -94,17 +94,25 @@ Fight Ledger No. 5, beat tables approved 2026-12-15. The new Zelus kit comes fro
 
 ## What Phase 3 showed (2026-12-20)
 
-Zeus (Tier 1) vs. Bia (Tier 2) with no scripted inputs: across 300 seeds every fight ends in a KO (about 900f, 35 steps), and the engine rejects none of the AI's steps. **Bia wins 57%, Zeus 43%.** The profiles are provisional, so this isn't balance data yet. That's Phase 4.
+Zeus (Tier 1) vs. Bia (Tier 2) with no scripted inputs, 300 seeds. Every fight ends in a KO (about 1360f, 22 s) and the engine rejects none of the AI's steps. Per fight: about 0.5 clashes, 0.8 throw breaks and 1.7 landed throws, and every wake-up option comes up.
 
-1. **Moving clears advantage (needs Jacob).** Before this, a +6 from a blocked attack survived any amount of walking. Now a walk, sidestep or dash resets it. Every approved fight still passes; only the reported `adv` column changed.
-2. **Knockdown advantage was a loop.** Read as a guaranteed punish, a hard KD (+16) let a 12f throw land on every wake-up, five times in a row. Following the Combat State System ("an ending rather than a loop"), the resolver treats knockdown advantage as a wake-up mix-up: the riser can block or sidestep. **Confirm.**
-3. **Throws are strong.** There's no throw escape, throws are 11–12f and unblockable, so they win most frame races and punishes. A throw-break rule (window, input) is undefined.
-4. **Zeus's f+1, d+1, u+1 and b+2 have no damage.** The AI's hits with them do 0. That undervalues Zeus until his grid has a Dmg column (see gap 1).
-5. **Trades are undefined.** Two attacks landing on the same frame are treated as a clash: nothing lands.
-6. **Every attack is linear.** There's no tracking data, so a sidestep evades anything that lands after the sidestep clears its path.
-7. **The engine's interrupt check is lenient.** It ignores the interrupted fighter's plus frames. The AI uses the strict rule, so its fights are legal either way.
-8. **Not in the policy yet:** Sky Step routes (R1 → air moves), Stormform, held states, multi-fighter fights (`play` is 1v1), positions.
-9. **Speed:** about 0.1 s a fight in the Debug/ASan build, with process start and the full report. Phase 4's 10,000-fight batch needs a Release build and a path that skips the report text.
+**Zeus wins 79%.** Reach explains most of it. Zeus's range lever is 10 and Bia's is unrated (5), so his light reaches 1400 mm against her 1200 mm. That's a band where only he connects. With Bia's range set to 10, Zeus wins 60%. **Bia's Notion levers rate only her forward dash.** Her movement needs rating before her balance means anything. Zeus's new damage estimates add to it as well.
+
+Jacob's calls (2026-12-20), now in the engine:
+1. **Movement spends advantage by its frames,** and distance is real: a 1-D gap, reach, pushback, dashes and back dashes. Full 2D positions are still later.
+2. **Oki is Tekken's,** not a meaty loop: no throws on the ground, only ground hits (provisionally d+ moves) reach a downed fighter, and the wake-up is a two-sided guess.
+3. **Throw breaks:** the break frame sets the advantage, with frame 12 as 0/0. To stop mashing, the button must match and inputs before frame 6 don't count (both provisional).
+4. **Damage estimates:** Zeus's f+1 7, d+1 5, u+1 6, b+2 10, air 1 5, air 2 11, R1→1 5, R1→f+1 7, R1→d+1 5, R1→b+2 10, R1→3 12. Kronus's f+1 9, d+1 7, u+1 8, air 1 8, air 2 14. All are in the kits and on the Notion grids.
+5. **Clashes:** strikes whose active frames meet both cancel at 0/0, each paying a block's 4% (provisional).
+
+Still provisional or open:
+- **Ties that can't clash:** a parry beats a strike, and a strike beats a throw.
+- **Rolls:** back roll 1200 mm / 30f, side roll 25f, stay down 20f. Get-up attacks (rising kicks) aren't in any kit.
+- **The starting gap** of 2000 mm.
+- **Assumed:** every attack is linear (no tracking data), and a back dash completes before the attack lands.
+- **Not modelled:** the engine's interrupt check still ignores the interrupted fighter's plus frames. The AI uses the strict rule.
+- **Not in the policy yet:** Sky Step routes, Stormform, held states, fights with more than two fighters, 2D positions.
+- **Speed:** about 0.1 s a fight in the Debug/ASan build. Phase 4 needs a Release build and a no-report path.
 
 ## What the trio fight showed (§6a, 2026-12-20)
 

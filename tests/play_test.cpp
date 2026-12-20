@@ -1,6 +1,8 @@
 // Phase 3: fighters pick their own moves.
 #include "helpers.hpp"
 
+#include <set>
+
 #include "unbounded/ai.hpp"
 
 using namespace ub;
@@ -15,6 +17,7 @@ Loaded matchup(Int zeusTier = 1, Int biaTier = 2) {
   f["title"] = "play";
   f["status"] = "AI";
   f["roundMode"] = "phases";
+  f["distance"] = 2000;
   f["rules"] = rules();
   f["fighters"] = Json::array({Json{{"id", "zeus"}, {"kit", zeus()}, {"tier", zeusTier}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}},
                                Json{{"id", "bia"}, {"kit", bia()}, {"tier", biaTier}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}}});
@@ -129,12 +132,124 @@ TEST_CASE("Session: stepping a fixture one step at a time gives the same report 
   }
 }
 
-TEST_CASE("engine: moving clears frame advantage (Phase 3, 2026-12-20)") {
-  const Report r = run(j(R"([
-    { "n": 1, "actor": "bia", "input": "2", "outcome": "block", "adv": { "zeus": 8, "bia": -8 } },
-    { "n": 2, "actor": "bia", "input": "walk back" }
-  ])"));
+// ---------- engine rules from Jacob's 2026-12-20 notes ----------
+namespace {
+Report duel(const char* steps, bool distance = true, RunOptions o = {}) {
+  Loaded l = matchup();
+  if (distance) l.fight.distance = 2000;
+  Json js = j(steps);
+  Json f = Json::object();
+  f["schemaVersion"] = 1;
+  f["id"] = "t";
+  f["title"] = "t";
+  f["status"] = "test";
+  f["roundMode"] = "phases";
+  f["rules"] = rules();
+  f["fighters"] = Json::array({Json{{"id", "zeus"}, {"kit", zeus()}, {"tier", 1}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}},
+                               Json{{"id", "bia"}, {"kit", bia()}, {"tier", 2}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}}});
+  if (distance) f["distance"] = 2000;
+  f["arena"] = j(R"({ "strata": [{ "layer": 1, "crackLimit": 3 }], "sections": { "F1": { "layer": 1, "cracks": 0 } }, "walls": {} })");
+  f["rounds"] = Json::array({Json{{"name", "R"}, {"steps", js}}});
+  const Loaded l2 = resolveFight(f, UNBOUNDED_ROOT);
+  return validateFight(l2.fight, l2.rules, l2.kits, o);
+}
+const Snapshot& at(const Report& r, std::size_t row, const char* id) { return *r.rounds[0].rows[row].fighters.find(id); }
+}  // namespace
+
+TEST_CASE("advantage shrinks by the frames a movement takes (it isn't wiped)") {
+  const Report r = duel(R"([
+    { "n": 1, "actor": "bia", "input": "walk in" },
+    { "n": 2, "actor": "bia", "input": "walk in" },
+    { "n": 3, "actor": "bia", "input": "2", "outcome": "block", "adv": { "zeus": 8, "bia": -8 } },
+    { "n": 4, "actor": "zeus", "input": "sidestep" }
+  ])", false);
   CHECK(r.errors.empty());
-  CHECK(!r.rounds[0].rows.back().fighters.find("zeus")->adv);
-  CHECK(!r.rounds[0].rows.back().fighters.find("bia")->adv);
+  // Zeus's sidestep is 19f: +8 is gone.
+  CHECK(at(r, 3, "zeus").adv == std::optional<Int>(0));
+  const Report shortMove = duel(R"([
+    { "n": 1, "actor": "bia", "input": "2", "outcome": "block" },
+    { "n": 2, "actor": "zeus", "input": "guard" }
+  ])", false);
+  CHECK(at(shortMove, 1, "zeus").adv == std::optional<Int>(8));  // a 0f token spends nothing
+}
+
+TEST_CASE("1-D distance: walks and dashes change the gap, contact pushes apart, and reach is checked") {
+  const Report far = duel(R"([{ "n": 1, "actor": "zeus", "input": "1", "outcome": "hit" }])");
+  CHECK(codesAt(far) == std::vector<std::string>{"1:REQUIREMENT_UNMET"});
+  CHECK(contains(far.errors[0].message, "can't reach"));
+  const Report r = duel(R"([
+    { "n": 1, "actor": "zeus", "input": "walk in, walk in" },
+    { "n": 2, "actor": "zeus", "input": "1", "outcome": "hit" },
+    { "n": 3, "actor": "bia", "input": "back dash" },
+    { "n": 4, "actor": "zeus", "input": "dash" }
+  ])");
+  CHECK(r.errors.empty());
+  CHECK(*at(r, 0, "zeus").distVs.find("bia") == 2000 - 1080);  // 2 × 30f × 18 mm/f
+  CHECK(*at(r, 1, "zeus").distVs.find("bia") == 920 + 400);    // pushback
+  CHECK(*at(r, 2, "zeus").distVs.find("bia") == 1320 + 1200);  // Bia's back dash
+  CHECK(*at(r, 3, "bia").distVs.find("zeus") == 800);          // Zeus's 1920 mm dash stops at the bodies touching
+}
+
+TEST_CASE("clash: attacks whose active frames meet both cancel at 0/0; ones that don't meet can't clash") {
+  const Report r = duel(R"([
+    { "n": 1, "actor": "zeus", "input": "1" },
+    { "n": 2, "actor": "bia", "input": "1", "outcome": "clash" }
+  ])", false);
+  CHECK(r.errors.empty());
+  CHECK(contains(r.rounds[0].rows[1].result, "clashes"));
+  CHECK(at(r, 1, "zeus").adv == std::optional<Int>(0));
+  CHECK(at(r, 1, "zeus").exhaustion == 4);
+  CHECK(at(r, 1, "bia").health == 100);
+  const Report miss = duel(R"([
+    { "n": 1, "actor": "zeus", "input": "2" },
+    { "n": 2, "actor": "bia", "input": "1", "outcome": "clash" }
+  ])", false);
+  CHECK(codesAt(miss) == std::vector<std::string>{"2:REQUIREMENT_UNMET"});
+}
+
+TEST_CASE("throw break: the break frame sets advantage (12 = 0/0); window and button are checked") {
+  const Report fast = duel(R"([{ "n": 1, "actor": "bia", "input": "1+2", "outcome": "broken", "breakFrame": 8, "breakInput": "1+2" }])", false);
+  CHECK(fast.errors.empty());
+  CHECK(at(fast, 0, "zeus").adv == std::optional<Int>(4));
+  CHECK(at(fast, 0, "zeus").health == 100);
+  CHECK(at(fast, 0, "bia").exhaustion == 4);
+  const Report slow = duel(R"([{ "n": 1, "actor": "bia", "input": "1+2", "outcome": "broken", "breakFrame": 18 }])", false);
+  CHECK(at(slow, 0, "bia").adv == std::optional<Int>(6));
+  CHECK(codesAt(duel(R"([{ "n": 1, "actor": "bia", "input": "1+2", "outcome": "broken", "breakFrame": 3 }])", false)) ==
+        std::vector<std::string>{"1:REQUIREMENT_UNMET"});
+  CHECK(codesAt(duel(R"([{ "n": 1, "actor": "bia", "input": "1+2", "outcome": "broken", "breakFrame": 10, "breakInput": "1" }])", false)) ==
+        std::vector<std::string>{"1:REQUIREMENT_UNMET"});
+  CHECK(codesAt(duel(R"([{ "n": 1, "actor": "bia", "input": "1", "outcome": "broken", "breakFrame": 10 }])", false)) ==
+        std::vector<std::string>{"1:REQUIREMENT_UNMET"});
+}
+
+TEST_CASE("oki: no throws on a downed fighter, only ground hits; stay down keeps them down; hard KD has no quick-rise") {
+  const char* kd = R"({ "n": 1, "actor": "zeus", "input": "d+2", "outcome": "hit" })";
+  auto with = [&](const char* rest) { return duel((std::string("[") + kd + "," + rest + "]").c_str(), false); };
+  CHECK(contains(with(R"({ "n": 2, "actor": "bia", "input": "rise" }, { "n": 3, "actor": "zeus", "input": "1+2", "outcome": "hit" })").errors.empty() ? "ok" : "bad", "ok"));
+  const Report thrown = with(R"({ "n": 2, "actor": "zeus", "input": "1+2", "outcome": "hit" })");
+  CHECK(codesAt(thrown) == std::vector<std::string>{"2:REQUIREMENT_UNMET"});
+  CHECK(contains(thrown.errors[0].message, "can't be thrown"));
+  const Report mid = with(R"({ "n": 2, "actor": "zeus", "input": "1", "outcome": "hit" })");
+  CHECK(contains(mid.errors[0].message, "doesn't hit a downed fighter"));
+  const Report ground = with(R"({ "n": 2, "actor": "bia", "input": "stay down" }, { "n": 3, "actor": "zeus", "input": "d+1", "outcome": "hit" })");
+  CHECK(ground.errors.empty());
+  const Report qr = with(R"({ "n": 2, "actor": "bia", "input": "quick-rise" })");
+  CHECK(codesAt(qr) == std::vector<std::string>{"2:REQUIREMENT_UNMET"});
+}
+
+TEST_CASE("Phase 3 AI: clashes, throw breaks and every wake-up option happen across seeds") {
+  Int clashes = 0, breaks = 0;
+  std::set<std::string> wake;
+  for (std::uint64_t seed = 1; seed <= 40; ++seed) {
+    const PlayResult r = playSeed(seed);
+    for (const auto& st : r.steps) {
+      if (st.outcome == Outcome::Clash) ++clashes;
+      if (st.outcome == Outcome::Broken) ++breaks;
+      if (st.input == "stay down" || st.input == "back roll" || st.input == "side roll" || st.input == "rise" || st.input == "quick-rise") wake.insert(st.input);
+    }
+  }
+  CHECK(clashes > 0);
+  CHECK(breaks > 0);
+  CHECK(wake.size() == 5);
 }

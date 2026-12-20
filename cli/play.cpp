@@ -59,6 +59,11 @@ int main(int argc, char** argv) {
     fight["status"] = "AI";
     fight["rules"] = "../rules/universal.json";
     fight["roundMode"] = "phases";
+    {
+      // 1-D distance (Jacob, 2026-12-20): fighters start match.startDistance apart.
+      const Json rules = readJson(fights / "../rules/universal.json");
+      fight["distance"] = rules.contains("match") && rules["match"].contains("startDistance") ? rules["match"]["startDistance"].get<long long>() : 2000;
+    }
     fight["fighters"] = Json::array();
     std::vector<std::string> ids;
     for (const auto& m : matchup) {

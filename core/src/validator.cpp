@@ -49,6 +49,8 @@ const char* outcomeName(Outcome o) {
     case Outcome::Whiff: return "whiff";
     case Outcome::Absorbed: return "absorbed";
     case Outcome::Interrupted: return "interrupted";
+    case Outcome::Clash: return "clash";
+    case Outcome::Broken: return "broken";
   }
   return "?";
 }
@@ -159,6 +161,7 @@ struct F {
   Int lastHit = 0; bool hitMark = false;  // clock: the end of the last step this fighter was hit
   std::optional<Int> numbUntil;         // clock: Numb expiry
   std::optional<std::string> downedBy;  // the terminal state that put them down (quick-rise check)
+  OrderedMap<Int> distVs;               // 1-D distance: mm to each opponent (fight.distance on)
 };
 
 struct Attack {
@@ -208,6 +211,11 @@ class Validator {
   const LedgerRow& lastRow() const { return rr_.rows.back(); }
   Int frame() const { return now_ + carry_; }
   std::size_t errorCount() const { return errors_.size(); }
+  Int gapPublic(const std::string& id, const std::string& other) {
+    const F* f = fighter(id);
+    const F* o = fighter(other);
+    return f && o && distanceOn() ? gap(*f, *o) : 0;
+  }
   Int advOnPublic(const std::string& id, const std::string& other) {
     const F* f = fighter(id);
     const F* o = fighter(other);
@@ -232,6 +240,8 @@ class Validator {
         if (const Terminal* t = rules_.terminal.find(*f->downedBy); t && t->quickRise) v.quickRise = "quick-rise";
     }
     v.sidestepEvade = f->move.sidestep.clearFrame.value_or(f->move.sidestep.frames);
+    v.forwardDash = f->conditions.has("Spent") ? f->move.spentForwardDash.distance : f->move.forwardDash.distance;
+    v.backDash = f->move.backDash.distance;
     return v;
   }
   std::vector<MoveOption> options(const std::string& id) {
@@ -266,6 +276,9 @@ class Validator {
       o.hitState = m.hitState;
       o.counterHitState = m.counterHitState;
       o.airTargetOnly = m.airTargetOnly;
+      o.reach = reachOf(f, m, m.input);
+      o.hitsGrounded = hitsGrounded(m, m.input);
+      if (m.kind == "throw" && !m.unbreakable && rules_.throwBreak) o.breakInput = breakButton(m);
       out.push_back(std::move(o));
     }
     return out;
@@ -493,6 +506,7 @@ class Validator {
     else if (f.vulnerable) s.state = f.vulnerable->state;
     s.adv = f.adv;
     if (fight_.perPairAdvantage) s.advVs = f.advVs;
+    if (fight_.distance) s.distVs = f.distVs;
     for (const auto& [in, n] : f.indicted) s.marks.push_back("Indicted " + in + " ×" + std::to_string(n));
     if (f.citation) s.marks.push_back("Citation on " + f.citation->input);
     for (const auto& z : f.zones) s.marks.push_back("in " + z.name);
@@ -535,6 +549,39 @@ class Validator {
     if (!fight_.perPairAdvantage || !other) return f.adv;
     const Int* v = f.advVs.find(other->id);
     return v ? std::optional<Int>(*v) : std::nullopt;
+  }
+
+  // ---------- Phase 3: 1-D distance ----------
+  // With fight.distance set, each pair of opponents has a gap (mm, centre-to-centre). Walks and dashes
+  // change it, contact pushes them apart, and an attack beyond its reach can't connect.
+  bool distanceOn() const { return fight_.distance.has_value(); }
+  Int gap(const F& a, const F& b) const {
+    const Int* g = a.distVs.find(b.id);
+    return g ? *g : fight_.distance.value_or(0);
+  }
+  void setGap(F& a, F& b, Int mm) {
+    mm = std::max<Int>(mm, 2 * rules_.movementBaseline.bodyRadius);
+    a.distVs.set(b.id, mm);
+    b.distVs.set(a.id, mm);
+  }
+  // Light (button 1), heavy (2, 3, 4) or throw reach from the character's movement profile, unless the move sets its own.
+  Int reachOf(const F& f, const Move& m, const std::string& token) const {
+    if (m.reach) return *m.reach;
+    if (m.kind == "throw") return f.move.throwReach;
+    const std::size_t last = token.find_last_of("1234");
+    return last != std::string::npos && token[last] == '1' ? f.move.lightReach : f.move.heavyReach;
+  }
+  bool hitsGrounded(const Move& m, const std::string& token) const {
+    if (m.hitsGrounded) return true;
+    for (const auto& p : rules_.groundHitInputs) if (startsWith(token, p)) return true;
+    return false;
+  }
+  // The button that breaks a throw: the kit's, else the throw's own buttons ("f+1+2" → "1+2").
+  static std::string breakButton(const Move& m) {
+    if (m.breakInput) return *m.breakInput;
+    const std::string& in = m.input;
+    const std::size_t first = in.find_first_of("1234");
+    return first == std::string::npos ? in : in.substr(first);
   }
 
   // ---------- §6a: conditions ----------
@@ -1194,10 +1241,52 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
   if (outcome == Outcome::Hit && move.airTargetOnly && !def.airborne) {
     err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " only connects against an airborne target, and " + def.name + " is grounded.");
   }
+  const bool contact = outcome == Outcome::Hit || outcome == Outcome::Block || outcome == Outcome::PerfectGuard || outcome == Outcome::Absorbed ||
+                       outcome == Outcome::Broken;
+  // Oki (Tekken): a downed fighter can't be thrown, and only ground hits reach them.
+  const bool downed = (a.wasVulnerable && a.wasVulnerable->state == "downed") || (def.vulnerable && def.vulnerable->state == "downed");
+  if (downed && (outcome == Outcome::Hit || outcome == Outcome::Broken) && !rules_.groundHitInputs.empty()) {
+    if (move.kind == "throw") err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " is a throw: a downed fighter can't be thrown.");
+    else if (!hitsGrounded(move, a.token)) err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " doesn't hit a downed fighter (ground hits: rules.oki).");
+  }
+  if (distanceOn() && contact && &att != &def) {
+    const Int g = gap(att, def), r = reachOf(att, move, a.token);
+    if (g > r)
+      err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " can't reach " + def.name + ": the gap is " + std::to_string(g) + " mm and its reach is " + std::to_string(r) + " mm.");
+    else if (att.move.pushback > 0) setGap(att, def, g + att.move.pushback);
+  }
 
   const std::optional<Int> blockAdv = move.onBlock ? std::optional<Int>(*move.onBlock - a.recoveryPenalty) : std::nullopt;
 
   switch (outcome) {
+    case Outcome::Clash:
+      return;  // resolved in the step (both attacks at once)
+    case Outcome::Broken: {
+      if (move.kind != "throw") { err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " isn't a throw: only throws can be broken."); return; }
+      if (move.unbreakable) { err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " can't be broken."); return; }
+      if (!rules_.throwBreak) { err(IssueCode::RULE_UNDEFINED, loc, "Throw breaks are undefined (rules.throwBreak)."); return; }
+      const ThrowBreak& tb = *rules_.throwBreak;
+      const Int bf = a.step->breakFrame.value_or(tb.neutral);
+      if (!a.step->breakFrame) warn(IssueCode::RULE_UNDEFINED, loc, "A break with no breakFrame is taken as frame " + std::to_string(tb.neutral) + " (neutral).");
+      if (bf < tb.earliest || bf > tb.latest) {
+        err(IssueCode::REQUIREMENT_UNMET, loc, "A break on frame " + std::to_string(bf) + " is outside the window (frames " + std::to_string(tb.earliest) + "–" + std::to_string(tb.latest) + ").");
+        return;
+      }
+      const std::string want = breakButton(move);
+      if (tb.mustMatch && a.step->breakInput && *a.step->breakInput != want) {
+        err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " breaks with " + want + ", not " + *a.step->breakInput + ".");
+        return;
+      }
+      addExh(att, ex.blocked);
+      effort(att);
+      collapseCheck(att);
+      // A break on the neutral frame is 0/0; every frame earlier is +1 for the breaker, every frame later +1 for the thrower.
+      const Int breakerAdv = tb.neutral - bf;
+      setAdv(def, att, breakerAdv);
+      result.push_back(def.name + " breaks " + a.token + " with " + want + " on frame " + std::to_string(bf) + " (" + fmt(breakerAdv) + ")");
+      countExchange(att, def, result);
+      return;
+    }
     case Outcome::Whiff:
       addExh(att, ex.whiff);
       collapseCheck(att);
@@ -1553,6 +1642,10 @@ void Validator::begin() {
            "All frame data is 1v1. There's no rule for how many attackers can be in startup at once, so overlapping attacks aren't checked against each other.");
   }
 
+  if (fight_.distance)
+    for (auto& [ida, fa] : fighters_)
+      for (auto& [idb, fb] : fighters_)
+        if (fa.group != fb.group) fa.distVs.set(idb, *fight_.distance);
   for (const auto& [id, f] : fighters_) report_.start.set(id, snapshot(f));
 
 }
@@ -1681,7 +1774,12 @@ void Validator::step(const Step& step) {
   if (stageOf(actor).cannotAct) err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is in Collapse (Exhaustion 100) and can't act.");
 
   actor.guarding = false;
-  actor.vulnerable.reset();  // acting means they're out of it
+  const bool wasDowned = actor.vulnerable && actor.vulnerable->state == "downed";
+  {
+    const std::string first = trim(std::string_view(step.input).substr(0, step.input.find(',')));
+    const Movement* fm = rules_.movement.find(first);
+    if (!(wasDowned && fm && fm->keepsDown)) actor.vulnerable.reset();  // acting means they're out of it (staying down doesn't)
+  }
   if (!actor.present) { actor.present = true; result.push_back(actor.name + " enters the fight"); }
 
   std::vector<Attack> attacks;
@@ -1715,16 +1813,38 @@ void Validator::step(const Step& step) {
         continue;
       }
       if (mv->dash) { addExh(actor, rules_.exhaustion.dash); effort(actor); collapseCheck(actor); }
+      if (token == "quick-rise" && wasDowned && !rules_.groundHitInputs.empty() && actor.downedBy)
+        if (const Terminal* t = rules_.terminal.find(*actor.downedBy); t && !t->quickRise)
+          err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " can't quick-rise from a " + *actor.downedBy + ".");
       if (mv->moves) {
         moved(actor, result);
-        // Moving spends the frames: nobody is plus or minus on a fighter who has walked, sidestepped or dashed.
-        actor.adv.reset();
+        // Movement takes time: advantage shrinks by the frames it takes (it never flips sign).
+        const Int frames = movementFrames(*mv, token, actor, loc);
+        auto decay = [&](std::optional<Int>& v) {
+          if (!v) return;
+          const Int mag = std::max<Int>(0, (*v < 0 ? -*v : *v) - frames);
+          v = *v < 0 ? -mag : mag;
+        };
+        decay(actor.adv);
         for (auto& [oid, o] : fighters_) {
           if (o.group == actor.group) continue;
-          if (fighters_.size() == 2) o.adv.reset();
-          o.advVs.erase(actor.id);
+          if (fighters_.size() == 2) decay(o.adv);
+          if (Int* x = actor.advVs.find(oid)) { std::optional<Int> v = *x; decay(v); *x = *v; }
+          if (Int* y = o.advVs.find(actor.id)) { std::optional<Int> v = *y; decay(v); *y = *v; }
+          // 1-D distance: forward closes the gap, back opens it, lateral leaves it.
+          if (distanceOn() && (mv->travel == "forward" || mv->travel == "back")) {
+            Int mm = 0;
+            if (mv->distance) mm = *mv->distance;
+            else if (mv->framesFrom == "forwardDash") mm = actor.conditions.has("Spent") ? actor.move.spentForwardDash.distance : actor.move.forwardDash.distance;
+            else if (mv->framesFrom == "backDash") mm = actor.move.backDash.distance;
+            else {
+              const Fixed speed = mv->travel == "forward" ? actor.move.walkForward : actor.move.walkBack;
+              mm = speed.raw * frames / Fixed::kScale;
+            }
+            const Int before = gap(actor, o);
+            setGap(actor, o, mv->travel == "forward" ? before - mm : before + mm);
+          }
         }
-        actor.advVs = {};
       }
       if (mv->guarding) actor.guarding = true;
       if (token != "—" && token != "guard" && actor.airborne) { actor.airborne = false; actor.airUsed = false; actor.rebound = false; }
@@ -1944,7 +2064,9 @@ void Validator::step(const Step& step) {
       if (mine.move->kind == "parry" && theirsA.step->fromBehind)
         err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " can't parry " + theirsA.token + ": it comes from behind, outside the front arc.");
       const Int behind = theirsA.advAtStart && *theirsA.advAtStart < 0 ? -*theirsA.advAtStart : 0;
-      if (theirsA.startup && mine.startup && !(*mine.startup < *theirsA.startup + behind)) {
+      // A strike beats a throw that lands on the same frame (Phase 3, provisional).
+      const bool tieWins = mine.move->kind == "strike" && theirsA.move->kind == "throw";
+      if (theirsA.startup && mine.startup && !(*mine.startup < *theirsA.startup + behind || (tieWins && *mine.startup == *theirsA.startup + behind))) {
         err(IssueCode::REQUIREMENT_UNMET, loc,
             mine.token + " (" + std::to_string(*mine.startup) + "f) can't interrupt " + theirsA.token + " (" + std::to_string(*theirsA.startup) + "f at " + fmt(-behind) +
                 "): it lands on frame " + std::to_string(*theirsA.startup + behind) + ".");
@@ -1960,7 +2082,31 @@ void Validator::step(const Step& step) {
     }
   }
 
-  if (!attacks.empty()) {
+  if (!attacks.empty() && step.outcome == Outcome::Clash) {
+    // A clash (Dragon Ball FighterZ): two attacks whose active frames overlap cancel each other out.
+    const Attack& mine = attacks.front();
+    const Attack* p = nullptr;
+    for (const auto& x : pendings_) if (x.target == &actor && x.attacker == mine.target) { p = &x; break; }
+    if (!p) for (const auto& x : pendings_) if (x.target == &actor) { p = &x; break; }
+    if (!p) err(IssueCode::UNRESOLVED_ATTACK, loc, "Clashes, but there's no pending attack on " + actor.name + " to clash with.");
+    else {
+      const Attack theirs = *p;
+      auto lands = [](const Attack& x) { return x.startup.value_or(0) + std::max<Int>(0, -x.advAtStart.value_or(0)); };
+      const Int lm = lands(mine), lt = lands(theirs);
+      if ((lm > lt ? lm - lt : lt - lm) >= rules_.clock.activeFrames)
+        err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " (lands frame " + std::to_string(lm) + ") and " + theirs.token + " (frame " + std::to_string(lt) +
+                                                   ") don't overlap: a clash needs their " + std::to_string(rules_.clock.activeFrames) + " active frames to meet.");
+      if (mine.move->kind == "throw" || theirs.move->kind == "throw") err(IssueCode::REQUIREMENT_UNMET, loc, "Throws don't clash.");
+      removePending(theirs.serial);
+      const Int cost = rules_.clashExhaustion.value_or(rules_.exhaustion.blocked);
+      if (!rules_.clashExhaustion) warnOnce("clash-cost", IssueCode::RULE_UNDEFINED, loc, "The Exhaustion cost of a clash is undefined (treated as a block's).");
+      for (F* f : {mine.attacker, theirs.attacker}) { addExh(*f, cost); effort(*f); collapseCheck(*f); }
+      setAdv(*mine.attacker, *theirs.attacker, 0);
+      if (distanceOn()) setGap(*mine.attacker, *theirs.attacker, gap(*mine.attacker, *theirs.attacker) + std::max(mine.attacker->move.pushback, theirs.attacker->move.pushback));
+      result.push_back(mine.token + " clashes with " + theirs.attacker->name + "'s " + theirs.token + ": both cancel");
+      if (opts_.clock) stepFrames += std::max(lm, lt) + rules_.clock.activeFrames;  // both cancel on contact and recover at once (provisional)
+    }
+  } else if (!attacks.empty()) {
     if (step.outcome) {
       Int longest = 0;
       for (const auto& a : attacks) {
@@ -2116,6 +2262,7 @@ Report Session::finish() {
 }
 FighterView Session::view(const std::string& id) { return impl_->v.view(id); }
 Int Session::advOn(const std::string& id, const std::string& other) { return impl_->v.advOnPublic(id, other); }
+Int Session::gap(const std::string& id, const std::string& other) { return impl_->v.gapPublic(id, other); }
 std::vector<MoveOption> Session::options(const std::string& id) { return impl_->v.options(id); }
 Int Session::frame() const { return impl_->v.frame(); }
 std::size_t Session::errorCount() const { return impl_->v.errorCount(); }

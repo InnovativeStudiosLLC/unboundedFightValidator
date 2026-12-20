@@ -31,6 +31,9 @@ struct MoveOption {
   std::optional<Int> onBlock, onHit, damage;
   std::optional<std::string> hitState, counterHitState;
   bool airTargetOnly = false;
+  Int reach = 0;               // centre-to-centre mm (1-D distance)
+  bool hitsGrounded = false;   // reaches a downed fighter (oki)
+  std::string breakInput;      // throws: the button that breaks it; empty if unbreakable
 };
 
 // What a player sees of a fighter: the HUD snapshot plus the body's visible situation.
@@ -43,6 +46,7 @@ struct FighterView {
   bool convertible = false;
   Int sidestepEvade = 0;                  // frames for a sidestep to leave a linear attack's path
   std::optional<std::string> quickRise;   // "quick-rise" if the last knockdown allows it
+  Int forwardDash = 0, backDash = 0;      // mm a dash covers
 };
 
 class Session {
@@ -62,6 +66,7 @@ class Session {
 
   FighterView view(const std::string& id);
   Int advOn(const std::string& id, const std::string& other);  // 0 when there's no advantage
+  Int gap(const std::string& id, const std::string& other);    // 1-D distance, mm (0 when it's off)
   std::vector<MoveOption> options(const std::string& id);
   Int frame() const;
   std::size_t errorCount() const;

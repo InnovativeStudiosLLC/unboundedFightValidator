@@ -42,6 +42,12 @@ struct Profile {
   Int punishRate = 100;       // % of guaranteed punishes taken
   Int perfectGuardRate = 0;   // % of blocks that are Perfect Guards
   Int quickRiseRate = 100;    // % of quick-rises when the knockdown allows one
+  // Oki (Tekken): the downed fighter's wake-up (stayDown, backRoll, sideRoll, rise, quickRise) and
+  // the attacker's pressure (groundHit, meaty, throw, wait).
+  OrderedMap<Int> oki, okiAttack;
+  // Throw breaks: % of throws they try to break, % they press the right button for (else a guess),
+  // and when they react (frame reactionFrames + 0..reactionSpread−1 after the throw connects).
+  Int breakRate = 0, breakRead = 34, reactionFrames = 12, reactionSpread = 6;
 };
 
 struct PlayOptions {

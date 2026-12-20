@@ -19,7 +19,7 @@
 
 namespace ub {
 
-enum class Outcome { Hit, Block, PerfectGuard, Whiff, Absorbed, Interrupted };
+enum class Outcome { Hit, Block, PerfectGuard, Whiff, Absorbed, Interrupted, Clash, Broken };
 
 // ---------- kits ----------
 
@@ -70,6 +70,11 @@ struct Move {
   struct StackBonus { std::string inflict; Int active = 0; std::optional<std::string> hitState; Fixed multiplier; };
   std::optional<StackBonus> stackBonus;  // Ζυγός: at N active stacks on the hit body, a new state and multiplier
   std::optional<std::string> appliesOnHit;  // a condition placed on hit, e.g. "Numb:arms"
+  // Phase 3 (2026-12-20): distance, oki and throw breaks.
+  std::optional<Int> reach;          // centre-to-centre mm, overriding the light/heavy/throw reach
+  bool hitsGrounded = false;         // can hit a downed fighter (beside the rules' ground-hit inputs)
+  bool unbreakable = false;          // a throw nobody can break
+  std::optional<std::string> breakInput;  // the button that breaks this throw (default: its own buttons)
 
   bool hasEffect(std::string_view e) const {
     for (const auto& x : effects) if (x == e) return true;
@@ -166,6 +171,9 @@ struct Stage { std::string name; Int min = 0; std::optional<Int> recovery, start
 struct Movement {
   bool dash = false, guarding = false, landing = false;
   bool moves = false;  // the fighter changes position (walks, sidesteps, dashes): clears Εξάντληση
+  std::string travel;  // "forward", "back" or "lateral": how the 1-D gap changes
+  std::optional<Int> distance;  // mm travelled, overriding walk speed × frames or the dash's distance
+  bool keepsDown = false;  // a downed fighter stays down (oki)
   // Clock: how long the token takes. `framesFrom` names a derived burst move instead
   // (forwardDash, backDash, sidestep), so each character's dash length comes from its ratings.
   std::optional<Int> frames;
@@ -198,8 +206,13 @@ struct ConditionRule {
   std::optional<Int> frames;         // Numb: 120f
 };
 
+struct ThrowBreak { Int earliest = 6, latest = 20, neutral = 12; bool mustMatch = true; };
 struct Rules {
+  std::optional<ThrowBreak> throwBreak;  // breaking a throw: a break on `neutral` is 0/0; earlier is plus for the breaker
+  std::optional<Int> clashExhaustion;    // both attackers pay this when their attacks clash
+  std::vector<std::string> groundHitInputs;  // input prefixes that hit a downed fighter (oki)
   std::optional<Int> roundFrames;  // match.roundFrames: a round's time limit (Phase 3, provisional)
+  std::optional<Int> startDistance;  // match.startDistance: the gap at the bell, mm (provisional)
   OrderedMap<ConditionRule> conditions;
   std::vector<std::string> conditionCountExcludes;  // Winded and Collapse aren't conditions; Spent is
   bool damageRoundsDown = false;  // Jacob, 2026-12-19: damage rounds down (31.5 → 31); default rounds halves up
@@ -308,6 +321,8 @@ struct Step {
   bool fromBehind = false;   // outside the defender's front arc: guard, Perfect Guard and parry don't cover it
   bool bodyBlock = false;    // the actor steps into the resolved attack's path and takes it (bodies block)
   OrderedMap<OrderedMap<std::optional<Int>>> advVs;  // per-pair advantage claims: fighter → opponent → value (null = none)
+  std::optional<Int> breakFrame;         // outcome "broken": the frame the throw was broken on
+  std::optional<std::string> breakInput; // and the button used (default: the right one)
 };
 
 struct Round {
@@ -339,6 +354,7 @@ struct Fight {
   std::optional<std::string> sourceUrl, sourceOutcome, draftNote;
   std::string roundMode = "phases";
   bool perPairAdvantage = false;  // "advantage": "perPair" — advantage is stored per (attacker, defender)
+  std::optional<Int> distance;    // 1-D distance on: the starting gap between opponents, mm centre-to-centre
   std::vector<FighterEntry> fighters;
   Arena arena;
   std::vector<Round> rounds;
@@ -379,6 +395,7 @@ struct Snapshot {
   std::optional<std::string> state;
   std::optional<Int> adv;
   OrderedMap<Int> advVs;           // per-pair fights only
+  OrderedMap<Int> distVs;          // 1-D distance fights only: mm to each opponent
   std::vector<std::string> marks;  // non-condition marks: Citation, zones, Εξάντληση (only written when present)
 };
 

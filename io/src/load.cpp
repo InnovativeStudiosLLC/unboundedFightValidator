@@ -125,6 +125,8 @@ Outcome toOutcome(const Json& v, const std::string& what) {
   if (s == "whiff") return Outcome::Whiff;
   if (s == "absorbed") return Outcome::Absorbed;
   if (s == "interrupted") return Outcome::Interrupted;
+  if (s == "clash") return Outcome::Clash;
+  if (s == "broken") return Outcome::Broken;
   bad(what + ": unknown outcome \"" + s + "\".");
 }
 
@@ -228,6 +230,10 @@ Move parseMove(const Json& j, const std::string& ctx0) {
     m.stackBonus = sb;
   }
   m.appliesOnHit = optStr(j, "appliesOnHit", ctx);
+  m.reach = optInt(j, "reach", ctx);
+  m.hitsGrounded = flag(j, "hitsGrounded");
+  m.unbreakable = flag(j, "unbreakable");
+  m.breakInput = optStr(j, "breakInput", ctx);
   return m;
 }
 
@@ -393,6 +399,8 @@ Step parseStep(const Json& j, const std::string& ctx0) {
   s.note = optStr(j, "note", ctx);
   s.fromBehind = flag(j, "fromBehind");
   s.bodyBlock = flag(j, "bodyBlock");
+  s.breakFrame = optInt(j, "breakFrame", ctx);
+  s.breakInput = optStr(j, "breakInput", ctx);
   if (has(j, "advVs")) for (const auto& [fid, m] : obj(j.at("advVs"), ctx + ".advVs").items()) {
     OrderedMap<std::optional<Int>> row;
     for (const auto& [oid, v] : obj(m, ctx + ".advVs." + fid).items())
@@ -464,6 +472,7 @@ Fight parseFight(const Json& j) {
   }
   f.draftNote = optStr(j, "draftNote", "fight");
   f.roundMode = optStr(j, "roundMode", "fight").value_or("phases");
+  f.distance = optInt(j, "distance", "fight");
   if (auto adv = optStr(j, "advantage", "fight")) {
     if (*adv != "perPair" && *adv != "single") bad("fight.advantage must be \"perPair\" or \"single\".");
     f.perPairAdvantage = *adv == "perPair";
@@ -785,6 +794,9 @@ Rules parseRules(const Json& j) {
     mv.guarding = flag(m, "guarding");
     mv.landing = flag(m, "landing");
     mv.moves = flag(m, "moves");
+    mv.travel = optStr(m, "travel", "rules.movement." + tok).value_or("");
+    mv.distance = optInt(m, "distance", "rules.movement." + tok);
+    mv.keepsDown = flag(m, "keepsDown");
     if (has(m, "frames")) {
       const Json& fr = m.at("frames");
       if (fr.is_string()) {
@@ -795,7 +807,21 @@ Rules parseRules(const Json& j) {
     }
     r.movement.set(tok, mv);
   }
-  if (has(j, "match")) r.roundFrames = optInt(j.at("match"), "roundFrames", "rules.match");
+  if (has(j, "match")) {
+    r.roundFrames = optInt(j.at("match"), "roundFrames", "rules.match");
+    r.startDistance = optInt(j.at("match"), "startDistance", "rules.match");
+  }
+  if (has(j, "throwBreak")) {
+    const Json& t = j.at("throwBreak");
+    ThrowBreak tb;
+    tb.earliest = optInt(t, "earliestFrame", "rules.throwBreak").value_or(tb.earliest);
+    tb.latest = optInt(t, "latestFrame", "rules.throwBreak").value_or(tb.latest);
+    tb.neutral = optInt(t, "neutralFrame", "rules.throwBreak").value_or(tb.neutral);
+    if (has(t, "mustMatch")) tb.mustMatch = flag(t, "mustMatch");
+    r.throwBreak = tb;
+  }
+  if (has(j, "clash")) r.clashExhaustion = optInt(j.at("clash"), "exhaustion", "rules.clash");
+  if (has(j, "oki")) r.groundHitInputs = strList(j.at("oki"), "groundHitInputs", "rules.oki");
   if (has(j, "conditions")) for (const auto& [cid, c] : obj(j.at("conditions"), "rules.conditions").items()) {
     const std::string cctx = "rules.conditions." + cid;
     if (cid == "countExcludes") { r.conditionCountExcludes = strList(j.at("conditions"), "countExcludes", "rules.conditions"); continue; }
@@ -876,6 +902,12 @@ Profile parseProfile(const Json& j) {
   p.punishRate = optInt(j, "punishRate", ctx).value_or(100);
   p.perfectGuardRate = optInt(j, "perfectGuardRate", ctx).value_or(0);
   p.quickRiseRate = optInt(j, "quickRiseRate", ctx).value_or(100);
+  p.oki = weights("oki");
+  p.okiAttack = weights("okiAttack");
+  p.breakRate = optInt(j, "breakRate", ctx).value_or(0);
+  p.breakRead = optInt(j, "breakRead", ctx).value_or(34);
+  p.reactionFrames = optInt(j, "reactionFrames", ctx).value_or(12);
+  p.reactionSpread = optInt(j, "reactionSpread", ctx).value_or(6);
   return p;
 }
 
@@ -888,10 +920,12 @@ Json stepToJson(const Step& s) {
   if (s.target) o["target"] = *s.target;
   if (s.interrupts) o["interrupts"] = true;
   if (s.outcome) {
-    static const char* names[] = {"hit", "block", "perfect-guard", "whiff", "absorbed", "interrupted"};
+    static const char* names[] = {"hit", "block", "perfect-guard", "whiff", "absorbed", "interrupted", "clash", "broken"};
     o["outcome"] = names[static_cast<int>(*s.outcome)];
   }
   if (s.conversion) o["conversion"] = true;
+  if (s.breakFrame) o["breakFrame"] = *s.breakFrame;
+  if (s.breakInput) o["breakInput"] = *s.breakInput;
   if (s.env && s.env->section) o["env"] = Json{{"section", *s.env->section}};
   if (s.note) o["note"] = *s.note;
   return o;

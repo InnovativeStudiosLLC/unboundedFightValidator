@@ -96,14 +96,14 @@ if(BUILD_TESTING)
   # = extra flags); gods respawn with a full reset, so Zeus ends the Wraiths fight bodiless, not KO'd.
   # Crown fight added (pinned untimed, as approved). Parried attacks cost 4%; rest and regen pay only on
   # neutral beats (both Jacob, 2026-12-19). Zeus vs. Zelus added (Μίμησις); damage rounds down.
-  # 2026-12-20 (Phase 3): moving (walk, sidestep, dash) clears advantage, so rows after movement show
-  # adv none instead of a stale value. No claim changed; every fight still passes.
+  # 2026-12-20 (Phase 3, Jacob): moving no longer wipes advantage; it shrinks by the frames the movement
+  # takes. Only the adv column changed from the pinned reports; every fight still passes.
   foreach(golden
-      "zeus-vs-bia:0:cf0fe5846f00a784640165b298f6a70f1abe1107e0d5e805edc499e3c7e60f9f"
-      "zeus-vs-kronus:0:3ad4aa1208499d3951444aaf76430fbf6e0950919825c710f8af8926c9bfed63:--clock"
-      "zeus-vs-leonidas:0:387686358448a4b29613a7bb673ffd28c80886e796b5dc30fb6219496292021a"
+      "zeus-vs-bia:0:5cd5be4d6183ed34e9c23ad1f4467f13d518684e1e981c355507d78ec3a31fa0"
+      "zeus-vs-kronus:0:bb4229c8d9dc7864f43cef1b0018b3597495ddd4827fba90edb85bcf98e61521:--clock"
+      "zeus-vs-leonidas:0:7b8e6edea9840e8f08940df40f145da62c1852858cb674c0240c36b71852fcd5"
       "zeus-vs-wraiths:0:22eb3156f30d59f1c3a630e2e5379195b164d3901d3f848e1b38bb312ec9c550"
-      "zeus-vs-zelus:0:77419a7702f4d88348f60c7afab3cfbf36cdf718bdaf89518ec8c3223d948fc5")
+      "zeus-vs-zelus:0:9b454eb58577745a6196400860332fc8f3808b3068a64faa1da7d071672e2221")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
@@ -121,11 +121,11 @@ if(BUILD_TESTING)
 
   # Phase 2 (2026-12-19): the simulator's output (claims ignored, clock on), pinned the same way.
   foreach(golden
-      "zeus-vs-bia:0:8ff23a819bce069c123c9f291159842ef59a7877870c0c5ca4af0ef31b0ff850"
+      "zeus-vs-bia:0:cc4cbf57dec806d6bacc7bdf78d58d8e82ccf1149f939ab38307d09626f95e05"
       "zeus-vs-wraiths:0:6befe1037aefbc4b113b21be8bb963d391e0249502f6e176be8391dde5ee3d9f"
-      "zeus-vs-kronus:0:3ad4aa1208499d3951444aaf76430fbf6e0950919825c710f8af8926c9bfed63"
-      "zeus-vs-leonidas:0:8ea123c9c10329f3551a449de661147dbaca681f7277c940c555f678fd7f624d"
-      "zeus-vs-zelus:0:cfc62a3bfcd47b3fa077b4373a21ca996e9064f4974f25226f7fa2ef2683dd38")
+      "zeus-vs-kronus:0:bb4229c8d9dc7864f43cef1b0018b3597495ddd4827fba90edb85bcf98e61521"
+      "zeus-vs-leonidas:0:c9d531c2c19565781d49793c38638ef8b92feb873acb4ef889ab3b56ab094157"
+      "zeus-vs-zelus:0:cad3d6115edff90c2ef1dfaac1e3f86464703fe3dec903bc7242a82c427c992e")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)

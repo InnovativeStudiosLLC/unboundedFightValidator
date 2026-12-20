@@ -2,12 +2,60 @@
   "id": "zeus",
   "style": "Launcher engine, Tier 1 ground game. Patient: parries and sidesteps when minus, cashes out on crumple and launch.",
   "provisional": true,
-  "neutral": { "attack": 45, "throw": 8, "block": 25, "sidestep": 12, "parry": 5, "walk": 5 },
-  "plus": { "attack": 70, "throw": 15, "block": 10, "sidestep": 5 },
-  "minus": { "attack": 10, "block": 55, "sidestep": 20, "parry": 15 },
-  "moves": { "1": 30, "d+1": 10, "f+1": 10, "u+1": 5, "b+2": 5, "2": 12, "u+2": 10, "f+2": 5, "d+2": 5, "1+2": 10, "b+1": 10 },
+  "neutral": {
+    "attack": 40,
+    "throw": 8,
+    "block": 22,
+    "sidestep": 10,
+    "parry": 5,
+    "walk": 10,
+    "backdash": 5
+  },
+  "plus": {
+    "attack": 70,
+    "throw": 15,
+    "block": 10,
+    "sidestep": 5
+  },
+  "minus": {
+    "attack": 10,
+    "block": 50,
+    "sidestep": 18,
+    "parry": 14,
+    "backdash": 8
+  },
+  "moves": {
+    "1": 30,
+    "d+1": 10,
+    "f+1": 10,
+    "u+1": 5,
+    "b+2": 5,
+    "2": 12,
+    "u+2": 10,
+    "f+2": 5,
+    "d+2": 5,
+    "1+2": 10,
+    "b+1": 10
+  },
   "punishRate": 95,
   "perfectGuardRate": 10,
   "quickRiseRate": 80,
-  "notes": "Sky Step routes (R1, R1→…) aren't in the policy yet: it picks single inputs."
+  "oki": {
+    "stayDown": 10,
+    "backRoll": 20,
+    "sideRoll": 20,
+    "rise": 25,
+    "quickRise": 25
+  },
+  "okiAttack": {
+    "groundHit": 30,
+    "meaty": 30,
+    "throw": 25,
+    "wait": 15
+  },
+  "breakRate": 70,
+  "breakRead": 50,
+  "reactionFrames": 13,
+  "reactionSpread": 6,
+  "notes": "Provisional. Sky Step routes (R1, R1→…) aren't in the policy yet: it picks single inputs."
 }
