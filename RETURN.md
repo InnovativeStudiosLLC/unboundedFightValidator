@@ -96,7 +96,7 @@ Fight Ledger No. 5, beat tables approved 2026-12-15. The new Zelus kit comes fro
 
 Zeus (Tier 1) vs. Bia (Tier 2) with no scripted inputs, 300 seeds. Every fight ends in a KO (about 1360f, 22 s) and the engine rejects none of the AI's steps. Per fight: about 0.5 clashes, 0.8 throw breaks and 1.7 landed throws, and every wake-up option comes up.
 
-**Zeus wins 79%.** Reach explains most of it. Zeus's range lever is 10 and Bia's is unrated (5), so his light reaches 1400 mm against her 1200 mm. That's a band where only he connects. With Bia's range set to 10, Zeus wins 60%. **Bia's Notion levers rate only her forward dash.** Her movement needs rating before her balance means anything. Zeus's new damage estimates add to it as well.
+**Zeus wins 79%.** Reach explains most of it. Zeus's range lever is 10 and Bia's is unrated (5), so his light reaches 1400 mm against her 1200 mm. That's a band where only he connects. With Bia's range set to 10, Zeus wins 60%. **Bia's Notion levers rate only her forward dash.** Her movement needs rating before her balance means anything. *(Rated 2026-12-21: see Phase 4 prep.)* Zeus's new damage estimates add to it as well.
 
 Jacob's calls (2026-12-20), now in the engine:
 1. **Movement spends advantage by its frames,** and distance is real: a 1-D gap, reach, pushback, dashes and back dashes. Full 2D positions are still later.
@@ -133,7 +133,15 @@ Phase 4 now has its groundwork: a no-report path (`ledger: false`), a core `runB
 
 The batch reproduces Phase 3: Zeus wins 78.7% of seeds 1–300 (95% CI 73.7–82.9%). Over 10,000 seeds the edge is a little smaller: **Zeus wins 75.1% (95% CI 74.3–76.0%)**. Every fight ends in a KO, with no illegal steps. 300 seeds was too few to call the rate closer than ±5 points.
 
-Not done yet: damage per move (only input counts exist now), matchup grids (every kit × tier in one run), profile sweeps (vary one weight and watch the win rate), and anything beyond 1v1. Balance numbers aren't meaningful until Bia's movement levers are rated.
+### Bia's movement rated (Jacob, 2026-12-21)
+
+Bia's levers are now rated from her design (Move Grid, System Archetype Context): walk 4, forward dash 3, back dash 1, sidestep 2, run 4, air 3, range 4, pushback 3. Burst 3 and acceleration 4 are guesses, as Zeus's and Kronus's are. Her AI profile no longer sidesteps or back dashes. She walks in, and when minus she blocks or swings.
+
+- **Zeus now wins 91.0% (95% CI 90.5–91.6%, 10,000 seeds)**, up from 75%. Setting one lever at a time back to 5 shows sidestep (→ 82.8%) and back dash (→ 87.0%) doing most of it. Air, run, acceleration and walk change nothing, because the AI never jumps or runs and distance is 1-D.
+- **The ratings aren't the gap. Her gameplan is.** The AI doesn't play the way she's meant to win: absorbing with armour to feed Momentum, the Βάρος power crush, and denying disengagement. Most of those tools are past Tier 2 or not in her kit yet.
+- **Zeus vs. Bia still passes.** #33 is out of range by 27f (was 26f): her light now reaches 1,160 mm, not 1,200. Fresh, she still makes it (22f). `reports/zeus-vs-bia-clock.md` is regenerated. It had also drifted since Phase 3, with the same verdict.
+
+Not done yet: damage per move (only input counts exist now), matchup grids (every kit × tier in one run), profile sweeps (vary one weight and watch the win rate), and anything beyond 1v1.
 
 ## How Notion maps to the schema
 
