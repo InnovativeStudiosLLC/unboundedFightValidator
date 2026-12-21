@@ -15,6 +15,8 @@
 //   blocker's move is no slower than their frame advantage.
 #include "unbounded/ai.hpp"
 
+#include <array>
+
 #include <algorithm>
 
 namespace ub {
@@ -71,6 +73,25 @@ const char* intentKey(Intent i) {
   return "walk";
 }
 constexpr Intent kIntents[] = {Intent::Attack, Intent::Throw, Intent::Block, Intent::Sidestep, Intent::Parry, Intent::Walk, Intent::Backdash};
+constexpr std::size_t kIntentCount = 7;
+
+// Reads (Phase 4, provisional): what my intent (row) is worth against theirs (column), from the
+// exchange resolver's rules. +2 wins the exchange outright (a hit, a whiff punish), +1 gains a little
+// (advantage, a free approach), 0 nothing, −1 and −2 the reverse. Columns in kIntents order:
+// attack, throw, block, sidestep, parry, walk, backdash.
+constexpr int kPayoff[kIntentCount][kIntentCount] = {
+    /* attack   */ {0, 1, -2, -1, -2, 2, -1},
+    /* throw    */ {-1, 0, 2, -1, 2, 2, -1},
+    /* block    */ {1, -2, 0, 0, 1, 0, 0},
+    /* sidestep */ {2, 1, 0, 0, 1, 0, 0},
+    /* parry    */ {2, -2, -1, -1, 0, -1, -1},
+    /* walk     */ {-2, -2, 0, 0, 1, 0, 1},
+    /* backdash */ {1, 1, 0, 0, 1, -1, 0},
+};
+std::size_t intentIndex(Intent i) {
+  for (std::size_t k = 0; k < kIntentCount; ++k) if (kIntents[k] == i) return k;
+  return 0;
+}
 const char* kOki[] = {"stayDown", "backRoll", "sideRoll", "rise", "quickRise"};
 const char* kOkiTokens[] = {"stay down", "back roll", "side roll", "rise", "quick-rise"};
 const char* kOkiAttack[] = {"groundHit", "meaty", "throw", "wait"};
@@ -141,6 +162,8 @@ class Player {
   std::vector<Step> steps_;
   OrderedMap<Int> provisional_;
   OrderedMap<OrderedMap<MoveDamage>> damage_;
+  // fighter → situation (neutral, plus, minus) → how often they chose each intent.
+  OrderedMap<std::array<std::array<Int, kIntentCount>, 3>> seen_;
   OrderedMap<Int> cracks_;  // our own count per floor section, to spread ground bounces
   // A whiff the other fighter can punish: punisher id and the window.
   std::optional<std::pair<std::string, Int>> whiffPunish_;
@@ -218,7 +241,8 @@ class Player {
     const Profile* p = profile(me);
     Choice c;
     if (!p) { c.intent = Intent::Block; return c; }
-    const OrderedMap<Int>& table = !advFresh_ || adv == 0 ? p->neutral : adv > 0 ? p->plus : p->minus;
+    const int situation = !advFresh_ || adv == 0 ? 0 : adv > 0 ? 1 : 2;  // neutral, plus, minus
+    const OrderedMap<Int>& table = situation == 0 ? p->neutral : situation == 1 ? p->plus : p->minus;
     std::vector<Int> w;
     for (Intent i : kIntents) {
       Int wi = weightOf(table, intentKey(i));
@@ -230,6 +254,9 @@ class Player {
       }
       w.push_back(wi);
     }
+    // My plus is their minus: read what they chose in the mirror situation.
+    const int theirs = situation == 0 ? 0 : 3 - situation;
+    if (p->adapt > 0) w = read(w, seen_[them][static_cast<std::size_t>(theirs)], *p);
     const Int pick = rng_.weighted(w);
     c.intent = pick < 0 ? Intent::Block : kIntents[pick];
     if (c.intent == Intent::Attack || c.intent == Intent::Throw || c.intent == Intent::Parry) {
@@ -248,7 +275,41 @@ class Player {
       if (m >= 0) c.move = cands[static_cast<std::size_t>(m)];
       else c.intent = c.intent == Intent::Parry ? Intent::Block : Intent::Walk;  // nothing reaches: close the gap
     }
+    seen_[me][static_cast<std::size_t>(situation)][intentIndex(c.intent)] += 1;
     return c;
+  }
+
+  // Reads: blends the profile's weights with a counter to the opponent's observed choices. Each of
+  // my intents scores its expected payoff against their mix; those above the average get the
+  // counter's share, in proportion. Integers only; weights are scaled to 1000 first.
+  std::vector<Int> read(const std::vector<Int>& w, const std::array<Int, kIntentCount>& theirs, const Profile& p) {
+    Int seen = 0, total = 0;
+    for (Int n : theirs) seen += n;
+    for (Int x : w) total += x;
+    if (seen == 0 || total <= 0) return w;
+    std::vector<Int> ev(kIntentCount, 0);
+    Int sum = 0, avail = 0;
+    for (std::size_t i = 0; i < kIntentCount; ++i) {
+      if (w[i] <= 0) continue;
+      for (std::size_t j = 0; j < kIntentCount; ++j) ev[i] += kPayoff[i][j] * theirs[j];
+      sum += ev[i];
+      ++avail;
+    }
+    std::vector<Int> counter(kIntentCount, 0);
+    Int ctotal = 0;
+    for (std::size_t i = 0; i < kIntentCount; ++i) {
+      if (w[i] <= 0) continue;
+      counter[i] = std::max<Int>(0, ev[i] * avail - sum);  // above the average, scaled by avail
+      ctotal += counter[i];
+    }
+    if (ctotal == 0) return w;  // nothing beats the average: keep the profile
+    hit("ai.read: intent mix moves toward the counter to the opponent's observed choices (payoffs are a guess)");
+    const Int conf = std::min(seen, p.readAfter);
+    const Int share = p.adapt * conf;               // out of 100 × readAfter
+    const Int keep = 100 * p.readAfter - share;
+    std::vector<Int> out(kIntentCount, 0);
+    for (std::size_t i = 0; i < kIntentCount; ++i) out[i] = keep * (w[i] * 1000 / total) + share * (counter[i] * 1000 / ctotal);
+    return out;
   }
 
   // A guaranteed hit: the target can't act in time. Converts when the state allows. Out of reach,
@@ -290,6 +351,7 @@ class Player {
   }
 
   void exchange(const std::string& a, const std::string& b) {
+    session_.settle();  // rest earned during the last step counts before anyone picks a move
     const FighterView va = session_.view(a), vb = session_.view(b);
 
     // 1. Collapse: one knee, can't act or block.

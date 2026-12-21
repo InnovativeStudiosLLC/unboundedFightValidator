@@ -148,7 +148,7 @@ if(BUILD_TESTING)
   # 2026-12-21: re-pinned (with zeus-vs-bia above) after Bia's movement ratings (Jacob). #33 is out of range by 27f, not 26f.
   add_test(NAME batch_golden_zeus-vs-bia COMMAND ${CMAKE_COMMAND}
     -DEXE=$<TARGET_FILE:fight-batch> -DROOT=${CMAKE_CURRENT_SOURCE_DIR} -DA=zeus:1 -DB=bia:2 -DSEEDS=200
-    -DOUT=${CMAKE_CURRENT_BINARY_DIR}/batch-golden-zeus-vs-bia.json -DSHA=a5b1ec358afd423bee069b369c3f268e57e21dab62701a81805ad49fd361171e
+    -DOUT=${CMAKE_CURRENT_BINARY_DIR}/batch-golden-zeus-vs-bia.json -DSHA=c4c3ed1e181a0af3cd9fe6db508857019629e214d3a500c3475870e7e6889a50
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_batch_golden.cmake)
 
   # The core must stay free of floating point (determinism across CPUs).

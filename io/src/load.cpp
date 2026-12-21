@@ -908,6 +908,8 @@ Profile parseProfile(const Json& j) {
   p.breakRead = optInt(j, "breakRead", ctx).value_or(34);
   p.reactionFrames = optInt(j, "reactionFrames", ctx).value_or(12);
   p.reactionSpread = optInt(j, "reactionSpread", ctx).value_or(6);
+  p.adapt = std::clamp<Int>(optInt(j, "adapt", ctx).value_or(50), 0, 100);
+  p.readAfter = std::max<Int>(1, optInt(j, "readAfter", ctx).value_or(20));
   return p;
 }
 

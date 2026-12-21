@@ -70,6 +70,7 @@ class Session {
   Int gap(const std::string& id, const std::string& other);    // 1-D distance, mm (0 when it's off)
   std::vector<MoveOption> options(const std::string& id);
   Int frame() const;
+  void settle();  // apply the last step's frames now (rest, regen), so view/options are current
   std::size_t errorCount() const;
   const Rules& rules() const;
 

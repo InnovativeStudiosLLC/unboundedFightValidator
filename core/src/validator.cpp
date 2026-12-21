@@ -211,6 +211,14 @@ class Validator {
   // Phase 3 reads: what a player would see, and what the fighter's own kit allows right now.
   const LedgerRow& lastRow() const { return rr_.rows.back(); }
   Int frame() const { return now_ + carry_; }
+  // Applies the previous step's frames now (rest, regen, decay), so views and options are current.
+  // Their notes wait for the next step's row, which reads exactly as if they'd been applied there.
+  void settle() {
+    if (opts_.clock && carry_ > 0) {
+      tick(carry_, settled_);
+      carry_ = 0;
+    }
+  }
   std::size_t errorCount() const { return errors_.size(); }
   Int gapPublic(const std::string& id, const std::string& other) {
     const F* f = fighter(id);
@@ -298,6 +306,7 @@ class Validator {
   Arena arena_;
   Int now_ = 0;    // clock: the current frame
   Int carry_ = 0;  // clock: frames the previous step took, applied when the next one starts
+  std::vector<std::string> settled_;  // notes from settle(), for the next step's row
   bool carryNeutral_ = true;  // clock: the previous step was neutral (no attack, respawn, pending attack or vulnerable fighter)
   bool stepBusy_ = false;
   std::vector<Issue> errors_, warnings_;
@@ -1714,7 +1723,8 @@ void Validator::step(const Step& step) {
   else loc.actor = step.actor;
   loc.input = step.input;
   loc.inferred = step.inferred.value_or(false);
-  std::vector<std::string> result;
+  std::vector<std::string> result = std::move(settled_);
+  settled_.clear();
   pendingNotes_.clear();
   if (opts_.clock) { tick(carry_, result); carry_ = 0; }
   const Int stepFrame = now_;
@@ -2268,6 +2278,7 @@ Int Session::advOn(const std::string& id, const std::string& other) { return imp
 Int Session::gap(const std::string& id, const std::string& other) { return impl_->v.gapPublic(id, other); }
 std::vector<MoveOption> Session::options(const std::string& id) { return impl_->v.options(id); }
 Int Session::frame() const { return impl_->v.frame(); }
+void Session::settle() { impl_->v.settle(); }
 std::size_t Session::errorCount() const { return impl_->v.errorCount(); }
 const Rules& Session::rules() const { return impl_->rules; }
 

@@ -48,6 +48,10 @@ struct Profile {
   // Throw breaks: % of throws they try to break, % they press the right button for (else a guess),
   // and when they react (frame reactionFrames + 0..reactionSpread−1 after the throw connects).
   Int breakRate = 0, breakRead = 34, reactionFrames = 12, reactionSpread = 6;
+  // Reads (Phase 4): how far, 0–100, the intent mix moves toward the counter to what the opponent
+  // has been choosing in that situation. It ramps in over the first `readAfter` choices seen.
+  // The profile's table still sets the repertoire: an intent weighted 0 there stays 0.
+  Int adapt = 50, readAfter = 20;  // provisional
 };
 
 struct PlayOptions {
