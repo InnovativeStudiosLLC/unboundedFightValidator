@@ -54,6 +54,7 @@ struct PlayOptions {
   std::uint64_t seed = 1;
   Int roundFrames = 3600;  // time-out
   Int maxSteps = 4000;     // a guard against a fight that never ends
+  bool ledger = true;      // false: the report keeps only the last row (Phase 4: batch runs don't need it)
 };
 
 struct PlayResult {

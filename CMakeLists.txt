@@ -38,7 +38,7 @@ function(unbounded_sanitize target)
 endfunction()
 
 # ---------- core ----------
-add_library(unbounded_core core/src/validator.cpp core/src/movement.cpp core/src/space.cpp core/src/ai.cpp)
+add_library(unbounded_core core/src/validator.cpp core/src/movement.cpp core/src/space.cpp core/src/ai.cpp core/src/batch.cpp)
 target_include_directories(unbounded_core PUBLIC core/include)
 unbounded_warnings(unbounded_core)
 unbounded_sanitize(unbounded_core)
@@ -47,7 +47,7 @@ unbounded_sanitize(unbounded_core)
 add_library(nlohmann_json INTERFACE)
 target_include_directories(nlohmann_json SYSTEM INTERFACE third_party)
 
-add_library(unbounded_io io/src/load.cpp io/src/report_json.cpp io/src/report_text.cpp io/src/report_md.cpp)
+add_library(unbounded_io io/src/load.cpp io/src/report_json.cpp io/src/report_text.cpp io/src/report_md.cpp io/src/match.cpp)
 target_include_directories(unbounded_io PUBLIC io/include)
 target_link_libraries(unbounded_io PUBLIC unbounded_core nlohmann_json)
 unbounded_warnings(unbounded_io)
@@ -70,6 +70,13 @@ target_link_libraries(fight-play PRIVATE unbounded_io)
 unbounded_warnings(fight-play)
 unbounded_sanitize(fight-play)
 
+# Phase 4: many seeds, ledger off, threads. Build it Release for real runs.
+find_package(Threads REQUIRED)
+add_executable(fight-batch cli/batch.cpp)
+target_link_libraries(fight-batch PRIVATE unbounded_io Threads::Threads)
+unbounded_warnings(fight-batch)
+unbounded_sanitize(fight-batch)
+
 add_executable(movement-report cli/movement_report.cpp)
 target_link_libraries(movement-report PRIVATE unbounded_io)
 unbounded_warnings(movement-report)
@@ -82,7 +89,7 @@ if(BUILD_TESTING)
   target_include_directories(catch2_main SYSTEM PUBLIC third_party)
   unbounded_sanitize(catch2_main)
 
-  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp tests/play_test.cpp)
+  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp tests/play_test.cpp tests/batch_test.cpp)
   target_link_libraries(unbounded_tests PRIVATE unbounded_io catch2_main)
   target_compile_definitions(unbounded_tests PRIVATE UNBOUNDED_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   unbounded_warnings(unbounded_tests)
@@ -135,6 +142,13 @@ if(BUILD_TESTING)
       -DOUT=${CMAKE_CURRENT_BINARY_DIR}/sim-golden-${name}.json -DSHA=${sha} -DRC=${rc}
       -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_golden.cmake)
   endforeach()
+
+  # Phase 4 (2026-12-21): balance totals for 200 seeds of the Phase 3 matchup, pinned the same way.
+  # Pinned from a Release build; Debug must match it (the core is integer-only). Zeus wins 163/200.
+  add_test(NAME batch_golden_zeus-vs-bia COMMAND ${CMAKE_COMMAND}
+    -DEXE=$<TARGET_FILE:fight-batch> -DROOT=${CMAKE_CURRENT_SOURCE_DIR} -DA=zeus:1 -DB=bia:2 -DSEEDS=200
+    -DOUT=${CMAKE_CURRENT_BINARY_DIR}/batch-golden-zeus-vs-bia.json -DSHA=0bc6563e6ac751cdea4ce3945b557afd4f4a07c8f296cbc2ade029eef0e08c6a
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_batch_golden.cmake)
 
   # The core must stay free of floating point (determinism across CPUs).
   add_test(NAME core_has_no_floats COMMAND ${CMAKE_COMMAND} -DDIR=${CMAKE_CURRENT_SOURCE_DIR}/core -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_no_floats.cmake)

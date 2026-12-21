@@ -8,6 +8,7 @@ namespace ub {
 struct RunOptions {
   bool checkClaims = true;  // false: claims, `at`, `adv` and startup values are ignored (run forward)
   bool clock = false;       // advance a frame clock beat by beat and apply the time-based rules
+  bool ledger = true;       // false: keep only each round's latest row (Phase 4 batch runs); issues still collected
 };
 
 // Runs a choreographed fight forward from its inputs against the fighters' kits and the universal

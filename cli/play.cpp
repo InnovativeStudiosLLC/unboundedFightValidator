@@ -22,14 +22,6 @@ namespace {
 
 using ub::Json;
 
-Json readJson(const std::filesystem::path& p) {
-  std::ifstream in(p, std::ios::binary);
-  if (!in) throw std::runtime_error("Can't read " + p.string());
-  std::stringstream ss;
-  ss << in.rdbuf();
-  return Json::parse(ss.str());
-}
-
 std::string arg(const std::vector<std::string>& a, const std::string& flag, const std::string& def = "") {
   auto it = std::find(a.begin(), a.end(), flag);
   return it != a.end() && it + 1 != a.end() ? *(it + 1) : def;
@@ -52,44 +44,10 @@ int main(int argc, char** argv) {
   }
   try {
     const std::filesystem::path root = arg(args, "--root", ".");
-    const std::filesystem::path fights = root / "fixtures" / "fights";
-    Json fight = Json::object();
-    fight["schemaVersion"] = 1;
-    fight["id"] = "play";
-    fight["status"] = "AI";
-    fight["rules"] = "../rules/universal.json";
-    fight["roundMode"] = "phases";
-    {
-      // 1-D distance (Jacob, 2026-12-20): fighters start match.startDistance apart.
-      const Json rules = readJson(fights / "../rules/universal.json");
-      fight["distance"] = rules.contains("match") && rules["match"].contains("startDistance") ? rules["match"]["startDistance"].get<long long>() : 2000;
-    }
-    fight["fighters"] = Json::array();
-    std::vector<std::string> ids;
-    for (const auto& m : matchup) {
-      const auto colon = m.find(':');
-      if (colon == std::string::npos) throw std::runtime_error("Matchup entries look like zeus:1, got \"" + m + "\".");
-      const std::string kit = m.substr(0, colon);
-      std::string id = kit;
-      if (std::find(ids.begin(), ids.end(), id) != ids.end()) id += "2";  // mirror matches
-      ids.push_back(id);
-      fight["fighters"].push_back(Json{{"id", id}, {"kit", "../kits/" + kit + ".json"}, {"tier", std::stoll(m.substr(colon + 1))},
-                                       {"start", Json{{"health", 100}, {"guard", 100}, {"exhaustion", 0}}}});
-    }
-    fight["title"] = ids[0] + " vs. " + ids[1] + " (AI)";
-    // No positions yet: a plain floor, cut into nine 2 m sections so ground bounces spread out.
-    Json sections = Json::object();
-    for (int i = 1; i <= 9; ++i) sections["F" + std::to_string(i)] = Json{{"layer", 1}, {"cracks", 0}};
-    fight["arena"] = Json{{"name", "Open floor (no positions)"}, {"strata", Json::array({Json{{"layer", 1}, {"crackLimit", 3}}, Json{{"layer", 2}, {"crackLimit", 3}}})},
-                          {"sections", sections}, {"walls", Json::object()}};
-    fight["rounds"] = Json::array({Json{{"name", "Round 1"}, {"steps", Json::array()}}});
-
-    const ub::Loaded l = ub::resolveFight(fight, fights);
-    ub::OrderedMap<ub::Profile> profiles;
-    for (std::size_t i = 0; i < ids.size(); ++i) {
-      const std::string kit = matchup[i].substr(0, matchup[i].find(':'));
-      profiles.set(ids[i], ub::parseProfile(readJson(root / "fixtures" / "profiles" / (kit + ".json"))));
-    }
+    const ub::Matchup m = ub::loadMatchup(root, matchup);
+    const Json& fight = m.fight;
+    const ub::Loaded& l = m.loaded;
+    const auto& profiles = m.profiles;
     ub::PlayOptions opts;
     opts.seed = std::stoull(arg(args, "--seed", "1"));
     opts.roundFrames = std::stoll(arg(args, "--frames", std::to_string(l.rules.roundFrames.value_or(3600))));

@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -34,6 +35,16 @@ Map parseMap(const Json& j);
 Profile parseProfile(const Json& j);  // Phase 3: fixtures/profiles/<id>.json
 Json stepToJson(const Step& s);       // the inputs of a step (what the AI writes)
 Map loadMap(const std::filesystem::path& p);
+
+// Phase 3/4: an AI matchup ("zeus:1", "bia:2") as a fight file on an open floor, fighters
+// rules.match.startDistance apart. Mirror matches get "2" on the second id. `root` is the repo.
+struct Matchup {
+  Json fight;                   // the fight file (fight-play --emit writes it with the AI's steps)
+  std::vector<std::string> ids; // fighter ids, in order
+  Loaded loaded;
+  OrderedMap<Profile> profiles; // fixtures/profiles/<kit>.json, keyed by fighter id
+};
+Matchup loadMatchup(const std::filesystem::path& root, const std::vector<std::string>& entries);
 
 // Same shape and key order as the TypeScript `JSON.stringify(report, null, 2)`.
 Json reportToJson(const Report& r);

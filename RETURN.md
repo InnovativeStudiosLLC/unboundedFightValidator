@@ -112,7 +112,7 @@ Still provisional or open:
 - **Assumed:** every attack is linear (no tracking data), and a back dash completes before the attack lands.
 - **Not modelled:** the engine's interrupt check still ignores the interrupted fighter's plus frames. The AI uses the strict rule.
 - **Not in the policy yet:** Sky Step routes, Stormform, held states, fights with more than two fighters, 2D positions.
-- **Speed:** about 0.1 s a fight in the Debug/ASan build. Phase 4 needs a Release build and a no-report path.
+- **Speed:** about 0.1 s a fight in the Debug/ASan build. Done for Phase 4 (2026-12-21): see below.
 
 ## What the trio fight showed (§6a, 2026-12-20)
 
@@ -126,6 +126,14 @@ Zeus vs. Ponos, Penia & Momus (Ledger No. 3), encoded from the tables approved 2
 6. **"Special resource" for Want and the drains** means the first resource the fighter has at their tier. Zeus at Tier 0 has none (Storm Charge is Tier 4), so it's guard. The ledger's "no special resource counts as zero" reading lands Want the same way here, but it would land on a fighter at full guard, and this rule wouldn't.
 7. **Leonidas** joins with `present: false`, takes Ζυγός via `bodyBlock`, and keeps the crown kit's 100 health (the trio fight flagged that he had none).
 8. **Aspasia** is in as a Tier 0–2 kit with Numb. The Ledger (R1), registration, Exchange, Πρόσχημα and Λιποθυμία's Winded crumple aren't modelled yet. The First Revolt will need them.
+
+## Phase 4 prep (2026-12-21)
+
+Phase 4 now has its groundwork: a no-report path (`ledger: false`), a core `runBatch`, and `fight-batch`, which splits seeds across threads. A Release build plays about 7,000 Zeus vs. Bia fights a second on 4 threads (0.14 ms each). The Debug/ASan build takes about 130 ms. The totals are identical at any thread count and in either build. `batch_golden_zeus-vs-bia` pins 200 seeds, so a rules, kit, profile or AI change that moves the balance fails the test until it's re-pinned.
+
+The batch reproduces Phase 3: Zeus wins 78.7% of seeds 1–300 (95% CI 73.7–82.9%). Over 10,000 seeds the edge is a little smaller: **Zeus wins 75.1% (95% CI 74.3–76.0%)**. Every fight ends in a KO, with no illegal steps. 300 seeds was too few to call the rate closer than ±5 points.
+
+Not done yet: damage per move (only input counts exist now), matchup grids (every kit × tier in one run), profile sweeps (vary one weight and watch the win rate), and anything beyond 1v1. Balance numbers aren't meaningful until Bia's movement levers are rated.
 
 ## How Notion maps to the schema
 
