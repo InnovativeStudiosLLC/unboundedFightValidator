@@ -28,7 +28,13 @@
   "states": {
     "hold": {
       "name": "Hold (Κρατέω)",
-      "notes": "Up to 90f, 20f recovery. Blocked strikes deal their guard damage back to the attacker. Front arc only. Throws beat it. Ends on expiry, movement or launch. Costs 2%/s Exhaustion (stance), not timed in the engine."
+      "maxFrames": 90,
+      "endsOnMovement": true,
+      "endsOnHitStates": ["launch"],
+      "reflectGuardOnBlock": true,
+      "guarding": true,
+      "exhaustionPerSecond": 2,
+      "notes": "Up to 90f, 20f recovery. Blocked strikes deal their guard damage back to the attacker. Front arc only. Throws beat it. Ends on expiry, movement or launch. Costs 2%/s Exhaustion (stance), timed on the clock since 2026-12-21. Not modelled: the 20f recovery and the front arc (the 1-D sim has no sides)."
     }
   },
   "gaps": [

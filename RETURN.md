@@ -167,7 +167,33 @@ Zeus vs. Bia on its own profiles is unchanged: every golden still matches.
 
 **Still open:** 74 of the 360,000 fights in the sweep have an illegal AI step. The AI predicts landing frames before it emits the first step, and that step can tip a fighter into Winded or Spent and change the startup. Fixing that means resolving each step against the engine before choosing the next. `fight-archetypes` reports the count and exits 1, and `fight-batch` lists the seeds.
 
-**Next, for meaningful verdicts:** give pressure kits plus or safe frames, or model Power Crush and armour so pressure can work. Model Hold for Leonidas. Add tracking (or a per-move `tracks` flag) so sidesteps don't beat everything. Pick the tier to test Kronus at. Then rerun, and only then read MISS as "the kit doesn't fit".
+**Update, same day: the gaps above are closed.** See "What closing the simulator gaps showed" below.
+
+**Next, for meaningful verdicts (as first written):** give pressure kits plus or safe frames, or model Power Crush and armour so pressure can work. Model Hold for Leonidas. Add tracking (or a per-move `tracks` flag) so sidesteps don't beat everything. Pick the tier to test Kronus at. Then rerun, and only then read MISS as "the kit doesn't fit".
+
+## What closing the simulator gaps showed (2026-12-21)
+
+Fixed: armour and evasive frames (the AI never used them, and the engine never read them), timed back dashes, Leonidas's Hold, a tracking flag, Bia's movement ratings from Notion (Jacob, 2026-12-21), and the stale-state choices behind most illegal AI steps. Details are in SCHEMA.md §3f.
+
+| Kit | brawler | fundamentalist | grappler | trickster | whiff-punisher | zoner | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Zeus 1 | 65.0 | 60.8 | 68.2 | 71.9 | **54.3** | 66.9 | MISS: #6, behind trickster |
+| Bia 2 | **22.0** | 31.8 | 36.6 | 23.4 | 18.8 | 27.0 | MISS: #5, behind grappler |
+| Leonidas 2 | 32.3 | **50.0** | 42.4 | 63.9 | 73.8 | 71.0 | MISS: #4, behind whiff-punisher |
+| Zelus 2 | 36.2 | 70.9 | 51.6 | 70.9 | **82.8** | 74.6 | FITS |
+| Kronus 2 | 83.8 | 83.3 | **87.7** | 77.4 | 66.5 | 83.8 | FITS |
+
+`fight-archetypes --seeds 3000`, 12,000 fights a cell. Kit fit: Kronus tops grappler and Zelus tops whiff-punisher. 60 of the 360,000 fights have an illegal AI step (was 74, and 3,276 before the first fixes).
+
+- **Zoner no longer wins everything.** That came from the instant back dash. Kronus and Zelus now play best as their own archetypes.
+- **Bia is last in every column.** Her rated movement (range 4: 1160/1340 mm reach against Zeus's 1400/1700) and no plus frames leave her losing at range and losing on block. Zeus vs. Bia on their own profiles is 87.8% Zeus over 2,000 seeds. Notion recorded 91% after the ratings, and her armour now takes some of that back. **This is the clearest kit finding: Bia's grid has neither the reach nor the frames for a Momentum Brawler.** Gravity Well and Momentum-fed speed aren't modelled, and they're what would let her close the distance.
+- **Zeus plays worst as a whiff punisher.** Played that way he spaces, sidesteps and waits, and with every move linear his opponents whiff into sidesteps, but his punishes are short. He does best as a trickster or grappler.
+- **Leonidas uses Hold** (R1 is 7.5% of his inputs as a fundamentalist, with no illegal steps), but as a fundamentalist he still wins only 50%. Blocking costs more than it gains under these frames. The 20f Hold recovery and the front arc aren't modelled.
+- **Tracking decides a lot.** With `tracking.roles: ["heavy"]`, Zeus's best archetype goes from trickster to brawler, Bia's brawler rises 14 points, and Zelus and Leonidas switch to zoner. The default stays "nothing tracks" until the move grids say which moves do. **That is the biggest open input.**
+
+The approved fights still pass: Zeus vs. Bia (#33 now reads "closes 840 mm in 16f, then 1 at 11f: 27f > 25f", as Notion has it), the crown fight (Hold ends when Leonidas moves, and on the clock its 2%/s is timed, which cuts the clock report's Exhaustion mismatches from 19 to 16), Zeus vs. Zelus, Zeus vs. Wraiths, and Zeus vs. Kronus on `--clock`. Goldens were re-pinned for those changes only.
+
+**Still open:** which moves track. Bia's Gravity Well and Βάρος (a Power Crush on her block; her armour on `2` and R1 is in). Hold's 20f recovery. The last 60 illegal fights (about 1 in 6,000) are mostly Kronus's Seal moves. Both fighters choose at once, but their steps run one after another, so the first step's time can run out his Seal or gauge before his own step lands. The rest are same-frame parry and strike timings, and a Collapse that starts between the two steps.
 
 ## How Notion maps to the schema
 

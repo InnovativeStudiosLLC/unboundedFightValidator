@@ -268,6 +268,18 @@ A kit whose tools fit its archetype should win most when it's played as that arc
 
 `--detail` adds each kit's results by opponent. Exit code 1 if any fight had an illegal AI step or stalled.
 
+### Simulator gaps closed (2026-12-21)
+
+| What | Where | How it works |
+| --- | --- | --- |
+| **Armour (Power Crush)** | move `armour: [first, last]` | Frames of the move's own startup (1 = its first frame). The AI resolves it: a faster strike landing inside the slower strike's armour is `absorbed` (its damage goes through at `rules.armour.damagePercent`, its hit state doesn't, and there's no pushback), then the armoured move lands. A throw beats armour. If the absorbed hit kills, the armoured move is gone |
+| **Evasion** | move `evasive: [first, last]` | A faster strike landing in those frames whiffs, and the evasive move lands |
+| **Tracking** | move `tracks: true/false`; rules `tracking.roles` | A tracking move isn't evaded by a sidestep. Unset on the move, any of its roles listed in `tracking.roles` makes it track. The default is `[]`: no move grid marks tracking yet |
+| **Back dash timing** | — | A back dash clears an attack once it has covered the distance to the edge of the attack's reach (`frameToCover`). An attack landing sooner catches the fighter mid-dash. Before, the whole dash happened first |
+| **Stances** | kit `states.<id>`: `maxFrames`, `endsOnMovement`, `endsOnHitStates`, `reflectGuardOnBlock`, `guarding`, `exhaustionPerSecond` | Leonidas's Hold uses all of them: 90f, ends on movement or launch, a blocked strike returns its guard damage to the attacker, he guards in it, and it costs 2%/s Exhaustion on the clock. Holding a stance counts as effort, so there's no Exhaustion rest during it |
+| **Stance choices** | profile intent `stance`; profile table `inStance` | `stance` weights entering any stance the kit can enter now (`Session::stances`). In a guarding stance, `inStance` replaces the situation tables. A strike landing before the entry's startup ends hits; later, it meets the stance. Throws beat it |
+| **Settled clock** | `Session::settle()` | The AI applies the time the last step took before it reads the state, so it doesn't choose from a stale view (a Seal that has just run out, Exhaustion that has just ticked). The notes still go on the next step's row |
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:

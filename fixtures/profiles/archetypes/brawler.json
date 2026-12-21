@@ -7,7 +7,8 @@
     "throw": 10,
     "block": 10,
     "sidestep": 5,
-    "walk": 20
+    "walk": 20,
+    "stance": 3
   },
   "plus": {
     "attack": 75,

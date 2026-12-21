@@ -234,6 +234,15 @@ Move parseMove(const Json& j, const std::string& ctx0) {
   m.hitsGrounded = flag(j, "hitsGrounded");
   m.unbreakable = flag(j, "unbreakable");
   m.roles = strList(j, "roles", ctx);
+  if (has(j, "tracks")) m.tracks = flag(j, "tracks");
+  for (const char* key : {"armour", "evasive"}) {
+    if (!has(j, key)) continue;
+    const Json& w = j.at(key);
+    if (!w.is_array() || w.size() != 2) throw std::runtime_error(ctx + "." + key + " must be [firstFrame, lastFrame].");
+    const std::pair<Int, Int> f{toInt(w[0], ctx + "." + key), toInt(w[1], ctx + "." + key)};
+    if (f.first < 1 || f.second < f.first) throw std::runtime_error(ctx + "." + key + " must be [firstFrame, lastFrame] with 1 ≤ first ≤ last.");
+    (std::string(key) == "armour" ? m.armour : m.evasive) = f;
+  }
   m.breakInput = optStr(j, "breakInput", ctx);
   return m;
 }
@@ -670,6 +679,12 @@ Kit parseKit(const Json& j) {
     if (has(s, "exitBelow")) st.exitBelow = KitState::ResourceAmount{reqStr(s.at("exitBelow"), "resource", sctx), reqInt(s.at("exitBelow"), "amount", sctx)};
     if (has(s, "drainPerSecond")) st.drainPerSecond = KitState::ResourceAmount{reqStr(s.at("drainPerSecond"), "resource", sctx), reqInt(s.at("drainPerSecond"), "amount", sctx)};
     st.aoe = flag(s, "aoe");
+    st.maxFrames = optInt(s, "maxFrames", sctx);
+    st.endsOnMovement = flag(s, "endsOnMovement");
+    st.endsOnHitStates = strList(s, "endsOnHitStates", sctx);
+    st.reflectGuardOnBlock = flag(s, "reflectGuardOnBlock");
+    st.guarding = flag(s, "guarding");
+    st.exhaustionPerSecond = optInt(s, "exhaustionPerSecond", sctx);
     if (has(s, "enhances")) for (const auto& [input, e] : s.at("enhances").items()) {
       KitState::Enhance en;
       en.damagePercent = optInt(e, "damagePercent", sctx + ".enhances").value_or(100);
@@ -813,6 +828,7 @@ Rules parseRules(const Json& j) {
     r.roundFrames = optInt(j.at("match"), "roundFrames", "rules.match");
     r.startDistance = optInt(j.at("match"), "startDistance", "rules.match");
   }
+  if (has(j, "tracking")) r.trackingRoles = strList(j.at("tracking"), "roles", "rules.tracking");
   if (has(j, "throwBreak")) {
     const Json& t = j.at("throwBreak");
     ThrowBreak tb;
@@ -900,6 +916,7 @@ Profile parseProfile(const Json& j) {
   p.neutral = weights("neutral");
   p.plus = weights("plus");
   p.minus = weights("minus");
+  p.inStance = weights("inStance");
   p.moves = weights("moves");
   p.roles = weights("roles");
   p.punishRate = optInt(j, "punishRate", ctx).value_or(100);

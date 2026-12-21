@@ -86,3 +86,90 @@ TEST_CASE("Archetypes: every archetype plays every roster kit to a result with l
       CHECK(r.stalled == 0);
     }
 }
+
+// ---------- simulator gaps (2026-12-21) ----------
+
+namespace {
+Json fighter(const char* id, Int tier) {
+  return Json{{"id", id}, {"kit", kit(id)}, {"tier", tier}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}};
+}
+bool rowSays(const Report& r, std::size_t i, const char* text) { return r.rounds[0].rows[i].result.find(text) != std::string::npos; }
+}  // namespace
+
+TEST_CASE("Hold: a strike blocked in Hold returns its guard damage to the attacker; moving ends Hold") {
+  const Report r = runWith(Json::array({fighter("zeus", 1), fighter("leonidas", 2)}), j(R"([
+    { "n": 1, "actor": "leonidas", "input": "R1" },
+    { "n": 2, "actor": "zeus", "input": "2", "target": "leonidas", "outcome": "block" },
+    { "n": 3, "actor": "leonidas", "input": "sidestep" }
+  ])"));
+  CHECK(r.errors.empty());
+  CHECK(r.final.find("zeus")->guard == 90);       // Zeus's 2: 10 guard damage, returned
+  CHECK(r.final.find("leonidas")->guard == 90);   // and Leonidas still takes it
+  CHECK(rowSays(r, 1, "returns 10 guard damage to Zeus"));
+  CHECK(rowSays(r, 2, "ends (moved)"));
+  CHECK(r.final.find("leonidas")->inStates.empty());
+}
+
+TEST_CASE("Armour: a hit absorbed by armour does its damage but not its hit state") {
+  const Report r = runWith(Json::array({fighter("zeus", 1), fighter("bia", 2)}), j(R"([
+    { "n": 1, "actor": "bia", "input": "2" },
+    { "n": 2, "actor": "zeus", "input": "2", "target": "bia", "outcome": "absorbed" },
+    { "n": 3, "actor": "bia", "input": "—", "resolves": "hit" }
+  ])"));
+  CHECK(r.errors.empty());
+  CHECK(rowSays(r, 1, "absorbed"));
+  CHECK_FALSE(rowSays(r, 1, "launch"));
+  CHECK(rowSays(r, 2, "2 hits"));
+}
+
+TEST_CASE("Tracking: rules.tracking.roles makes those moves track unless the kit says otherwise") {
+  Matchup m = loadMatchup(UNBOUNDED_ROOT, {"zeus:1", "bia:2"});
+  auto heavyTracks = [&](const Rules& rules) {
+    Session s(m.loaded.fight, rules, m.loaded.kits);
+    s.beginRound("R");
+    bool heavy = false, poke = false;
+    for (const auto& o : s.options("zeus")) {
+      if (o.input == "f+2") heavy = o.tracks;
+      if (o.input == "1") poke = o.tracks;
+    }
+    return std::make_pair(heavy, poke);
+  };
+  CHECK(heavyTracks(m.loaded.rules) == std::make_pair(false, false));  // the default: none track
+  Rules r = m.loaded.rules;
+  r.trackingRoles = {"heavy"};
+  CHECK(heavyTracks(r) == std::make_pair(true, false));
+}
+
+TEST_CASE("AI: armour, evasion, stances and timed back dashes all show up in play, legally") {
+  const BatchResult bia = run(loadMatchup(UNBOUNDED_ROOT, {"bia:2@brawler", "zeus:1@baseline"}), 200);
+  CHECK(bia.illegalFights == 0);
+  CHECK(bia.provisional.find("ai.armour: a strike landing in the armour frames is absorbed; the armoured move lands") != nullptr);
+  const BatchResult leo = run(loadMatchup(UNBOUNDED_ROOT, {"leonidas:2@fundamentalist", "zeus:1@baseline"}), 200);
+  CHECK(leo.illegalFights == 0);
+  CHECK(leo.fighters.find("leonidas")->inputs.find("R1") != nullptr);  // enters Hold
+  CHECK(leo.provisional.find("ai.backdash: an attack landing before the back dash leaves its reach catches it mid-dash") != nullptr);
+}
+
+TEST_CASE("Hold: on the clock it ends after 90 frames and costs 2% Exhaustion a second") {
+  Matchup m = loadMatchup(UNBOUNDED_ROOT, {"zeus:1", "leonidas:2@fundamentalist"});
+  Session s(m.loaded.fight, m.loaded.rules, m.loaded.kits);
+  s.beginRound("R");
+  auto stepOf = [](const char* actor, const char* input) {
+    Step st;
+    st.actor = actor;
+    st.input = input;
+    return st;
+  };
+  s.step(stepOf("leonidas", "R1"));
+  s.step(stepOf("zeus", "walk in"));  // the clock runs on steps: walk tokens are 30f
+  s.settle();
+  CHECK(s.view("leonidas").snap.inStates == std::vector<std::string>{"hold"});
+  s.step(stepOf("zeus", "walk in"));
+  s.step(stepOf("zeus", "walk in"));
+  s.step(stepOf("zeus", "walk in"));
+  s.settle();
+  const FighterView v = s.view("leonidas");
+  CHECK(v.snap.inStates.empty());
+  CHECK(v.snap.exhaustion >= 2);
+  CHECK(s.finish().errors.empty());
+}

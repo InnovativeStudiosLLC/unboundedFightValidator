@@ -9,7 +9,8 @@
     "sidestep": 10,
     "parry": 3,
     "walk": 5,
-    "backdash": 25
+    "backdash": 25,
+    "stance": 3
   },
   "plus": {
     "attack": 50,

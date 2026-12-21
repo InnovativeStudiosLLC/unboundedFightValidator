@@ -143,6 +143,10 @@
     "provisional": true,
     "note": "Phase 3 (Jacob, 2026-12-20): one round to KO or time-out. 60 s at 60 fps; at time-out the higher share of health wins. Fighters start 2000 mm apart (2.5 widths; provisional): outside every light and heavy reach."
   },
+  "tracking": {
+    "roles": [],
+    "note": "Provisional (2026-12-21): which moves follow a sidestep. No move grid marks tracking yet, so none track by default; a move can set `tracks: true`. Role names as in SCHEMA.md §3f, e.g. [\"heavy\"] makes every heavy track."
+  },
   "throwBreak": {
     "earliestFrame": 6,
     "latestFrame": 20,

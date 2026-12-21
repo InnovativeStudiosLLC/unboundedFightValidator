@@ -9,7 +9,8 @@
     "sidestep": 10,
     "parry": 10,
     "walk": 5,
-    "backdash": 5
+    "backdash": 5,
+    "stance": 15
   },
   "plus": {
     "attack": 60,
@@ -22,7 +23,14 @@
     "block": 65,
     "sidestep": 10,
     "parry": 15,
-    "backdash": 5
+    "backdash": 5,
+    "stance": 5
+  },
+  "inStance": {
+    "block": 60,
+    "parry": 15,
+    "attack": 20,
+    "throw": 5
   },
   "roles": {
     "safe": 25,

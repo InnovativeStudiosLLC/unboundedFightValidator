@@ -36,8 +36,9 @@ class Rng {
 struct Profile {
   std::string id;
   std::string style;
-  // Intents by situation: attack, throw, block, sidestep, parry, walk.
-  OrderedMap<Int> neutral, plus, minus;
+  // Intents by situation: attack, throw, block, sidestep, parry, walk, backdash, stance (enter a
+  // stance such as Hold). `inStance` replaces them while the fighter holds a guarding stance.
+  OrderedMap<Int> neutral, plus, minus, inStance;
   OrderedMap<Int> moves;      // input → weight when picking an attack, throw or parry
   // Archetype profiles: role → weight, for any kit. A move the `moves` map doesn't name weighs the
   // sum of its roles' weights (see deriveRoles).

@@ -186,7 +186,7 @@ TEST_CASE("1-D distance: walks and dashes change the gap, contact pushes apart, 
   CHECK(r.errors.empty());
   CHECK(*at(r, 0, "zeus").distVs.find("bia") == 2000 - 1080);  // 2 × 30f × 18 mm/f
   CHECK(*at(r, 1, "zeus").distVs.find("bia") == 920 + 400);    // pushback
-  CHECK(*at(r, 2, "zeus").distVs.find("bia") == 1320 + 1200);  // Bia's back dash
+  CHECK(*at(r, 2, "zeus").distVs.find("bia") == 1320 + 720);   // Bia's back dash (rated 1: 720 mm)
   CHECK(*at(r, 3, "bia").distVs.find("zeus") == 800);          // Zeus's 1920 mm dash stops at the bodies touching
 }
 
