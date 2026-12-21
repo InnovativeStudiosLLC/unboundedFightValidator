@@ -177,6 +177,7 @@ struct Attack {
   std::optional<Vuln> wasVulnerable;
   std::optional<KitState::Enhance> enhanced;  // set if a state the attacker was in enhances this move
   const Step* step = nullptr;
+  Int caughtReach = 0;  // a parry connects wherever the strike it caught reaches
 };
 
 struct Loc {
@@ -1250,7 +1251,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
     else if (!hitsGrounded(move, a.token)) err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " doesn't hit a downed fighter (ground hits: rules.oki).");
   }
   if (distanceOn() && contact && &att != &def) {
-    const Int g = gap(att, def), r = reachOf(att, move, a.token);
+    const Int g = gap(att, def), r = std::max(reachOf(att, move, a.token), a.caughtReach);
     if (g > r)
       err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " can't reach " + def.name + ": the gap is " + std::to_string(g) + " mm and its reach is " + std::to_string(r) + " mm.");
     else if (att.move.pushback > 0) setGap(att, def, g + att.move.pushback);
@@ -2061,7 +2062,8 @@ void Validator::step(const Step& step) {
     else if (attacks.empty()) err(IssueCode::REQUIREMENT_UNMET, loc, "Interrupts with no attack.");
     else {
       const Attack theirsA = *p;
-      const Attack& mine = attacks.front();
+      Attack& mine = attacks.front();
+      if (mine.move->kind == "parry" && theirsA.attacker == mine.target) mine.caughtReach = reachOf(*theirsA.attacker, *theirsA.move, theirsA.token);
       if (mine.move->kind == "parry" && theirsA.step->fromBehind)
         err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " can't parry " + theirsA.token + ": it comes from behind, outside the front arc.");
       const Int behind = theirsA.advAtStart && *theirsA.advAtStart < 0 ? -*theirsA.advAtStart : 0;

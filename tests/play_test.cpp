@@ -10,7 +10,7 @@ using namespace ub::test;
 
 namespace {
 
-Loaded matchup(Int zeusTier = 1, Int biaTier = 2) {
+Loaded matchup(Int zeusTier = 1, Int biaTier = 2, bool mirror = false) {
   Json f = Json::object();
   f["schemaVersion"] = 1;
   f["id"] = "play";
@@ -20,7 +20,7 @@ Loaded matchup(Int zeusTier = 1, Int biaTier = 2) {
   f["distance"] = 2000;
   f["rules"] = rules();
   f["fighters"] = Json::array({Json{{"id", "zeus"}, {"kit", zeus()}, {"tier", zeusTier}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}},
-                               Json{{"id", "bia"}, {"kit", bia()}, {"tier", biaTier}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}}});
+                               Json{{"id", mirror ? "zeus2" : "bia"}, {"kit", mirror ? zeus() : bia()}, {"tier", mirror ? zeusTier : biaTier}, {"start", j(R"({ "health": 100, "guard": 100, "exhaustion": 0 })")}}});
   Json sections = Json::object();
   for (int i = 1; i <= 9; ++i) sections["F" + std::to_string(i)] = j(R"({ "layer": 1, "cracks": 0 })");
   f["arena"] = Json{{"strata", j(R"([{ "layer": 1, "crackLimit": 3 }, { "layer": 2, "crackLimit": 3 }])")}, {"sections", sections}, {"walls", Json::object()}};
@@ -72,6 +72,22 @@ TEST_CASE("Phase 3 done-when: Zeus vs. Bia plays to a result with no scripted in
     CHECK((r.how == "KO" || r.how == "time-out" || r.how == "draw"));
     CHECK(!r.steps.empty());
     if (r.how == "KO") CHECK((r.winner == "zeus" || r.winner == "bia"));
+  }
+}
+
+TEST_CASE("Parry: connects wherever the strike it catches reaches (Zeus mirror, every seed legal)") {
+  // b+1 has 1400 mm reach; it used to be rejected when it caught a 1700 mm heavy from 1600 mm away.
+  const Loaded l = matchup(1, 1, true);
+  OrderedMap<Profile> p;
+  p.set("zeus", parseProfile(fixture("fixtures/profiles/zeus.json")));
+  p.set("zeus2", parseProfile(fixture("fixtures/profiles/zeus.json")));
+  for (std::uint64_t seed = 1; seed <= 60; ++seed) {
+    PlayOptions o;
+    o.seed = seed;
+    o.roundFrames = 3600;
+    const PlayResult r = play(l.fight, l.rules, l.kits, p, o);
+    INFO("seed " << seed);
+    CHECK(r.illegal == 0);
   }
 }
 
