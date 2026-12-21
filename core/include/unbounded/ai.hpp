@@ -39,6 +39,9 @@ struct Profile {
   // Intents by situation: attack, throw, block, sidestep, parry, walk.
   OrderedMap<Int> neutral, plus, minus;
   OrderedMap<Int> moves;      // input → weight when picking an attack, throw or parry
+  // Archetype profiles: role → weight, for any kit. A move the `moves` map doesn't name weighs the
+  // sum of its roles' weights (see deriveRoles).
+  OrderedMap<Int> roles;
   Int punishRate = 100;       // % of guaranteed punishes taken
   Int perfectGuardRate = 0;   // % of blocks that are Perfect Guards
   Int quickRiseRate = 100;    // % of quick-rises when the knockdown allows one

@@ -1,0 +1,25 @@
+{
+  "notes": "Kits ready for archetype runs, at the tier each one is tested. `archetypes` live on each kit (primary first), from Notion's System Archetype Context.",
+  "kits": [
+    {
+      "kit": "zeus",
+      "tier": 1
+    },
+    {
+      "kit": "bia",
+      "tier": 2
+    },
+    {
+      "kit": "leonidas",
+      "tier": 2
+    },
+    {
+      "kit": "zelus",
+      "tier": 2
+    },
+    {
+      "kit": "kronus",
+      "tier": 2
+    }
+  ]
+}

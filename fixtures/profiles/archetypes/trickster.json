@@ -1,0 +1,56 @@
+{
+  "id": "trickster",
+  "style": "Trickster. Evasive: sidesteps a lot, mixes strike and throw when plus, likes crumples, staggers and launchers it can convert.",
+  "provisional": true,
+  "neutral": {
+    "attack": 30,
+    "throw": 15,
+    "block": 10,
+    "sidestep": 30,
+    "walk": 10,
+    "backdash": 5
+  },
+  "plus": {
+    "attack": 45,
+    "throw": 25,
+    "block": 10,
+    "sidestep": 20
+  },
+  "minus": {
+    "attack": 15,
+    "block": 25,
+    "sidestep": 40,
+    "parry": 5,
+    "backdash": 15
+  },
+  "roles": {
+    "setup": 20,
+    "launcher": 15,
+    "throw": 15,
+    "poke": 10,
+    "plus": 10,
+    "knockdown": 5,
+    "parry": 5
+  },
+  "punishRate": 80,
+  "perfectGuardRate": 5,
+  "quickRiseRate": 50,
+  "oki": {
+    "stayDown": 10,
+    "backRoll": 15,
+    "sideRoll": 45,
+    "rise": 10,
+    "quickRise": 20
+  },
+  "okiAttack": {
+    "groundHit": 20,
+    "meaty": 30,
+    "throw": 30,
+    "wait": 20
+  },
+  "breakRate": 50,
+  "breakRead": 34,
+  "reactionFrames": 13,
+  "reactionSpread": 6,
+  "notes": "Archetype profile: weights move roles, not inputs, so it plays any kit. Roles come from the kit's `roles` or are derived (SCHEMA.md). Provisional numbers."
+}

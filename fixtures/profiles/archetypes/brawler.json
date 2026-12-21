@@ -1,0 +1,57 @@
+{
+  "id": "brawler",
+  "style": "Momentum Brawler (Bia). Never retreats: attacks more than she blocks, takes plus-on-block and heavy knockdowns, keeps the pressure on after every hit.",
+  "provisional": true,
+  "neutral": {
+    "attack": 55,
+    "throw": 10,
+    "block": 10,
+    "sidestep": 5,
+    "walk": 20
+  },
+  "plus": {
+    "attack": 75,
+    "throw": 15,
+    "block": 5,
+    "sidestep": 5
+  },
+  "minus": {
+    "attack": 35,
+    "block": 40,
+    "sidestep": 10,
+    "parry": 5,
+    "backdash": 0
+  },
+  "roles": {
+    "plus": 15,
+    "safe": 10,
+    "heavy": 10,
+    "knockdown": 10,
+    "poke": 8,
+    "launcher": 5,
+    "setup": 5,
+    "throw": 5,
+    "parry": 2
+  },
+  "punishRate": 85,
+  "perfectGuardRate": 5,
+  "quickRiseRate": 90,
+  "oki": {
+    "stayDown": 5,
+    "backRoll": 5,
+    "sideRoll": 10,
+    "rise": 30,
+    "quickRise": 50
+  },
+  "okiAttack": {
+    "groundHit": 30,
+    "meaty": 40,
+    "throw": 25,
+    "wait": 5
+  },
+  "breakRate": 40,
+  "breakRead": 34,
+  "reactionFrames": 13,
+  "reactionSpread": 6,
+  "notes": "Archetype profile: weights move roles, not inputs, so it plays any kit. Roles come from the kit's `roles` or are derived (SCHEMA.md). Provisional numbers."
+}

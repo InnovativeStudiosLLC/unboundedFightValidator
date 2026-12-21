@@ -42,8 +42,9 @@ struct Matchup {
   Json fight;                   // the fight file (fight-play --emit writes it with the AI's steps)
   std::vector<std::string> ids; // fighter ids, in order
   Loaded loaded;
-  OrderedMap<Profile> profiles; // fixtures/profiles/<kit>.json, keyed by fighter id
+  OrderedMap<Profile> profiles; // fixtures/profiles/<kit>.json (or archetypes/<a>.json for kit:tier@a), keyed by fighter id
 };
+// An entry may end in @archetype ("zeus:1@grappler") to play that kit with an archetype profile.
 Matchup loadMatchup(const std::filesystem::path& root, const std::vector<std::string>& entries);
 
 // Same shape and key order as the TypeScript `JSON.stringify(report, null, 2)`.

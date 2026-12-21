@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "leonidas",
   "character": "Leonidas",
+  "archetypes": ["fundamentalist", "whiff-punisher"],
   "status": "from-notion",
   "source": {
     "page": "King Leonidas / Move Grid",

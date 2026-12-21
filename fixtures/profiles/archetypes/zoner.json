@@ -1,0 +1,58 @@
+{
+  "id": "zoner",
+  "style": "Zoner. Wants the space: backs off, sticks out long, safe buttons, rarely throws. (The 1-D sim has no projectiles, so a zoner here is a keep-away player.)",
+  "provisional": true,
+  "neutral": {
+    "attack": 35,
+    "throw": 2,
+    "block": 20,
+    "sidestep": 10,
+    "parry": 3,
+    "walk": 5,
+    "backdash": 25
+  },
+  "plus": {
+    "attack": 50,
+    "throw": 0,
+    "block": 20,
+    "sidestep": 5,
+    "backdash": 25
+  },
+  "minus": {
+    "attack": 10,
+    "block": 40,
+    "sidestep": 15,
+    "backdash": 35
+  },
+  "roles": {
+    "long": 30,
+    "poke": 15,
+    "safe": 15,
+    "heavy": 5,
+    "knockdown": 5,
+    "launcher": 5,
+    "throw": 2,
+    "parry": 3
+  },
+  "punishRate": 90,
+  "perfectGuardRate": 10,
+  "quickRiseRate": 40,
+  "oki": {
+    "stayDown": 10,
+    "backRoll": 45,
+    "sideRoll": 20,
+    "rise": 15,
+    "quickRise": 10
+  },
+  "okiAttack": {
+    "groundHit": 30,
+    "meaty": 20,
+    "throw": 5,
+    "wait": 45
+  },
+  "breakRate": 60,
+  "breakRead": 40,
+  "reactionFrames": 13,
+  "reactionSpread": 6,
+  "notes": "Archetype profile: weights move roles, not inputs, so it plays any kit. Roles come from the kit's `roles` or are derived (SCHEMA.md). Provisional numbers."
+}

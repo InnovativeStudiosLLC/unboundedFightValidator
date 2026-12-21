@@ -1,0 +1,58 @@
+{
+  "id": "fundamentalist",
+  "style": "Fundamentalist (Leonidas). Holds position: blocks and Perfect Guards, answers with fast safe buttons, takes every punish, breaks throws.",
+  "provisional": true,
+  "neutral": {
+    "attack": 25,
+    "throw": 5,
+    "block": 40,
+    "sidestep": 10,
+    "parry": 10,
+    "walk": 5,
+    "backdash": 5
+  },
+  "plus": {
+    "attack": 60,
+    "throw": 10,
+    "block": 25,
+    "sidestep": 5
+  },
+  "minus": {
+    "attack": 5,
+    "block": 65,
+    "sidestep": 10,
+    "parry": 15,
+    "backdash": 5
+  },
+  "roles": {
+    "safe": 25,
+    "poke": 20,
+    "parry": 15,
+    "long": 10,
+    "plus": 5,
+    "knockdown": 5,
+    "launcher": 5,
+    "throw": 5
+  },
+  "punishRate": 100,
+  "perfectGuardRate": 30,
+  "quickRiseRate": 70,
+  "oki": {
+    "stayDown": 15,
+    "backRoll": 25,
+    "sideRoll": 20,
+    "rise": 25,
+    "quickRise": 15
+  },
+  "okiAttack": {
+    "groundHit": 30,
+    "meaty": 30,
+    "throw": 15,
+    "wait": 25
+  },
+  "breakRate": 80,
+  "breakRead": 60,
+  "reactionFrames": 11,
+  "reactionSpread": 5,
+  "notes": "Archetype profile: weights move roles, not inputs, so it plays any kit. Roles come from the kit's `roles` or are derived (SCHEMA.md). Provisional numbers."
+}

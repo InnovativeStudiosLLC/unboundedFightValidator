@@ -85,6 +85,14 @@ Int weightOf(const OrderedMap<Int>& m, std::string_view k) {
   return v ? *v : 0;
 }
 
+// A move's weight for a profile: its own entry if `moves` names it, else the sum of its roles.
+Int moveWeight(const Profile& p, const MoveOption& o) {
+  if (const Int* v = p.moves.find(o.input)) return *v;
+  Int w = 0;
+  for (const auto& r : o.roles) w += weightOf(p.roles, r);
+  return w;
+}
+
 class Player {
  public:
   Player(const Fight& fight, const Rules& rules, const OrderedMap<Kit>& kits, const OrderedMap<Profile>& profiles, const PlayOptions& opts)
@@ -212,7 +220,7 @@ class Player {
       if (i == Intent::Attack || i == Intent::Throw || i == Intent::Parry) {
         const std::string kind = i == Intent::Attack ? "strike" : i == Intent::Throw ? "throw" : "parry";
         bool any = false;
-        for (const auto& o : opts) if (o.kind == kind && !o.airTargetOnly && weightOf(p->moves, o.input) > 0) any = true;
+        for (const auto& o : opts) if (o.kind == kind && !o.airTargetOnly && moveWeight(*p, o) > 0) any = true;
         if (!any) wi = 0;
       }
       w.push_back(wi);
@@ -226,7 +234,7 @@ class Player {
       for (const auto& o : opts) {
         if (o.kind != kind || o.airTargetOnly) continue;
         if (kind != "parry" && !inReach(o, me, them)) continue;  // a player picks what reaches
-        const Int wi = weightOf(p->moves, o.input);
+        const Int wi = moveWeight(*p, o);
         if (wi <= 0) continue;
         cands.push_back(&o);
         mw.push_back(wi);
@@ -283,7 +291,9 @@ class Player {
     if (va.halted != vb.halted) {
       const std::string& att = va.halted ? b : a;
       const std::string& def = va.halted ? a : b;
-      if (!freeHit(att, def, rules_.clock.haltedFrames, va.halted ? va : vb, "Collapse: can't act or block")) approach(att, def);
+      const FighterView& hv = va.halted ? va : vb;
+      const bool downed = hv.vulnerable == std::optional<std::string>("downed");  // knocked down in Collapse: only ground hits reach
+      if (!freeHit(att, def, rules_.clock.haltedFrames, hv, "Collapse: can't act or block", downed)) approach(att, def);
       return;
     }
     if (va.halted && vb.halted) { approach(a, b); return; }
@@ -454,6 +464,26 @@ class Player {
       const Int la = landing(*ca.move, advA), lb = landing(*cb.move, advB);
       if (parA && cb.move->kind == "throw") { whiffs(a, ca, b, false); land(b, cb, a); return; }
       if (parB && ca.move->kind == "throw") { whiffs(b, cb, a, false); land(a, ca, b); return; }
+      // A parry only catches a strike that reaches, and only counters if its own reach covers the gap
+      // (choose() skips the reach check for parries, since they wait for the strike).
+      if (parA != parB) {
+        const std::string& pr = parA ? a : b;
+        const std::string& st = parA ? b : a;
+        const Choice& cp = parA ? ca : cb;
+        const Choice& cs = parA ? cb : ca;
+        if (!inReach(*cs.move, st, pr)) {  // the strike falls short: both whiff, neither can punish in time
+          whiffs(st, cs, pr, false);
+          whiffs(pr, cp, st, false);
+          advFresh_ = false;
+          return;
+        }
+        if (!inReach(*cp.move, pr, st)) {  // the parry can't reach the striker: it misses and the strike lands
+          hit("ai.parry: a strike that reaches beyond the parry's own reach can't be parried");
+          whiffs(pr, cp, st, false);
+          land(st, cs, pr);
+          return;
+        }
+      }
       const Int diff = la > lb ? la - lb : lb - la;
       const bool strikes = ca.move->kind == "strike" && cb.move->kind == "strike";
       if (diff < rules_.clock.activeFrames && strikes) {

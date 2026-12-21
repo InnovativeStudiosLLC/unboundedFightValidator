@@ -1,0 +1,55 @@
+{
+  "id": "grappler",
+  "style": "Grappler (Kronus). Walks in behind heavy, armoured hits and makes the throw the threat: throws whenever plus, throws on wake-up, breaks throws well.",
+  "provisional": true,
+  "neutral": {
+    "attack": 25,
+    "throw": 30,
+    "block": 20,
+    "sidestep": 5,
+    "walk": 20
+  },
+  "plus": {
+    "attack": 40,
+    "throw": 45,
+    "block": 10,
+    "sidestep": 5
+  },
+  "minus": {
+    "attack": 15,
+    "block": 45,
+    "sidestep": 15,
+    "parry": 10,
+    "backdash": 5
+  },
+  "roles": {
+    "throw": 30,
+    "heavy": 10,
+    "setup": 10,
+    "knockdown": 5,
+    "poke": 5,
+    "safe": 5,
+    "parry": 5
+  },
+  "punishRate": 90,
+  "perfectGuardRate": 10,
+  "quickRiseRate": 70,
+  "oki": {
+    "stayDown": 10,
+    "backRoll": 10,
+    "sideRoll": 20,
+    "rise": 30,
+    "quickRise": 30
+  },
+  "okiAttack": {
+    "groundHit": 15,
+    "meaty": 25,
+    "throw": 50,
+    "wait": 10
+  },
+  "breakRate": 70,
+  "breakRead": 50,
+  "reactionFrames": 12,
+  "reactionSpread": 6,
+  "notes": "Archetype profile: weights move roles, not inputs, so it plays any kit. Roles come from the kit's `roles` or are derived (SCHEMA.md). Provisional numbers."
+}

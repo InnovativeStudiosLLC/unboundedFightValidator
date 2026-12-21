@@ -1,0 +1,59 @@
+{
+  "id": "baseline",
+  "style": "The control opponent for archetype runs: a little of everything, no plan. Every archetype is measured against kits played this way.",
+  "provisional": true,
+  "neutral": {
+    "attack": 30,
+    "throw": 10,
+    "block": 25,
+    "sidestep": 10,
+    "parry": 5,
+    "walk": 15,
+    "backdash": 5
+  },
+  "plus": {
+    "attack": 50,
+    "throw": 15,
+    "block": 25,
+    "sidestep": 10
+  },
+  "minus": {
+    "attack": 15,
+    "block": 45,
+    "sidestep": 15,
+    "parry": 10,
+    "backdash": 15
+  },
+  "roles": {
+    "poke": 10,
+    "heavy": 5,
+    "launcher": 5,
+    "knockdown": 5,
+    "setup": 5,
+    "safe": 5,
+    "long": 5,
+    "throw": 10,
+    "parry": 10
+  },
+  "punishRate": 80,
+  "perfectGuardRate": 10,
+  "quickRiseRate": 60,
+  "oki": {
+    "stayDown": 20,
+    "backRoll": 20,
+    "sideRoll": 20,
+    "rise": 20,
+    "quickRise": 20
+  },
+  "okiAttack": {
+    "groundHit": 25,
+    "meaty": 25,
+    "throw": 25,
+    "wait": 25
+  },
+  "breakRate": 50,
+  "breakRead": 34,
+  "reactionFrames": 13,
+  "reactionSpread": 6,
+  "notes": "Archetype profile: weights move roles, not inputs, so it plays any kit. Roles come from the kit's `roles` or are derived (SCHEMA.md). Provisional numbers."
+}

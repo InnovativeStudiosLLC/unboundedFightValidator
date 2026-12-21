@@ -241,6 +241,10 @@ class Validator {
     }
     v.sidestepEvade = f->move.sidestep.clearFrame.value_or(f->move.sidestep.frames);
     v.forwardDash = f->conditions.has("Spent") ? f->move.spentForwardDash.distance : f->move.forwardDash.distance;
+    // A dash that tips the fighter into Spent covers the Spent distance (the condition lands first).
+    for (const Stage& st : rules_.exhaustion.stages)
+      if (st.name == "Spent" && !f->conditions.has("Spent") && f->exhaustion < st.min && f->exhaustion + rules_.exhaustion.dash >= st.min)
+        v.forwardDash = std::min(v.forwardDash, f->move.spentForwardDash.distance);
     v.backDash = f->move.backDash.distance;
     return v;
   }
@@ -279,6 +283,7 @@ class Validator {
       o.reach = reachOf(f, m, m.input);
       o.hitsGrounded = hitsGrounded(m, m.input);
       if (m.kind == "throw" && !m.unbreakable && rules_.throwBreak) o.breakInput = breakButton(m);
+      o.roles = m.roles.empty() ? deriveRoles(o) : m.roles;
       out.push_back(std::move(o));
     }
     return out;
@@ -2265,6 +2270,26 @@ FighterView Session::view(const std::string& id) { return impl_->v.view(id); }
 Int Session::advOn(const std::string& id, const std::string& other) { return impl_->v.advOnPublic(id, other); }
 Int Session::gap(const std::string& id, const std::string& other) { return impl_->v.gapPublic(id, other); }
 std::vector<MoveOption> Session::options(const std::string& id) { return impl_->v.options(id); }
+
+std::vector<std::string> deriveRoles(const MoveOption& o) {
+  std::vector<std::string> r;
+  if (o.kind == "throw" || o.kind == "parry") { r.push_back(o.kind); return r; }
+  if (o.startup <= 12) r.push_back("poke");
+  if (o.startup >= 16) r.push_back("heavy");
+  if (o.hitState) {
+    const std::string& h = *o.hitState;
+    if (h == "launch" || h == "groundBounce") r.push_back("launcher");
+    else if (h == "hardKD" || h == "softKD") r.push_back("knockdown");
+    else if (h == "crumple" || h == "stagger" || h == "latch") r.push_back("setup");
+  }
+  if (o.onBlock) {
+    if (*o.onBlock > 0) r.push_back("plus");
+    if (*o.onBlock >= -2) r.push_back("safe");
+    if (*o.onBlock <= -10) r.push_back("unsafe");
+  }
+  if (o.reach >= 1500) r.push_back("long");
+  return r;
+}
 Int Session::frame() const { return impl_->v.frame(); }
 std::size_t Session::errorCount() const { return impl_->v.errorCount(); }
 const Rules& Session::rules() const { return impl_->rules; }

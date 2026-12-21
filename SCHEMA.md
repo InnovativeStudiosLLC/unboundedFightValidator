@@ -241,6 +241,33 @@ Each exchange becomes ordinary steps, so the engine checks every AI fight. RNG: 
 
 Still 1v1 only, like `play`.
 
+## 3f. Archetype testing (2026-12-21)
+
+A kit whose tools fit its archetype should win most when it's played as that archetype. Archetype testing plays every kit as every archetype and checks.
+
+**Kit:** `archetypes` (optional) lists the intended playstyle archetypes from Notion's System Archetype Context, primary first, as profile names: `"archetypes": ["whiff-punisher", "fundamentalist"]`. A move may set `roles` to say what it's for. Without `roles`, its roles are derived (`deriveRoles`):
+
+| Role | Derived when |
+| --- | --- |
+| `throw`, `parry` | its kind (no other roles) |
+| `poke` / `heavy` | startup ≤ 12 / ≥ 16 |
+| `launcher` / `knockdown` / `setup` | hit state launch or groundBounce / hardKD or softKD / crumple, stagger or latch |
+| `plus` / `safe` / `unsafe` | on block > 0 / ≥ −2 / ≤ −10 |
+| `long` | reach ≥ 1500 mm |
+
+**Archetype profiles** (`fixtures/profiles/archetypes/<name>.json`) are ordinary profiles that weight `roles` (role → weight) instead of inputs, so they play any kit. A move named in `moves` keeps its own weight. Any other move weighs the sum of its roles' weights. Profiles: `brawler`, `grappler`, `zoner`, `trickster`, `fundamentalist`, `whiff-punisher` (Notion's opponent-archetype list, plus Bia's Momentum Brawler), and `baseline`, the control opponent. All numbers are provisional.
+
+**Matchups:** `kit:tier@archetype` plays a kit with an archetype profile, in `fight-play` and `fight-batch` as well (`fight-batch --matchup bia:2@brawler zeus:1@baseline`).
+
+**Roster:** `fixtures/roster.json` lists the kits ready for archetype runs and the tier each is tested at.
+
+**CLI:** `fight-archetypes [--roster fixtures/roster.json] [--kits zeus:1 …] [--archetypes a …] [--opponent baseline] [--seeds 1000] [--first 1] [--threads N] [--detail] [--json] [--root <repo>]`. For each roster kit and each archetype it plays every other roster kit, which stays on the `--opponent` profile, and pools the win rate. It prints two tables:
+
+1. **Profile fit.** Each kit's win rate as each archetype. FITS if its primary archetype is best. "fits (within noise)" if the 95% intervals of the primary and the best overlap. MISS otherwise.
+2. **Kit fit.** For each archetype, the kits ranked. The kit built for it should top the column.
+
+`--detail` adds each kit's results by opponent. Exit code 1 if any fight had an illegal AI step or stalled.
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:

@@ -1,0 +1,57 @@
+{
+  "id": "whiff-punisher",
+  "style": "Whiff Punisher (Zeus). Spaces just outside reach with sidesteps and back dashes so the opponent swings at air, then cashes out on the biggest punish.",
+  "provisional": true,
+  "neutral": {
+    "attack": 15,
+    "throw": 0,
+    "block": 20,
+    "sidestep": 25,
+    "parry": 5,
+    "walk": 10,
+    "backdash": 25
+  },
+  "plus": {
+    "attack": 60,
+    "throw": 5,
+    "block": 20,
+    "sidestep": 15
+  },
+  "minus": {
+    "attack": 0,
+    "block": 30,
+    "sidestep": 30,
+    "parry": 10,
+    "backdash": 30
+  },
+  "roles": {
+    "launcher": 25,
+    "long": 15,
+    "heavy": 10,
+    "poke": 10,
+    "parry": 10,
+    "safe": 5,
+    "throw": 3
+  },
+  "punishRate": 100,
+  "perfectGuardRate": 15,
+  "quickRiseRate": 60,
+  "oki": {
+    "stayDown": 10,
+    "backRoll": 35,
+    "sideRoll": 30,
+    "rise": 15,
+    "quickRise": 10
+  },
+  "okiAttack": {
+    "groundHit": 30,
+    "meaty": 25,
+    "throw": 10,
+    "wait": 35
+  },
+  "breakRate": 60,
+  "breakRead": 50,
+  "reactionFrames": 12,
+  "reactionSpread": 6,
+  "notes": "Archetype profile: weights move roles, not inputs, so it plays any kit. Roles come from the kit's `roles` or are derived (SCHEMA.md). Provisional numbers."
+}

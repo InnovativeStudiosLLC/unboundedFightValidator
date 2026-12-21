@@ -35,7 +35,16 @@ struct MoveOption {
   Int reach = 0;               // centre-to-centre mm (1-D distance)
   bool hitsGrounded = false;   // reaches a downed fighter (oki)
   std::string breakInput;      // throws: the button that breaks it; empty if unbreakable
+  std::vector<std::string> roles;  // the kit's own roles, else deriveRoles
 };
+
+// A move's roles when the kit gives none, from its data alone:
+//   throw, parry                        — its kind
+//   poke (startup ≤ 12) or heavy (≥ 16) — speed
+//   launcher (launch, ground bounce), knockdown (hard/soft KD), setup (crumple, stagger, latch) — hit state
+//   safe (≥ −2 on block), plus (> 0 on block), unsafe (≤ −10 on block)
+//   long (reach ≥ 1.5 m)
+std::vector<std::string> deriveRoles(const MoveOption& o);
 
 // What a player sees of a fighter: the HUD snapshot plus the body's visible situation.
 struct FighterView {

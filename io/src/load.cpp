@@ -233,6 +233,7 @@ Move parseMove(const Json& j, const std::string& ctx0) {
   m.reach = optInt(j, "reach", ctx);
   m.hitsGrounded = flag(j, "hitsGrounded");
   m.unbreakable = flag(j, "unbreakable");
+  m.roles = strList(j, "roles", ctx);
   m.breakInput = optStr(j, "breakInput", ctx);
   return m;
 }
@@ -616,6 +617,7 @@ Kit parseKit(const Json& j) {
   const std::string ctx = "kit " + k.id;
   k.character = reqStr(j, "character", ctx);
   k.status = optStr(j, "status", ctx).value_or("");
+  k.archetypes = strList(j, "archetypes", ctx);
   if (has(j, "health")) k.healthMax = optInt(j.at("health"), "max", ctx + ".health").value_or(0);
   if (has(j, "guard")) k.guardMax = optInt(j.at("guard"), "max", ctx + ".guard").value_or(0);
   k.resources = parseResources(j, "resources", ctx);
@@ -899,6 +901,7 @@ Profile parseProfile(const Json& j) {
   p.plus = weights("plus");
   p.minus = weights("minus");
   p.moves = weights("moves");
+  p.roles = weights("roles");
   p.punishRate = optInt(j, "punishRate", ctx).value_or(100);
   p.perfectGuardRate = optInt(j, "perfectGuardRate", ctx).value_or(0);
   p.quickRiseRate = optInt(j, "quickRiseRate", ctx).value_or(100);

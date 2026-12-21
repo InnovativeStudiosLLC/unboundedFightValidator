@@ -75,6 +75,9 @@ struct Move {
   bool hitsGrounded = false;         // can hit a downed fighter (beside the rules' ground-hit inputs)
   bool unbreakable = false;          // a throw nobody can break
   std::optional<std::string> breakInput;  // the button that breaks this throw (default: its own buttons)
+  // Archetype testing (2026-12-21): what the move is for (poke, launcher, throw…). Empty: derived from
+  // its frames and hit state (see deriveRoles in validator.hpp).
+  std::vector<std::string> roles;
 
   bool hasEffect(std::string_view e) const {
     for (const auto& x : effects) if (x == e) return true;
@@ -161,6 +164,9 @@ struct Kit {
   MovementRatings movement;  // Notion lever ratings; missing levers are 5 (baseline)
   // Tier rewrites of the lever ratings (Zeus Tier 3 Ἐλευθερία): applied in order when the fighter's tier ≥ minTier.
   std::vector<std::pair<Int, OrderedMap<Int>>> movementTiers;
+  // The intended playstyle archetypes from Notion's System Archetype Context, primary first
+  // (e.g. "whiff-punisher", "fundamentalist"). Archetype testing checks the kit plays best as these.
+  std::vector<std::string> archetypes;
 };
 
 // ---------- rules ----------

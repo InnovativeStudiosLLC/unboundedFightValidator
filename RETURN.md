@@ -135,6 +135,40 @@ The batch reproduces Phase 3: Zeus wins 78.7% of seeds 1–300 (95% CI 73.7–82
 
 Not done yet: damage per move (only input counts exist now), matchup grids (every kit × tier in one run), profile sweeps (vary one weight and watch the win rate), and anything beyond 1v1. Balance numbers aren't meaningful until Bia's movement levers are rated.
 
+## What archetype testing showed (2026-12-21)
+
+`fight-archetypes --seeds 3000`: each kit played as each of six archetypes against the other four kits, which stay on the `baseline` profile. That's 12,000 fights a cell. Intended archetypes come from each character's System Archetype Context in Notion: Zeus whiff-punisher/fundamentalist, Leonidas fundamentalist/whiff-punisher, Bia brawler (Momentum Brawler), Kronus grappler (Grappler / Space Control Keeper), and Zelus whiff-punisher (his Read-Based Technician is mapped here, since Μίμησις stores on whiff punishes and Perfect Guards).
+
+| Kit | brawler | fundamentalist | grappler | trickster | whiff-punisher | zoner | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Zeus 1 | 57.2 | 55.5 | 63.1 | 67.9 | **61.1** | 69.6 | MISS: #4, behind zoner |
+| Bia 2 | **24.9** | 70.3 | 49.0 | 69.3 | 84.7 | 73.4 | MISS: #6 of 6 |
+| Leonidas 2 | 20.3 | **48.4** | 35.3 | 58.1 | 71.8 | 64.8 | MISS: #4, behind whiff-punisher |
+| Zelus 2 | 25.3 | 62.5 | 43.3 | 66.3 | **80.4** | 67.2 | FITS |
+| Kronus 2 | 76.2 | 79.3 | **81.1** | 73.9 | 76.5 | 86.4 | MISS: #2, 5 points behind zoner |
+
+Kit fit: Kronus tops the grappler column, and Zelus is second in whiff-punisher (behind Bia). Leonidas is last in every column.
+
+**What it means.** The test runs, and most of what it shows today is about the simulator and the frame data, not about the archetypes:
+
+- **Passive play wins for every kit.** Whiff-punisher and zoner top almost every row, and brawler is near the bottom for every kit but Kronus. Against an opponent that never sidesteps or back dashes, the pattern holds (Bia brawler 34.5%, Bia whiff-punisher 87.2%). Evasion isn't the whole story.
+- **No strike in any kit is plus on block.** Bia's best is −2 (her jab), and most of her heavies are −8 to −12. With 8–9f jabs, almost any blocked heavy can be punished. A profile that never retreats can't win on that grid. **This is a real kit finding for Bia: the Move Grid has no safe pressure for a Momentum Brawler.** Her Βάρος Power Crush and Gravity Well aren't modelled, so it isn't decided yet.
+- **Kronus at Tier 2 beats everyone** as every archetype. Either he's overtuned against this roster or Tier 2 isn't a fair tier to test him at. He's Tier 10 in the prequel fight.
+- **Leonidas plays without his core.** Hold, its guard reflection and Μολὼν Λαβέ aren't modelled (see the crown fight), so a fundamentalist Leonidas is a spear and a block button.
+- **Sidesteps evade every attack** (`ai.sidestep`: all attacks are linear). That makes whiff-punisher and trickster stronger than they would be with tracking moves.
+
+**Fixed in the AI along the way** (each predates this work; only the new kits and profiles hit them):
+
+- A parry caught a strike without checking reach, so a parry could "land" from 1460 mm with 1400 mm of reach. Now a strike that falls short whiffs on both sides, and a strike that outranges the parry lands.
+- A fighter knocked down during Collapse took a free hit from a move that can't hit a downed fighter. Only ground hits count now.
+- A dash that tipped the dasher into Spent was planned with the normal dash distance. The view now reports the Spent distance when the dash's Exhaustion cost reaches Spent.
+
+Zeus vs. Bia on its own profiles is unchanged: every golden still matches.
+
+**Still open:** 74 of the 360,000 fights in the sweep have an illegal AI step. The AI predicts landing frames before it emits the first step, and that step can tip a fighter into Winded or Spent and change the startup. Fixing that means resolving each step against the engine before choosing the next. `fight-archetypes` reports the count and exits 1, and `fight-batch` lists the seeds.
+
+**Next, for meaningful verdicts:** give pressure kits plus or safe frames, or model Power Crush and armour so pressure can work. Model Hold for Leonidas. Add tracking (or a per-move `tracks` flag) so sidesteps don't beat everything. Pick the tier to test Kronus at. Then rerun, and only then read MISS as "the kit doesn't fit".
+
 ## How Notion maps to the schema
 
 | Notion | Schema |

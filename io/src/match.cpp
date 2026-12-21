@@ -37,8 +37,20 @@ Matchup loadMatchup(const std::filesystem::path& root, const std::vector<std::st
     fight["distance"] = rules.contains("match") && rules["match"].contains("startDistance") ? rules["match"]["startDistance"].get<long long>() : 2000;
   }
   fight["fighters"] = Json::array();
-  std::vector<std::string> kits;
-  for (const auto& e : entries) {
+  std::vector<std::string> kits, profileFiles;
+  for (const auto& e0 : entries) {
+    // kit:tier, or kit:tier@archetype to play the kit with fixtures/profiles/archetypes/<archetype>.json.
+    std::string e = e0;
+    const auto at = e.find('@');
+    if (at != std::string::npos) {
+      const std::string a = e.substr(at + 1);
+      if (a.empty() || a.find('/') != std::string::npos || a.find('.') != std::string::npos)
+        throw std::runtime_error("An archetype after @ is a file name in fixtures/profiles/archetypes, got \"" + a + "\".");
+      profileFiles.push_back("archetypes/" + a + ".json");
+      e = e.substr(0, at);
+    } else {
+      profileFiles.push_back("");
+    }
     const auto colon = e.find(':');
     if (colon == std::string::npos) throw std::runtime_error("Matchup entries look like zeus:1, got \"" + e + "\".");
     const std::string kit = e.substr(0, colon);
@@ -59,7 +71,7 @@ Matchup loadMatchup(const std::filesystem::path& root, const std::vector<std::st
 
   m.loaded = resolveFight(fight, fights);
   for (std::size_t i = 0; i < m.ids.size(); ++i)
-    m.profiles.set(m.ids[i], parseProfile(readJson(root / "fixtures" / "profiles" / (kits[i] + ".json"))));
+    m.profiles.set(m.ids[i], parseProfile(readJson(root / "fixtures" / "profiles" / (profileFiles[i].empty() ? kits[i] + ".json" : profileFiles[i]))));
   return m;
 }
 
