@@ -25,6 +25,8 @@ build-rel/fight-batch --matchup zeus:1 bia:2 --seeds 10000            # win rate
 build-rel/fight-batch --matchup zeus:1 bia:2 --seeds 10000 --json     # totals only, no timing: same seeds, same bytes
 build-rel/fight-batch --matchup zeus:1 bia:2 --seeds 2000 --sweep bia.movement.ratings.sidestep=2,5,8   # win rate per value
 build-rel/fight-batch --matchup zeus:1 bia:2 --set bia.profile.neutral.walk=30                         # one change, one run
+build-rel/fight-archetypes --seeds 3000                               # every roster kit × every archetype profile: does each kit play best as its own archetype?
+build-rel/fight-batch --matchup bia:2@brawler zeus:1@baseline --seeds 2000   # one kit played with an archetype profile
 ```
 
 Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.
@@ -42,6 +44,7 @@ The C++ engine replaced a TypeScript validator in December 2026. It was proven b
 | `tools/` | Golden-report and no-floats checks (run by ctest) |
 | `fixtures/` | AI profiles (`profiles/`); universal rules (including the provisional `space` baselines); Zeus, Bia, Kronus and Wraith kits; four map drafts (Greek Arena, the labour site, the ruined Parthenon, the Ashen Valley); five fights from Notion (Zeus vs. Kronus is choreographed in the sim and pinned on `--clock`; the crown fight and Zeus vs. Zelus are encoded from their approved tables) |
 | `reports/` | Generated Markdown reports, one per fight |
+| `fixtures/profiles/archetypes/` | Archetype profiles that weight move roles, so they play any kit; `fixtures/roster.json` lists the kits in archetype runs (`SCHEMA.md` §3f) |
 | `third_party/` | Vendored single headers: nlohmann/json 3.11.3, Catch2 2.13.10 |
 | `SCHEMA.md` | Kit, fight and rules formats, and the report codes |
 | `RETURN.md` | How Notion maps to the schema, what the fights showed, and Notion gaps |

@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "bia",
   "character": "Bia",
+  "archetypes": ["brawler"],
   "status": "from-notion",
   "source": {
     "page": "Bia / Move Grid",

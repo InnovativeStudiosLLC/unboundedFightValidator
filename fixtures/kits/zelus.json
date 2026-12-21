@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "zelus",
   "character": "Zelus",
+  "archetypes": ["whiff-punisher"],
   "status": "from-notion",
   "source": {
     "page": "Zelus / Move Grid",

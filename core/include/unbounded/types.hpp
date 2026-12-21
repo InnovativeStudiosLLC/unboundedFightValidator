@@ -75,6 +75,12 @@ struct Move {
   bool hitsGrounded = false;         // can hit a downed fighter (beside the rules' ground-hit inputs)
   bool unbreakable = false;          // a throw nobody can break
   std::optional<std::string> breakInput;  // the button that breaks this throw (default: its own buttons)
+  // Archetype testing (2026-12-21): what the move is for (poke, launcher, throw…). Empty: derived from
+  // its frames and hit state (see deriveRoles in validator.hpp).
+  std::vector<std::string> roles;
+  // Frames of the move's own startup (1 = its first frame) that absorb a hit (Power Crush) or evade one.
+  std::optional<std::pair<Int, Int>> armour, evasive;
+  std::optional<bool> tracks;  // follows a sidestep (homing); unset: rules.tracking.roles decides
 
   bool hasEffect(std::string_view e) const {
     for (const auto& x : effects) if (x == e) return true;
@@ -122,6 +128,13 @@ struct KitState {
   // hit-count KOs (Stormform's R1→d+2 disperses a wraith outright; its R1→2 only launches).
   struct Enhance { Int damagePercent = 100; bool koAsConversion = false; };
   OrderedMap<Enhance> enhances;
+  // Stances (Leonidas's Hold): a time limit, what ends it, and what blocking in it does.
+  std::optional<Int> maxFrames;
+  bool endsOnMovement = false;
+  std::vector<std::string> endsOnHitStates;  // e.g. "launch"
+  bool reflectGuardOnBlock = false;          // a strike blocked in the stance deals its guard damage back to the attacker
+  bool guarding = false;                     // the fighter blocks while in it
+  std::optional<Int> exhaustionPerSecond;    // timed on the clock
 };
 
 struct Inflict {
@@ -161,6 +174,9 @@ struct Kit {
   MovementRatings movement;  // Notion lever ratings; missing levers are 5 (baseline)
   // Tier rewrites of the lever ratings (Zeus Tier 3 Ἐλευθερία): applied in order when the fighter's tier ≥ minTier.
   std::vector<std::pair<Int, OrderedMap<Int>>> movementTiers;
+  // The intended playstyle archetypes from Notion's System Archetype Context, primary first
+  // (e.g. "whiff-punisher", "fundamentalist"). Archetype testing checks the kit plays best as these.
+  std::vector<std::string> archetypes;
 };
 
 // ---------- rules ----------
@@ -208,7 +224,9 @@ struct ConditionRule {
 
 struct ThrowBreak { Int earliest = 6, latest = 20, neutral = 12; bool mustMatch = true; };
 struct Rules {
-  std::optional<ThrowBreak> throwBreak;  // breaking a throw: a break on `neutral` is 0/0; earlier is plus for the breaker
+  std::optional<ThrowBreak> throwBreak;
+  // Tracking: moves with any of these roles follow a sidestep unless the kit says `tracks: false`.
+  std::vector<std::string> trackingRoles;  // breaking a throw: a break on `neutral` is 0/0; earlier is plus for the breaker
   std::optional<Int> clashExhaustion;    // both attackers pay this when their attacks clash
   std::vector<std::string> groundHitInputs;  // input prefixes that hit a downed fighter (oki)
   std::optional<Int> roundFrames;  // match.roundFrames: a round's time limit (Phase 3, provisional)

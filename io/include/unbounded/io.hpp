@@ -42,7 +42,7 @@ struct Matchup {
   Json fight;                   // the fight file (fight-play --emit writes it with the AI's steps)
   std::vector<std::string> ids; // fighter ids, in order
   Loaded loaded;
-  OrderedMap<Profile> profiles; // fixtures/profiles/<kit>.json, keyed by fighter id
+  OrderedMap<Profile> profiles; // fixtures/profiles/<kit>.json (or archetypes/<a>.json for kit:tier@a), keyed by fighter id
 };
 // Phase 4: one value changed before the matchup loads. `path` is dotted: "<fighter>.profile.<key…>"
 // (the AI profile), "<fighter>.kit.<key…>" (that fighter's kit; "kit" may be left out only for
@@ -53,6 +53,7 @@ struct Override {
 };
 // "bia.profile.neutral.walk=30" → {path, 30}. The value is JSON if it parses (30, true, [1,2]), else a string.
 Override parseOverride(const std::string& text);
+// An entry may end in @archetype ("zeus:1@grappler") to play that kit with an archetype profile.
 Matchup loadMatchup(const std::filesystem::path& root, const std::vector<std::string>& entries, const std::vector<Override>& overrides = {});
 
 // Same shape and key order as the TypeScript `JSON.stringify(report, null, 2)`.

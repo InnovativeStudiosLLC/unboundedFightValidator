@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "zeus",
   "character": "Zeus",
+  "archetypes": ["whiff-punisher", "fundamentalist"],
   "status": "from-notion",
   "source": {
     "page": "Zeus / 🎮 Move Grid",

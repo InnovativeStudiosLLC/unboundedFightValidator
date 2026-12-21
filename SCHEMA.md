@@ -215,6 +215,7 @@ Report rows add `advVs` (per-pair fights) and `marks` (Citation, zones, Indicted
 | `oki`, `okiAttack` | Wake-up weights (`stayDown`, `backRoll`, `sideRoll`, `rise`, `quickRise`) and pressure weights (`groundHit`, `meaty`, `throw`, `wait`) |
 | `breakRate`, `breakRead`, `reactionFrames`, `reactionSpread` | Throw breaks |
 | `backdash` (an intent) | Opens the gap |
+| `adapt`, `readAfter` | Reads: how far (0–100, default 50, provisional) the intent mix moves toward the counter to what the opponent has chosen in that situation, ramping in over the first `readAfter` (20) choices seen. Intents the table weights 0 stay 0. The payoffs behind "counter" are a guess (`kPayoff` in `core/src/ai.cpp`); a guarding stance scores as a block |
 
 **The exchange resolver** (`core/src/ai.cpp`). Each exchange is one of the following, in this order:
 
@@ -252,6 +253,45 @@ Each exchange becomes ordinary steps, so the engine checks every AI fight. RNG: 
 Every key but the last must exist; the last may be new. Values are JSON if they parse (`30`, `true`, `[1,2]`), else strings. Mirror matches name the second fighter `<kit>2`. `--set` values show in the JSON as `set`.
 
 Still 1v1 only, like `play`.
+
+## 3f. Archetype testing (2026-12-21)
+
+A kit whose tools fit its archetype should win most when it's played as that archetype. Archetype testing plays every kit as every archetype and checks.
+
+**Kit:** `archetypes` (optional) lists the intended playstyle archetypes from Notion's System Archetype Context, primary first, as profile names: `"archetypes": ["whiff-punisher", "fundamentalist"]`. A move may set `roles` to say what it's for. Without `roles`, its roles are derived (`deriveRoles`):
+
+| Role | Derived when |
+| --- | --- |
+| `throw`, `parry` | its kind (no other roles) |
+| `poke` / `heavy` | startup ≤ 12 / ≥ 16 |
+| `launcher` / `knockdown` / `setup` | hit state launch or groundBounce / hardKD or softKD / crumple, stagger or latch |
+| `plus` / `safe` / `unsafe` | on block > 0 / ≥ −2 / ≤ −10 |
+| `long` | reach ≥ 1500 mm |
+
+**Archetype profiles** (`fixtures/profiles/archetypes/<name>.json`) are ordinary profiles that weight `roles` (role → weight) instead of inputs, so they play any kit. A move named in `moves` keeps its own weight. Any other move weighs the sum of its roles' weights. Profiles: `brawler`, `grappler`, `zoner`, `trickster`, `fundamentalist`, `whiff-punisher` (Notion's opponent-archetype list, plus Bia's Momentum Brawler), and `baseline`, the control opponent. All numbers are provisional.
+
+**Matchups:** `kit:tier@archetype` plays a kit with an archetype profile, in `fight-play` and `fight-batch` as well (`fight-batch --matchup bia:2@brawler zeus:1@baseline`).
+
+**Roster:** `fixtures/roster.json` lists the kits ready for archetype runs and the tier each is tested at.
+
+**CLI:** `fight-archetypes [--roster fixtures/roster.json] [--kits zeus:1 …] [--archetypes a …] [--opponent baseline] [--seeds 1000] [--first 1] [--threads N] [--detail] [--json] [--root <repo>]`. For each roster kit and each archetype it plays every other roster kit, which stays on the `--opponent` profile, and pools the win rate. It prints two tables:
+
+1. **Profile fit.** Each kit's win rate as each archetype. FITS if its primary archetype is best. "fits (within noise)" if the 95% intervals of the primary and the best overlap. MISS otherwise.
+2. **Kit fit.** For each archetype, the kits ranked. The kit built for it should top the column.
+
+`--detail` adds each kit's results by opponent. Exit code 1 if any fight had an illegal AI step or stalled.
+
+### Simulator gaps closed (2026-12-21)
+
+| What | Where | How it works |
+| --- | --- | --- |
+| **Armour (Power Crush)** | move `armour: [first, last]` | Frames of the move's own startup (1 = its first frame). The AI resolves it: a faster strike landing inside the slower strike's armour is `absorbed` (its damage goes through at `rules.armour.damagePercent`, its hit state doesn't, and there's no pushback), then the armoured move lands. A throw beats armour. If the absorbed hit kills, the armoured move is gone |
+| **Evasion** | move `evasive: [first, last]` | A faster strike landing in those frames whiffs, and the evasive move lands |
+| **Tracking** | move `tracks: true/false`; rules `tracking.roles` | A tracking move isn't evaded by a sidestep. Unset on the move, any of its roles listed in `tracking.roles` makes it track. The default is `[]`: no move grid marks tracking yet |
+| **Back dash timing** | — | A back dash clears an attack once it has covered the distance to the edge of the attack's reach (`frameToCover`). An attack landing sooner catches the fighter mid-dash. Before, the whole dash happened first |
+| **Stances** | kit `states.<id>`: `maxFrames`, `endsOnMovement`, `endsOnHitStates`, `reflectGuardOnBlock`, `guarding`, `exhaustionPerSecond` | Leonidas's Hold uses all of them: 90f, ends on movement or launch, a blocked strike returns its guard damage to the attacker, he guards in it, and it costs 2%/s Exhaustion on the clock. Holding a stance counts as effort, so there's no Exhaustion rest during it |
+| **Stance choices** | profile intent `stance`; profile table `inStance` | `stance` weights entering any stance the kit can enter now (`Session::stances`). In a guarding stance, `inStance` replaces the situation tables. A strike landing before the entry's startup ends hits; later, it meets the stance. Throws beat it |
+| **Settled clock** | `Session::settle()` | The AI applies the time the last step took before it reads the state, so it doesn't choose from a stale view (a Seal that has just run out, Exhaustion that has just ticked). The notes still go on the next step's row |
 
 ## 4. Report
 

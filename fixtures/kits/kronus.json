@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "kronus",
   "character": "Kronus",
+  "archetypes": ["grappler"],
   "status": "from-notion",
   "source": {
     "page": "Kronus / 🎮 Move Grid + 🪜 Tiered Evolution Table",

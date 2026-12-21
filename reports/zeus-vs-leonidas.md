@@ -1,6 +1,6 @@
 # Zeus vs. Leonidas — the crown fight
 
-Outcome: Decisive · [Notion](https://app.notion.com/p/4160596e1aaa810c930ddde090fd1f76) · Checked 2026-12-19
+Outcome: Decisive · [Notion](https://app.notion.com/p/4160596e1aaa810c930ddde090fd1f76) · Checked 2026-12-21
 
 > **✅ Legal.** Every beat checks out under the current kits, with 2 open rule(s) noted below.
 
@@ -28,7 +28,7 @@ Not errors. The rules don't define these yet, so the validator can't check them.
 | Fighter | Start | End |
 | --- | --- | --- |
 | Zeus | Tier 0 · 88 HP · 100 guard · 0 Exh | Tier 0 · 44 HP · 10 guard · 12 Exh |
-| Leonidas | Tier 2 · 100 HP · 100 guard · 0 Exh | Tier 2 · 7 HP · 92 guard · 100 Exh · Collapse · hold |
+| Leonidas | Tier 2 · 100 HP · 100 guard · 0 Exh | Tier 2 · 7 HP · 92 guard · 100 Exh · Collapse |
 
 Arena at the end: Section yard: layer 1, 0/3 cracks · Wall storehouse: used once (next splat breaks it)
 
@@ -83,7 +83,7 @@ Arena: Section yard: layer 1, 0/3 cracks · Wall storehouse: used once (next spl
 
 | # | Who | Input | Result | Zeus<br><sub>HP · Guard · Exh</sub> | Leonidas<br><sub>HP · Guard · Exh</sub> | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Leonidas | `dash` | — | 76 · 72 · 4 | 100 · 100 · **3** |  |
+| 1 | Leonidas | `dash` | Hold (Κρατέω) ends (moved) | 76 · 72 · 4 | 100 · 100 · **3** _leaves hold_ |  |
 | 2 | Leonidas | `2` | Blocked | 76 · **54** · 4 | 100 · 100 · **7** |  |
 | 3 | Zeus | `1` | Hits for 5 | 76 · 54 · 4 | **95** · 100 · 7 |  |
 | 4 | Zeus | `1` | Blocked | 76 · 54 · **8** | 95 · **96** · 7 |  |

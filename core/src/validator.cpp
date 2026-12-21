@@ -148,6 +148,7 @@ struct F {
   Int restAcc = 0, guardAcc = 0;  // sub-point accumulators: 60 = one point
   bool effortMark = false, blockMark = false, contactMark = false;  // set this step; timers start when the step ends
   OrderedMap<Int> drainAcc;
+  OrderedMap<Int> stateSince;  // frame each state was entered (stance time limits)
   std::optional<Int> haltedUntil;  // Collapse
   // §6a (multi-fighter)
   bool present = true;                  // false until they act or are targeted: not a default target before that
@@ -211,13 +212,16 @@ class Validator {
   // Phase 3 reads: what a player would see, and what the fighter's own kit allows right now.
   const LedgerRow& lastRow() const { return rr_.rows.back(); }
   Int frame() const { return now_ + carry_; }
-  // Applies the previous step's frames now (rest, regen, decay), so views and options are current.
-  // Their notes wait for the next step's row, which reads exactly as if they'd been applied there.
+  // Phase 3: apply the time the last step took now, so what a player reads is what the next step
+  // starts from. The notes go on the next step's row, exactly as if it had applied them.
+  Int backDashFrameToCover(const std::string& id, Int mm) {
+    const F* f = fighter(id);
+    return f ? f->move.backDash.frameToCover(mm) : 0;
+  }
   void settle() {
-    if (opts_.clock && carry_ > 0) {
-      tick(carry_, settled_);
-      carry_ = 0;
-    }
+    if (!opts_.clock || carry_ <= 0) return;
+    tick(carry_, settled_);
+    carry_ = 0;
   }
   std::size_t errorCount() const { return errors_.size(); }
   Int gapPublic(const std::string& id, const std::string& other) {
@@ -250,9 +254,39 @@ class Validator {
     }
     v.sidestepEvade = f->move.sidestep.clearFrame.value_or(f->move.sidestep.frames);
     v.forwardDash = f->conditions.has("Spent") ? f->move.spentForwardDash.distance : f->move.forwardDash.distance;
+    // A dash that tips the fighter into Spent covers the Spent distance (the condition lands first).
+    for (const Stage& st : rules_.exhaustion.stages)
+      if (st.name == "Spent" && !f->conditions.has("Spent") && f->exhaustion < st.min && f->exhaustion + rules_.exhaustion.dash >= st.min)
+        v.forwardDash = std::min(v.forwardDash, f->move.spentForwardDash.distance);
     v.backDash = f->move.backDash.distance;
     return v;
   }
+  // Stance entries the fighter can use now: state moves that enter a state they aren't in.
+  std::vector<MoveOption> stances(const std::string& id) {
+    std::vector<MoveOption> out;
+    F* fp = fighter(id);
+    if (!fp || fp->ko || fp->bodiless) return out;
+    F& f = *fp;
+    for (const Move& m : f.kit->moves) {
+      if (m.kind != "state" || m.tier > f.tier) continue;
+      std::string sid;
+      for (const auto& e : m.effects) if (startsWith(e, "enterState:")) sid = e.substr(std::string_view("enterState:").size());
+      if (sid.empty() || f.inStates.has(sid) || !f.kit->states.find(sid)) continue;
+      bool ok = true;
+      for (const auto& r : m.requirements) if (r.type == Requirement::Type::Bodiless || reqFailure(r, f)) ok = false;
+      for (const auto& [rid, c] : m.cost) if (resOr0(f, rid) < c) ok = false;
+      if (disabledBy(f, m, m.input)) ok = false;
+      if (!ok) continue;
+      MoveOption o;
+      o.input = m.input;
+      o.kind = "state:" + sid;
+      const StartupInfo su = startupOf(m, f);
+      o.startup = su.total.value_or(0);
+      out.push_back(std::move(o));
+    }
+    return out;
+  }
+
   std::vector<MoveOption> options(const std::string& id) {
     std::vector<MoveOption> out;
     F* fp = fighter(id);
@@ -288,6 +322,12 @@ class Validator {
       o.reach = reachOf(f, m, m.input);
       o.hitsGrounded = hitsGrounded(m, m.input);
       if (m.kind == "throw" && !m.unbreakable && rules_.throwBreak) o.breakInput = breakButton(m);
+      o.armour = m.armour;
+      o.evasive = m.evasive;
+      o.roles = m.roles.empty() ? deriveRoles(o) : m.roles;
+      if (m.tracks) o.tracks = *m.tracks;
+      else for (const auto& r : o.roles)
+        if (std::find(rules_.trackingRoles.begin(), rules_.trackingRoles.end(), r) != rules_.trackingRoles.end()) o.tracks = true;
       out.push_back(std::move(o));
     }
     return out;
@@ -737,6 +777,7 @@ class Validator {
   }
   void moved(F& f, std::vector<std::string>& result) {
     f.exchangesNoMove = 0;
+    endStates(f, result, [](const KitState& st) { return st.endsOnMovement; }, " ends (moved)");
     if (f.noRest) { result.push_back(*f.noRest + " clears"); f.noRest.reset(); }
   }
   void wantCheck(F& f, std::vector<std::string>& out) {
@@ -1121,6 +1162,14 @@ class Validator {
         std::vector<std::string> ended;
         for (const auto& sid : f.inStates) {
           const KitState* st = f.kit->states.find(sid);
+          if (st && st->maxFrames) if (const Int* since = f.stateSince.find(sid); since && now_ - *since >= *st->maxFrames) { ended.push_back(sid); continue; }
+          if (st && st->exhaustionPerSecond && !paused) {
+            Int& acc = f.drainAcc[sid];
+            acc += *st->exhaustionPerSecond;
+            while (acc >= 60) { acc -= 60; f.exhaustion += 1; }
+            f.lastEffort = now_;  // holding a stance is effort: no Exhaustion rest while in it
+            updateStage(f);
+          }
           if (!st || !st->drainPerSecond) continue;
           const std::string& rid = st->drainPerSecond->resource;
           Int& acc = f.drainAcc[sid];
@@ -1129,7 +1178,7 @@ class Validator {
           const bool below = st->exitBelow ? resOr0(f, st->exitBelow->resource) < st->exitBelow->amount : resOr0(f, rid) <= 0;
           if (below) ended.push_back(sid);
         }
-        for (const auto& sid : ended) { f.inStates.erase(sid); f.drainAcc.erase(sid); notes.push_back(stateName(f, sid) + " ends"); }
+        for (const auto& sid : ended) { f.inStates.erase(sid); f.drainAcc.erase(sid); f.stateSince.erase(sid); notes.push_back(stateName(f, sid) + " ends"); }
         // §6a timers: zones drain guard (% of max per second), marks and conditions expire.
         for (auto& z : f.zones) {
           z.acc += z.percent * f.kit->guardMax;
@@ -1218,6 +1267,23 @@ class Validator {
   void setVulnerableFromState(F& def, const std::string& state) {
     const StateRule* st = rules_.states.find(state);
     def.vulnerable = Vuln{state, st->window, st->convertible, std::nullopt};
+    std::vector<std::string> ignored;
+    endStates(def, ignored, [&](const KitState& k) { return std::find(k.endsOnHitStates.begin(), k.endsOnHitStates.end(), state) != k.endsOnHitStates.end(); }, "");
+  }
+  template <class Pred>
+  void endStates(F& f, std::vector<std::string>& result, Pred pred, const char* why) {
+    std::vector<std::string> ended;
+    for (const auto& sid : f.inStates) if (const KitState* k = f.kit->states.find(sid); k && pred(*k)) ended.push_back(sid);
+    for (const auto& sid : ended) {
+      f.inStates.erase(sid);
+      f.drainAcc.erase(sid);
+      f.stateSince.erase(sid);
+      if (*why) result.push_back(stateName(f, sid) + why);
+    }
+  }
+  const KitState* stanceWith(const F& f, bool KitState::*field) const {
+    for (const auto& sid : f.inStates) if (const KitState* k = f.kit->states.find(sid); k && k->*field) return k;
+    return nullptr;
   }
 };
 
@@ -1263,7 +1329,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
     const Int g = gap(att, def), r = std::max(reachOf(att, move, a.token), a.caughtReach);
     if (g > r)
       err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " can't reach " + def.name + ": the gap is " + std::to_string(g) + " mm and its reach is " + std::to_string(r) + " mm.");
-    else if (att.move.pushback > 0) setGap(att, def, g + att.move.pushback);
+    else if (att.move.pushback > 0 && outcome != Outcome::Absorbed) setGap(att, def, g + att.move.pushback);  // armour moves through the hit
   }
 
   const std::optional<Int> blockAdv = move.onBlock ? std::optional<Int>(*move.onBlock - a.recoveryPenalty) : std::nullopt;
@@ -1321,6 +1387,10 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
         if (!move.guardDamage)
           warnOnce("gd-" + att.kit->id + "-" + a.token, IssueCode::RULE_UNDEFINED, loc, att.kit->character + " " + a.token + " has no guard damage value (treated as 0).");
         def.guard -= move.guardDamage.value_or(0);
+        if (const KitState* k = stanceWith(def, &KitState::reflectGuardOnBlock); k && move.kind == "strike" && move.guardDamage.value_or(0) > 0) {
+          att.guard = std::max<Int>(0, att.guard - *move.guardDamage);
+          result.push_back(k->name + " returns " + std::to_string(*move.guardDamage) + " guard damage to " + att.name);
+        }
         resourceEvent(att, "blocked", loc);
         if (move.onHitGain)
           for (const auto& [rid, g] : *move.onHitGain) {
@@ -1497,7 +1567,9 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       const std::optional<Env>& env = a.step->env;
       std::optional<std::string> state;
       std::optional<RangeGate> splatRange;
-      if (converting) state = env && env->terminal ? *env->terminal : std::string("softKD");  // `??`: an empty string is kept
+      if (!hit) {
+        // Absorbed by armour: the damage goes through, the hit state doesn't (Power Crush keeps going).
+      } else if (converting) state = env && env->terminal ? *env->terminal : std::string("softKD");  // `??`: an empty string is kept
       else if (a.step->counterHit && truthy(move.counterHitState)) state = move.counterHitState;
       else if (conditioned && truthy(move.hitStateIfConditioned)) state = move.hitStateIfConditioned;
       else if (truthy(move.hitState)) state = move.hitState;
@@ -1963,6 +2035,7 @@ void Validator::step(const Step& step) {
         entersState = true;
         const std::string sid = e.substr(std::string_view("enterState:").size());
         actor.inStates.add(sid);
+        actor.stateSince.set(sid, now_);
         result.push_back("enters " + stateName(actor, sid));
       } else if (startsWith(e, "exitState:")) {
         const std::string sid = e.substr(std::string_view("exitState:").size());
@@ -2274,9 +2347,33 @@ Report Session::finish() {
   return impl_->v.finish();
 }
 FighterView Session::view(const std::string& id) { return impl_->v.view(id); }
+Int Session::backDashFrameToCover(const std::string& id, Int mm) { return impl_->v.backDashFrameToCover(id, mm); }
 Int Session::advOn(const std::string& id, const std::string& other) { return impl_->v.advOnPublic(id, other); }
 Int Session::gap(const std::string& id, const std::string& other) { return impl_->v.gapPublic(id, other); }
 std::vector<MoveOption> Session::options(const std::string& id) { return impl_->v.options(id); }
+std::vector<MoveOption> Session::stances(const std::string& id) { return impl_->v.stances(id); }
+
+std::vector<std::string> deriveRoles(const MoveOption& o) {
+  std::vector<std::string> r;
+  if (o.kind == "throw" || o.kind == "parry") { r.push_back(o.kind); return r; }
+  if (o.startup <= 12) r.push_back("poke");
+  if (o.startup >= 16) r.push_back("heavy");
+  if (o.hitState) {
+    const std::string& h = *o.hitState;
+    if (h == "launch" || h == "groundBounce") r.push_back("launcher");
+    else if (h == "hardKD" || h == "softKD") r.push_back("knockdown");
+    else if (h == "crumple" || h == "stagger" || h == "latch") r.push_back("setup");
+  }
+  if (o.onBlock) {
+    if (*o.onBlock > 0) r.push_back("plus");
+    if (*o.onBlock >= -2) r.push_back("safe");
+    if (*o.onBlock <= -10) r.push_back("unsafe");
+  }
+  if (o.reach >= 1500) r.push_back("long");
+  if (o.armour) r.push_back("armour");
+  if (o.evasive) r.push_back("evasive");
+  return r;
+}
 Int Session::frame() const { return impl_->v.frame(); }
 void Session::settle() { impl_->v.settle(); }
 std::size_t Session::errorCount() const { return impl_->v.errorCount(); }
