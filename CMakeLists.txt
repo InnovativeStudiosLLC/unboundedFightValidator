@@ -77,6 +77,11 @@ target_link_libraries(fight-batch PRIVATE unbounded_io Threads::Threads)
 unbounded_warnings(fight-batch)
 unbounded_sanitize(fight-batch)
 
+add_executable(fight-archetypes cli/archetypes.cpp)
+target_link_libraries(fight-archetypes PRIVATE unbounded_io Threads::Threads)
+unbounded_warnings(fight-archetypes)
+unbounded_sanitize(fight-archetypes)
+
 add_executable(movement-report cli/movement_report.cpp)
 target_link_libraries(movement-report PRIVATE unbounded_io)
 unbounded_warnings(movement-report)
@@ -89,7 +94,7 @@ if(BUILD_TESTING)
   target_include_directories(catch2_main SYSTEM PUBLIC third_party)
   unbounded_sanitize(catch2_main)
 
-  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp tests/play_test.cpp tests/batch_test.cpp)
+  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp tests/play_test.cpp tests/batch_test.cpp tests/archetype_test.cpp tests/parry_test.cpp)
   target_link_libraries(unbounded_tests PRIVATE unbounded_io catch2_main)
   target_compile_definitions(unbounded_tests PRIVATE UNBOUNDED_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   unbounded_warnings(unbounded_tests)
@@ -106,9 +111,9 @@ if(BUILD_TESTING)
   # 2026-12-20 (Phase 3, Jacob): moving no longer wipes advantage; it shrinks by the frames the movement
   # takes. Only the adv column changed from the pinned reports; every fight still passes.
   foreach(golden
-      "zeus-vs-bia:0:5cd5be4d6183ed34e9c23ad1f4467f13d518684e1e981c355507d78ec3a31fa0"
+      "zeus-vs-bia:0:d943389f2cdd833fa2ca7d69cf1e1924ebe5cb4135a9fcd914417162df3105d2"
       "zeus-vs-kronus:0:bb4229c8d9dc7864f43cef1b0018b3597495ddd4827fba90edb85bcf98e61521:--clock"
-      "zeus-vs-leonidas:0:7b8e6edea9840e8f08940df40f145da62c1852858cb674c0240c36b71852fcd5"
+      "zeus-vs-leonidas:0:db9dbc93d22c9126f997e77172fb622ee9c719c11b696d19381d1855705ce05d"
       "zeus-vs-wraiths:0:22eb3156f30d59f1c3a630e2e5379195b164d3901d3f848e1b38bb312ec9c550"
       "zeus-vs-zelus:0:9b454eb58577745a6196400860332fc8f3808b3068a64faa1da7d071672e2221")
     string(REPLACE ":" ";" golden "${golden}")
@@ -128,10 +133,10 @@ if(BUILD_TESTING)
 
   # Phase 2 (2026-12-19): the simulator's output (claims ignored, clock on), pinned the same way.
   foreach(golden
-      "zeus-vs-bia:0:cc4cbf57dec806d6bacc7bdf78d58d8e82ccf1149f939ab38307d09626f95e05"
+      "zeus-vs-bia:0:1d250a53b10ce8450c4cf15acdb823d83950940d47aef9e1c505a74273b63eda"
       "zeus-vs-wraiths:0:6befe1037aefbc4b113b21be8bb963d391e0249502f6e176be8391dde5ee3d9f"
       "zeus-vs-kronus:0:bb4229c8d9dc7864f43cef1b0018b3597495ddd4827fba90edb85bcf98e61521"
-      "zeus-vs-leonidas:0:c9d531c2c19565781d49793c38638ef8b92feb873acb4ef889ab3b56ab094157"
+      "zeus-vs-leonidas:0:3601b8d372d3e2ef065a7168e84734a3452547573c540b29beba9361efdebc80"
       "zeus-vs-zelus:0:cad3d6115edff90c2ef1dfaac1e3f86464703fe3dec903bc7242a82c427c992e")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
@@ -144,10 +149,11 @@ if(BUILD_TESTING)
   endforeach()
 
   # Phase 4 (2026-12-21): balance totals for 200 seeds of the Phase 3 matchup, pinned the same way.
-  # Pinned from a Release build; Debug must match it (the core is integer-only). Zeus wins 163/200.
+  # Pinned from a Release build; Debug must match it (the core is integer-only). Zeus wins 154/200.
+  # 2026-12-21: re-pinned (with zeus-vs-bia above) after Bia's movement ratings (Jacob). #33 is out of range by 27f, not 26f.
   add_test(NAME batch_golden_zeus-vs-bia COMMAND ${CMAKE_COMMAND}
     -DEXE=$<TARGET_FILE:fight-batch> -DROOT=${CMAKE_CURRENT_SOURCE_DIR} -DA=zeus:1 -DB=bia:2 -DSEEDS=200
-    -DOUT=${CMAKE_CURRENT_BINARY_DIR}/batch-golden-zeus-vs-bia.json -DSHA=0bc6563e6ac751cdea4ce3945b557afd4f4a07c8f296cbc2ade029eef0e08c6a
+    -DOUT=${CMAKE_CURRENT_BINARY_DIR}/batch-golden-zeus-vs-bia.json -DSHA=73c07e962108a6a844c2eef360254794f609835ad4f726ba6cc4d44cc9cfcd57
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_batch_golden.cmake)
 
   # The core must stay free of floating point (determinism across CPUs).

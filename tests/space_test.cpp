@@ -70,12 +70,12 @@ TEST_CASE("movement: per-character overrides replace the rating-derived value") 
 
 // ---------- the wall-splat range gate ----------
 
-TEST_CASE("range gate: Zeus vs. Bia #33 — Spent, Bia can't reach the splat (26f > 25f)") {
+TEST_CASE("range gate: Zeus vs. Bia #33 — Spent, Bia can't reach the splat (27f > 25f)") {
   const Report r = runFixture("zeus-vs-bia");
   const auto& row = r.rounds[2].rows;
   const auto it = std::find_if(row.begin(), row.end(), [](const LedgerRow& x) { return stepText(x.step) == "33"; });
   REQUIRE(it != row.end());
-  CHECK(contains(it->result, "out of range (closes 800 mm in 15f, then 1 at 11f: 26f > 25f)"));
+  CHECK(contains(it->result, "out of range (closes 840 mm in 16f, then 1 at 11f: 27f > 25f)"));
   CHECK(r.pass);
 }
 
@@ -99,7 +99,7 @@ TEST_CASE("range gate: converting an out-of-range splat is a WINDOW_MISS; fresh,
   fresh.arena = spent.arena;
   const Report in = run(j(steps), fresh);
   CHECK(in.errors.empty());
-  CHECK(contains(in.rounds[0].rows[0].result, "in range (closes 800 mm in 12f, then 1 at 9f: 21f ≤ 25f)"));
+  CHECK(contains(in.rounds[0].rows[0].result, "in range (closes 840 mm in 13f, then 1 at 9f: 22f ≤ 25f)"));
 }
 
 // ---------- floor grid ----------

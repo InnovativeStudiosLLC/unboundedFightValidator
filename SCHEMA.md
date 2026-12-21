@@ -215,6 +215,7 @@ Report rows add `advVs` (per-pair fights) and `marks` (Citation, zones, Indicted
 | `oki`, `okiAttack` | Wake-up weights (`stayDown`, `backRoll`, `sideRoll`, `rise`, `quickRise`) and pressure weights (`groundHit`, `meaty`, `throw`, `wait`) |
 | `breakRate`, `breakRead`, `reactionFrames`, `reactionSpread` | Throw breaks |
 | `backdash` (an intent) | Opens the gap |
+| `adapt`, `readAfter` | Reads: how far (0–100, default 50, provisional) the intent mix moves toward the counter to what the opponent has chosen in that situation, ramping in over the first `readAfter` (20) choices seen. Intents the table weights 0 stay 0. The payoffs behind "counter" are a guess (`kPayoff` in `core/src/ai.cpp`); a guarding stance scores as a block |
 
 **The exchange resolver** (`core/src/ai.cpp`). Each exchange is one of the following, in this order:
 
@@ -235,11 +236,83 @@ Each exchange becomes ordinary steps, so the engine checks every AI fight. RNG: 
 
 **No-report path.** `RunOptions.ledger` (and `PlayOptions.ledger`) defaults to `true`. When it's `false`, each round keeps only its latest row, which is the one `Session::step` returns. Issues, start and final snapshots and the arena are still collected, so a fight ends exactly as it does with the ledger on (tested).
 
-**`runBatch`** (`core/include/unbounded/batch.hpp`) plays seeds `firstSeed … firstSeed + count − 1` with the ledger off and returns integer totals: fights, draws, stalled, illegal fights and their seeds, frames (sum, min, max), steps, and per fighter wins (KO and time-out), health left on a win, damage dealt and input counts. It also sums the provisional AI defaults hit. `merge` adds split ranges, and merged in seed order the result is identical to one run, key order included.
+**`runBatch`** (`core/include/unbounded/batch.hpp`) plays seeds `firstSeed … firstSeed + count − 1` with the ledger off and returns integer totals: fights, draws, stalled, illegal fights and their seeds, frames (sum, min, max), steps, and per fighter wins (KO and time-out), health left on a win, damage dealt (in all and by move) and input counts. It also sums the provisional AI defaults hit. `merge` adds split ranges, and merged in seed order the result is identical to one run, key order included.
 
-**CLI:** `fight-batch --matchup zeus:1 bia:2 [--seeds 1000] [--first 1] [--threads N] [--frames N] [--json] [--root <repo>]`. Threads take contiguous seed ranges, so the totals don't depend on the thread count. Text output adds a 95% Wilson interval on each win rate and the run's speed. `--json` carries no timing. Exit code 1 if any fight had an illegal AI step or stalled.
+**CLI:** `fight-batch --matchup zeus:1 bia:2 [--seeds 1000] [--first 1] [--threads N] [--frames N] [--set <path>=<v> …] [--sweep <path>=<a>,<b>,…] [--json] [--root <repo>]`. Threads take contiguous seed ranges, so the totals don't depend on the thread count. Text output adds a 95% Wilson interval on each win rate and the run's speed. `--json` carries no timing. Exit code 1 if any fight had an illegal AI step or stalled.
+
+**Damage by move.** `PlayResult.damage` (fighter → input → `{damage, hits}`) records the opponent health each of a fighter's inputs took: the AI reads both fighters' health before and after every step, and health lost counts to the step's input (throws, and wall or floor damage on that step, included). Health lost on the loser's own step would count under `"(own step)"`. The per-input damage adds up to `damageDealt` (tested). `FighterTally.damageBy` sums it over a batch, and `fight-batch --json` gives it per fighter as `damageBy`, sorted by damage. The text output adds a table per fighter: share of the damage, hits, damage per hit, uses and hit rate (hits ÷ uses).
+
+**Sweeps.** `--set <path>=<value>` changes one value before the matchup loads (repeatable). `--sweep <path>=<a>,<b>,…` plays the whole batch once per value and prints the win rates side by side (`--json`: `sweep.points[]`, each with its `value` and the same totals as a single run). Paths are dotted:
+
+| Path | Changes |
+| --- | --- |
+| `<fighter>.profile.<key…>` | that fighter's AI profile (`bia.profile.neutral.walk=30`, `zeus.profile.moves.d+2=5`) |
+| `<fighter>.kit.<key…>`, `<fighter>.movement.<key…>` | that fighter's kit (`bia.movement.ratings.sidestep=5`) |
+| `rules.<key…>` | the universal rules (`rules.exhaustion.blocked=4`) |
+
+Every key but the last must exist; the last may be new. Values are JSON if they parse (`30`, `true`, `[1,2]`), else strings. Mirror matches name the second fighter `<kit>2`. `--set` values show in the JSON as `set`.
 
 Still 1v1 only, like `play`.
+
+## 3f. Archetype testing (2026-12-21)
+
+A kit whose tools fit its archetype should win most when it's played as that archetype. Archetype testing plays every kit as every archetype and checks.
+
+**Kit:** `archetypes` (optional) lists the intended playstyle archetypes from Notion's System Archetype Context, primary first, as profile names: `"archetypes": ["whiff-punisher", "fundamentalist"]`. A move may set `roles` to say what it's for. Without `roles`, its roles are derived (`deriveRoles`):
+
+| Role | Derived when |
+| --- | --- |
+| `throw`, `parry` | its kind (no other roles) |
+| `poke` / `heavy` | startup ≤ 12 / ≥ 16 |
+| `launcher` / `knockdown` / `setup` | hit state launch or groundBounce / hardKD or softKD / crumple, stagger or latch |
+| `plus` / `safe` / `unsafe` | on block > 0 / ≥ −2 / ≤ −10 |
+| `long` | reach ≥ 1500 mm |
+
+**Archetype profiles** (`fixtures/profiles/archetypes/<name>.json`) are ordinary profiles that weight `roles` (role → weight) instead of inputs, so they play any kit. A move named in `moves` keeps its own weight. Any other move weighs the sum of its roles' weights. Profiles: `brawler`, `grappler`, `zoner`, `trickster`, `fundamentalist`, `whiff-punisher` (Notion's opponent-archetype list, plus Bia's Momentum Brawler), and `baseline`, the control opponent. All numbers are provisional.
+
+**Matchups:** `kit:tier@archetype` plays a kit with an archetype profile, in `fight-play` and `fight-batch` as well (`fight-batch --matchup bia:2@brawler zeus:1@baseline`).
+
+**Roster:** `fixtures/roster.json` lists the kits ready for archetype runs and the tier each is tested at.
+
+**CLI:** `fight-archetypes [--roster fixtures/roster.json] [--kits zeus:1 …] [--archetypes a …] [--opponent baseline] [--seeds 1000] [--first 1] [--threads N] [--detail] [--json] [--root <repo>]`. For each roster kit and each archetype it plays every other roster kit, which stays on the `--opponent` profile, and pools the win rate. It prints two tables:
+
+1. **Profile fit.** Each kit's win rate as each archetype. FITS if its primary archetype is best. "fits (within noise)" if the 95% intervals of the primary and the best overlap. MISS otherwise.
+2. **Kit fit.** For each archetype, the kits ranked. The kit built for it should top the column.
+
+`--detail` adds each kit's results by opponent. Exit code 1 if any fight had an illegal AI step or stalled.
+
+### Simulator gaps closed (2026-12-21)
+
+| What | Where | How it works |
+| --- | --- | --- |
+| **Armour (Power Crush)** | move `armour: [first, last]` | Frames of the move's own startup (1 = its first frame). The AI resolves it: a faster strike landing inside the slower strike's armour is `absorbed` (its damage goes through at `rules.armour.damagePercent`, its hit state doesn't, and there's no pushback), then the armoured move lands. A throw beats armour. If the absorbed hit kills, the armoured move is gone |
+| **Evasion** | move `evasive: [first, last]` | A faster strike landing in those frames whiffs, and the evasive move lands |
+| **Tracking** | move `tracks: true/false`; rules `tracking.roles` | A tracking move isn't evaded by a sidestep. Unset on the move, any of its roles listed in `tracking.roles` makes it track. The default is `[]`: no move grid marks tracking yet |
+| **Back dash timing** | — | A back dash clears an attack once it has covered the distance to the edge of the attack's reach (`frameToCover`). An attack landing sooner catches the fighter mid-dash. Before, the whole dash happened first |
+| **Stances** | kit `states.<id>`: `maxFrames`, `endsOnMovement`, `endsOnHitStates`, `reflectGuardOnBlock`, `guarding`, `exhaustionPerSecond` | Leonidas's Hold uses all of them: 90f, ends on movement or launch, a blocked strike returns its guard damage to the attacker, he guards in it, and it costs 2%/s Exhaustion on the clock. Holding a stance counts as effort, so there's no Exhaustion rest during it |
+| **Stance choices** | profile intent `stance`; profile table `inStance` | `stance` weights entering any stance the kit can enter now (`Session::stances`). In a guarding stance, `inStance` replaces the situation tables. A strike landing before the entry's startup ends hits; later, it meets the stance. Throws beat it |
+| **Settled clock** | `Session::settle()` | The AI applies the time the last step took before it reads the state, so it doesn't choose from a stale view (a Seal that has just run out, Exhaustion that has just ticked). The notes still go on the next step's row |
+
+## 3g. Parries (Jacob, 2026-12-21)
+
+A parry catches a **strike** (never a throw) that **reaches the parrier**. A strike that falls short leaves nothing to catch: both whiff, and whoever is still recovering can be punished for the difference. That's usually the parrier, since parries have long whiffs. The parry wins even when the strike reaches farther than the parry does.
+
+| Move field | Meaning |
+| --- | --- |
+| `catchWindow` (parry) | Frames the parry is active, from its startup. Unset: `rules.parry.catchWindow` (3, provisional) |
+| `catchRange` (parry) | Only strikes thrown from this close (mm, centre to centre) are caught. **Unset: any strike that reaches** (Jacob, the default). A Yoshimitsu-style flash parry gets a small one |
+| `catches: { limb: [...], height: [...] }` (parry) | Only strikes with these tags are caught. Unset: everything |
+| `limb` (any strike) | `punch`, `kick`, or anything else the grid uses |
+| `height` (any strike) | `high`, `mid` or `low` |
+
+An untagged strike against a filtered parry is caught, with a RULE_UNDEFINED warning, until the Move Grids tag their moves.
+
+**Timing.** A written parry is timed: the parrier presses it so the window meets the strike. The engine only rejects a parry that can't be up before the strike lands (startup, plus the frames the parrier is minus). The window binds the AI, which commits before it knows what's coming:
+
+- **Blind:** the window opens at the parry's landing frame, and a strike landing after it closes isn't caught. The parry whiffs and the strike hits.
+- **Reacted:** a strike landing at least the parrier's reaction time (`reactionFrames` + 0..`reactionSpread`−1, as for throw breaks) after the parry could be up can be timed, and is caught. Slow heavies are easy to parry; fast pokes need a guess.
+
+Parries that miss on the window, range or filter count in the provisional list (`ai.parry: …`).
 
 ## 4. Report
 

@@ -36,9 +36,13 @@ class Rng {
 struct Profile {
   std::string id;
   std::string style;
-  // Intents by situation: attack, throw, block, sidestep, parry, walk.
-  OrderedMap<Int> neutral, plus, minus;
+  // Intents by situation: attack, throw, block, sidestep, parry, walk, backdash, stance (enter a
+  // stance such as Hold). `inStance` replaces them while the fighter holds a guarding stance.
+  OrderedMap<Int> neutral, plus, minus, inStance;
   OrderedMap<Int> moves;      // input → weight when picking an attack, throw or parry
+  // Archetype profiles: role → weight, for any kit. A move the `moves` map doesn't name weighs the
+  // sum of its roles' weights (see deriveRoles).
+  OrderedMap<Int> roles;
   Int punishRate = 100;       // % of guaranteed punishes taken
   Int perfectGuardRate = 0;   // % of blocks that are Perfect Guards
   Int quickRiseRate = 100;    // % of quick-rises when the knockdown allows one
@@ -48,6 +52,10 @@ struct Profile {
   // Throw breaks: % of throws they try to break, % they press the right button for (else a guess),
   // and when they react (frame reactionFrames + 0..reactionSpread−1 after the throw connects).
   Int breakRate = 0, breakRead = 34, reactionFrames = 12, reactionSpread = 6;
+  // Reads (Phase 4): how far, 0–100, the intent mix moves toward the counter to what the opponent
+  // has been choosing in that situation. It ramps in over the first `readAfter` choices seen.
+  // The profile's table still sets the repertoire: an intent weighted 0 there stays 0.
+  Int adapt = 50, readAfter = 20;  // provisional
 };
 
 struct PlayOptions {
@@ -55,6 +63,13 @@ struct PlayOptions {
   Int roundFrames = 3600;  // time-out
   Int maxSteps = 4000;     // a guard against a fight that never ends
   bool ledger = true;      // false: the report keeps only the last row (Phase 4: batch runs don't need it)
+};
+
+// What one fighter's input did to the opponent's health (Phase 4): damage in health points, and
+// hits = the steps it took health on. Throws, wall and floor damage on the step count to its input.
+struct MoveDamage {
+  Int damage = 0;
+  Int hits = 0;
 };
 
 struct PlayResult {
@@ -65,6 +80,9 @@ struct PlayResult {
   Int frames = 0;
   Int illegal = 0;            // engine errors raised by the AI's own steps (should be 0)
   OrderedMap<Int> provisional;  // provisional AI defaults that were hit, with counts
+  // fighter id → input → the opponent health it took. Health lost on the loser's own step (if
+  // any) counts to the opponent under "(own step)", so the inputs add up to the damage dealt.
+  OrderedMap<OrderedMap<MoveDamage>> damage;
 };
 
 // Plays one round of a 1v1 fight to a result. `fight.fighters` must hold exactly two fighters;

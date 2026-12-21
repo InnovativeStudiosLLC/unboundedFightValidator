@@ -6,9 +6,7 @@
     "attack": 50,
     "throw": 10,
     "block": 18,
-    "sidestep": 7,
-    "walk": 12,
-    "backdash": 3
+    "walk": 22
   },
   "plus": {
     "attack": 75,
@@ -16,10 +14,8 @@
     "block": 10
   },
   "minus": {
-    "attack": 25,
-    "block": 50,
-    "sidestep": 17,
-    "backdash": 8
+    "attack": 35,
+    "block": 65
   },
   "moves": {
     "1": 25,
@@ -54,5 +50,5 @@
   "breakRead": 40,
   "reactionFrames": 15,
   "reactionSpread": 8,
-  "notes": "Provisional."
+  "notes": "Provisional. No sidestep or back dash (2026-12-21): her design has no back options and isn't evasive; she walks in instead, and blocks or swings when minus."
 }

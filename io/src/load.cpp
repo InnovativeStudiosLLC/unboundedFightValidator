@@ -233,6 +233,30 @@ Move parseMove(const Json& j, const std::string& ctx0) {
   m.reach = optInt(j, "reach", ctx);
   m.hitsGrounded = flag(j, "hitsGrounded");
   m.unbreakable = flag(j, "unbreakable");
+  m.roles = strList(j, "roles", ctx);
+  if (has(j, "tracks")) m.tracks = flag(j, "tracks");
+  m.limb = optStr(j, "limb", ctx);
+  m.height = optStr(j, "height", ctx);
+  if (m.height && *m.height != "high" && *m.height != "mid" && *m.height != "low") bad(ctx + ".height: high, mid or low, got \"" + *m.height + "\".");
+  m.catchWindow = optInt(j, "catchWindow", ctx);
+  m.catchRange = optInt(j, "catchRange", ctx);
+  if (has(j, "catches")) {
+    const Json& c = j.at("catches");
+    m.catchLimbs = strList(c, "limb", ctx + ".catches");
+    m.catchHeights = strList(c, "height", ctx + ".catches");
+    for (const auto& h : m.catchHeights)
+      if (h != "high" && h != "mid" && h != "low") bad(ctx + ".catches.height: high, mid or low, got \"" + h + "\".");
+  }
+  if ((m.catchWindow || m.catchRange || has(j, "catches")) && m.kind != "parry") bad(ctx + ": catchWindow, catchRange and catches are for parries.");
+  if (m.catchWindow && *m.catchWindow < 1) bad(ctx + ".catchWindow: at least 1 frame.");
+  for (const char* key : {"armour", "evasive"}) {
+    if (!has(j, key)) continue;
+    const Json& w = j.at(key);
+    if (!w.is_array() || w.size() != 2) throw std::runtime_error(ctx + "." + key + " must be [firstFrame, lastFrame].");
+    const std::pair<Int, Int> f{toInt(w[0], ctx + "." + key), toInt(w[1], ctx + "." + key)};
+    if (f.first < 1 || f.second < f.first) throw std::runtime_error(ctx + "." + key + " must be [firstFrame, lastFrame] with 1 ≤ first ≤ last.");
+    (std::string(key) == "armour" ? m.armour : m.evasive) = f;
+  }
   m.breakInput = optStr(j, "breakInput", ctx);
   return m;
 }
@@ -616,6 +640,7 @@ Kit parseKit(const Json& j) {
   const std::string ctx = "kit " + k.id;
   k.character = reqStr(j, "character", ctx);
   k.status = optStr(j, "status", ctx).value_or("");
+  k.archetypes = strList(j, "archetypes", ctx);
   if (has(j, "health")) k.healthMax = optInt(j.at("health"), "max", ctx + ".health").value_or(0);
   if (has(j, "guard")) k.guardMax = optInt(j.at("guard"), "max", ctx + ".guard").value_or(0);
   k.resources = parseResources(j, "resources", ctx);
@@ -668,6 +693,12 @@ Kit parseKit(const Json& j) {
     if (has(s, "exitBelow")) st.exitBelow = KitState::ResourceAmount{reqStr(s.at("exitBelow"), "resource", sctx), reqInt(s.at("exitBelow"), "amount", sctx)};
     if (has(s, "drainPerSecond")) st.drainPerSecond = KitState::ResourceAmount{reqStr(s.at("drainPerSecond"), "resource", sctx), reqInt(s.at("drainPerSecond"), "amount", sctx)};
     st.aoe = flag(s, "aoe");
+    st.maxFrames = optInt(s, "maxFrames", sctx);
+    st.endsOnMovement = flag(s, "endsOnMovement");
+    st.endsOnHitStates = strList(s, "endsOnHitStates", sctx);
+    st.reflectGuardOnBlock = flag(s, "reflectGuardOnBlock");
+    st.guarding = flag(s, "guarding");
+    st.exhaustionPerSecond = optInt(s, "exhaustionPerSecond", sctx);
     if (has(s, "enhances")) for (const auto& [input, e] : s.at("enhances").items()) {
       KitState::Enhance en;
       en.damagePercent = optInt(e, "damagePercent", sctx + ".enhances").value_or(100);
@@ -811,6 +842,8 @@ Rules parseRules(const Json& j) {
     r.roundFrames = optInt(j.at("match"), "roundFrames", "rules.match");
     r.startDistance = optInt(j.at("match"), "startDistance", "rules.match");
   }
+  if (has(j, "tracking")) r.trackingRoles = strList(j.at("tracking"), "roles", "rules.tracking");
+  if (has(j, "parry")) r.parryCatchWindow = optInt(j.at("parry"), "catchWindow", "rules.parry");
   if (has(j, "throwBreak")) {
     const Json& t = j.at("throwBreak");
     ThrowBreak tb;
@@ -898,7 +931,9 @@ Profile parseProfile(const Json& j) {
   p.neutral = weights("neutral");
   p.plus = weights("plus");
   p.minus = weights("minus");
+  p.inStance = weights("inStance");
   p.moves = weights("moves");
+  p.roles = weights("roles");
   p.punishRate = optInt(j, "punishRate", ctx).value_or(100);
   p.perfectGuardRate = optInt(j, "perfectGuardRate", ctx).value_or(0);
   p.quickRiseRate = optInt(j, "quickRiseRate", ctx).value_or(100);
@@ -908,6 +943,8 @@ Profile parseProfile(const Json& j) {
   p.breakRead = optInt(j, "breakRead", ctx).value_or(34);
   p.reactionFrames = optInt(j, "reactionFrames", ctx).value_or(12);
   p.reactionSpread = optInt(j, "reactionSpread", ctx).value_or(6);
+  p.adapt = std::clamp<Int>(optInt(j, "adapt", ctx).value_or(50), 0, 100);
+  p.readAfter = std::max<Int>(1, optInt(j, "readAfter", ctx).value_or(20));
   return p;
 }
 

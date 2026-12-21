@@ -96,7 +96,7 @@ Fight Ledger No. 5, beat tables approved 2026-12-15. The new Zelus kit comes fro
 
 Zeus (Tier 1) vs. Bia (Tier 2) with no scripted inputs, 300 seeds. Every fight ends in a KO (about 1360f, 22 s) and the engine rejects none of the AI's steps. Per fight: about 0.5 clashes, 0.8 throw breaks and 1.7 landed throws, and every wake-up option comes up.
 
-**Zeus wins 79%.** Reach explains most of it. Zeus's range lever is 10 and Bia's is unrated (5), so his light reaches 1400 mm against her 1200 mm. That's a band where only he connects. With Bia's range set to 10, Zeus wins 60%. **Bia's Notion levers rate only her forward dash.** Her movement needs rating before her balance means anything. Zeus's new damage estimates add to it as well.
+**Zeus wins 79%.** Reach explains most of it. Zeus's range lever is 10 and Bia's is unrated (5), so his light reaches 1400 mm against her 1200 mm. That's a band where only he connects. With Bia's range set to 10, Zeus wins 60%. **Bia's Notion levers rate only her forward dash.** Her movement needs rating before her balance means anything. *(Rated 2026-12-21: see Phase 4 prep.)* Zeus's new damage estimates add to it as well.
 
 Jacob's calls (2026-12-20), now in the engine:
 1. **Movement spends advantage by its frames,** and distance is real: a 1-D gap, reach, pushback, dashes and back dashes. Full 2D positions are still later.
@@ -133,7 +133,134 @@ Phase 4 now has its groundwork: a no-report path (`ledger: false`), a core `runB
 
 The batch reproduces Phase 3: Zeus wins 78.7% of seeds 1–300 (95% CI 73.7–82.9%). Over 10,000 seeds the edge is a little smaller: **Zeus wins 75.1% (95% CI 74.3–76.0%)**. Every fight ends in a KO, with no illegal steps. 300 seeds was too few to call the rate closer than ±5 points.
 
-Not done yet: damage per move (only input counts exist now), matchup grids (every kit × tier in one run), profile sweeps (vary one weight and watch the win rate), and anything beyond 1v1. Balance numbers aren't meaningful until Bia's movement levers are rated.
+### Bia's movement rated (Jacob, 2026-12-21)
+
+Bia's levers are now rated from her design (Move Grid, System Archetype Context): walk 4, forward dash 3, back dash 1, sidestep 2, run 4, air 3, range 4, pushback 3. Burst 3 and acceleration 4 are guesses, as Zeus's and Kronus's are. Her AI profile no longer sidesteps or back dashes. She walks in, and when minus she blocks or swings.
+
+- **Zeus now wins 91.0% (95% CI 90.5–91.6%, 10,000 seeds)**, up from 75%. Setting one lever at a time back to 5 shows sidestep (→ 82.8%) and back dash (→ 87.0%) doing most of it. Air, run, acceleration and walk change nothing, because the AI never jumps or runs and distance is 1-D.
+- **The ratings aren't the gap. Her gameplan is.** The AI doesn't play the way she's meant to win: absorbing with armour to feed Momentum, the Βάρος power crush, and denying disengagement. Most of those tools are past Tier 2 or not in her kit yet.
+- **Zeus vs. Bia still passes.** #33 is out of range by 27f (was 26f): her light now reaches 1,160 mm, not 1,200. Fresh, she still makes it (22f). `reports/zeus-vs-bia-clock.md` is regenerated. It had also drifted since Phase 3, with the same verdict.
+
+## Phase 4: damage by move, sweeps, and a parry fix (2026-12-21)
+
+**Parry reach fix.** The Zeus mirror raised 1,118 illegal fights in 4,000. Zeus's b+1 parry (1,400 mm reach) was checked against its own reach when it caught a 1,700 mm heavy from 1,600 mm away. A parry now connects wherever the strike it catches reaches. With the fix, the mirror is **50.0% vs. 50.0%** (4,000 seeds) with no illegal fights, which is a good sanity check on the AI. Zeus vs. Bia never reached the bug, so its numbers are unchanged.
+
+**Damage by move.** `fight-batch` now reports which inputs deal the damage. Zeus vs. Bia, 2,000 seeds:
+
+| | Top move | Share | Hit rate | Next |
+| --- | --- | --- | --- | --- |
+| Zeus | d+2 | 54.2% (22.8 a hit) | 69.4% | 1+2 12.1%, 2 7.4%, u+2 7.0% |
+| Bia | 1+2 | 30.4% (19.7 a hit) | 53.4% | 2 23.4%, 1 9.5% |
+
+- **Zeus's d+2 is over half his damage**, and it lands 69% of the time it's thrown. It's the first move to check when his win rate looks high.
+- Bia's mid-range tools (f+2, f+3, d+2, u+2) land only 11–19% of the time.
+
+**Sweeps.** `--set` changes one profile, kit or rules value, and `--sweep` plays the batch once per value. Bia, 2,000 seeds each:
+
+- **Sidestep weight** (`bia.profile.neutral.sidestep`): Zeus wins 90.9% at 0, 92.5% at 10, 93.6% at 20 and 95.3% at 40. With her rating of 2, sidestepping only hurts her.
+- **Sidestep rating**, with her sidestep weight at 20: Zeus wins 93.6% at rating 2, 85.2% at 5 and 77.2% at 8. The rating decides whether the tool is worth using at all.
+- **Punish rate** 50 → 90: Zeus wins 93.2% → 91.6%. That's within the noise at 500 seeds.
+
+Not done yet: matchup grids (every kit × tier in one run, which needs AI profiles beyond Zeus and Bia), two-value sweeps, and anything beyond 1v1.
+
+## What archetype testing showed (2026-12-21)
+
+`fight-archetypes --seeds 3000`: each kit played as each of six archetypes against the other four kits, which stay on the `baseline` profile. That's 12,000 fights a cell. Intended archetypes come from each character's System Archetype Context in Notion: Zeus whiff-punisher/fundamentalist, Leonidas fundamentalist/whiff-punisher, Bia brawler (Momentum Brawler), Kronus grappler (Grappler / Space Control Keeper), and Zelus whiff-punisher (his Read-Based Technician is mapped here, since Μίμησις stores on whiff punishes and Perfect Guards).
+
+| Kit | brawler | fundamentalist | grappler | trickster | whiff-punisher | zoner | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Zeus 1 | 57.2 | 55.5 | 63.1 | 67.9 | **61.1** | 69.6 | MISS: #4, behind zoner |
+| Bia 2 | **24.9** | 70.3 | 49.0 | 69.3 | 84.7 | 73.4 | MISS: #6 of 6 |
+| Leonidas 2 | 20.3 | **48.4** | 35.3 | 58.1 | 71.8 | 64.8 | MISS: #4, behind whiff-punisher |
+| Zelus 2 | 25.3 | 62.5 | 43.3 | 66.3 | **80.4** | 67.2 | FITS |
+| Kronus 2 | 76.2 | 79.3 | **81.1** | 73.9 | 76.5 | 86.4 | MISS: #2, 5 points behind zoner |
+
+Kit fit: Kronus tops the grappler column, and Zelus is second in whiff-punisher (behind Bia). Leonidas is last in every column.
+
+**What it means.** The test runs, and most of what it shows today is about the simulator and the frame data, not about the archetypes:
+
+- **Passive play wins for every kit.** Whiff-punisher and zoner top almost every row, and brawler is near the bottom for every kit but Kronus. Against an opponent that never sidesteps or back dashes, the pattern holds (Bia brawler 34.5%, Bia whiff-punisher 87.2%). Evasion isn't the whole story.
+- **No strike in any kit is plus on block.** Bia's best is −2 (her jab), and most of her heavies are −8 to −12. With 8–9f jabs, almost any blocked heavy can be punished. A profile that never retreats can't win on that grid. **This is a real kit finding for Bia: the Move Grid has no safe pressure for a Momentum Brawler.** Her Βάρος Power Crush and Gravity Well aren't modelled, so it isn't decided yet.
+- **Kronus at Tier 2 beats everyone** as every archetype. Either he's overtuned against this roster or Tier 2 isn't a fair tier to test him at. He's Tier 10 in the prequel fight.
+- **Leonidas plays without his core.** Hold, its guard reflection and Μολὼν Λαβέ aren't modelled (see the crown fight), so a fundamentalist Leonidas is a spear and a block button.
+- **Sidesteps evade every attack** (`ai.sidestep`: all attacks are linear). That makes whiff-punisher and trickster stronger than they would be with tracking moves.
+
+**Fixed in the AI along the way** (each predates this work; only the new kits and profiles hit them):
+
+- A parry caught a strike without checking reach, so a parry could "land" from 1460 mm with 1400 mm of reach. Now a strike that falls short whiffs on both sides, and a strike that outranges the parry lands.
+- A fighter knocked down during Collapse took a free hit from a move that can't hit a downed fighter. Only ground hits count now.
+- A dash that tipped the dasher into Spent was planned with the normal dash distance. The view now reports the Spent distance when the dash's Exhaustion cost reaches Spent.
+
+Zeus vs. Bia on its own profiles is unchanged: every golden still matches.
+
+**Still open:** 74 of the 360,000 fights in the sweep have an illegal AI step. The AI predicts landing frames before it emits the first step, and that step can tip a fighter into Winded or Spent and change the startup. Fixing that means resolving each step against the engine before choosing the next. `fight-archetypes` reports the count and exits 1, and `fight-batch` lists the seeds.
+
+**Update, same day: the gaps above are closed.** See "What closing the simulator gaps showed" below.
+
+**Next, for meaningful verdicts (as first written):** give pressure kits plus or safe frames, or model Power Crush and armour so pressure can work. Model Hold for Leonidas. Add tracking (or a per-move `tracks` flag) so sidesteps don't beat everything. Pick the tier to test Kronus at. Then rerun, and only then read MISS as "the kit doesn't fit".
+
+## What closing the simulator gaps showed (2026-12-21)
+
+Fixed: armour and evasive frames (the AI never used them, and the engine never read them), timed back dashes, Leonidas's Hold, a tracking flag, Bia's movement ratings from Notion (Jacob, 2026-12-21), and the stale-state choices behind most illegal AI steps. Details are in SCHEMA.md §3f.
+
+| Kit | brawler | fundamentalist | grappler | trickster | whiff-punisher | zoner | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Zeus 1 | 65.0 | 60.8 | 68.2 | 71.9 | **54.3** | 66.9 | MISS: #6, behind trickster |
+| Bia 2 | **22.0** | 31.8 | 36.6 | 23.4 | 18.8 | 27.0 | MISS: #5, behind grappler |
+| Leonidas 2 | 32.3 | **50.0** | 42.4 | 63.9 | 73.8 | 71.0 | MISS: #4, behind whiff-punisher |
+| Zelus 2 | 36.2 | 70.9 | 51.6 | 70.9 | **82.8** | 74.6 | FITS |
+| Kronus 2 | 83.8 | 83.3 | **87.7** | 77.4 | 66.5 | 83.8 | FITS |
+
+`fight-archetypes --seeds 3000`, 12,000 fights a cell. Kit fit: Kronus tops grappler and Zelus tops whiff-punisher. 60 of the 360,000 fights have an illegal AI step (was 74, and 3,276 before the first fixes).
+
+- **Zoner no longer wins everything.** That came from the instant back dash. Kronus and Zelus now play best as their own archetypes.
+- **Bia is last in every column.** Her rated movement (range 4: 1160/1340 mm reach against Zeus's 1400/1700) and no plus frames leave her losing at range and losing on block. Zeus vs. Bia on their own profiles is 87.8% Zeus over 2,000 seeds. Notion recorded 91% after the ratings, and her armour now takes some of that back. **This is the clearest kit finding: Bia's grid has neither the reach nor the frames for a Momentum Brawler.** Gravity Well and Momentum-fed speed aren't modelled, and they're what would let her close the distance.
+- **Zeus plays worst as a whiff punisher.** Played that way he spaces, sidesteps and waits, and with every move linear his opponents whiff into sidesteps, but his punishes are short. He does best as a trickster or grappler.
+- **Leonidas uses Hold** (R1 is 7.5% of his inputs as a fundamentalist, with no illegal steps), but as a fundamentalist he still wins only 50%. Blocking costs more than it gains under these frames. The 20f Hold recovery and the front arc aren't modelled.
+- **Tracking decides a lot.** With `tracking.roles: ["heavy"]`, Zeus's best archetype goes from trickster to brawler, Bia's brawler rises 14 points, and Zelus and Leonidas switch to zoner. The default stays "nothing tracks" until the move grids say which moves do. **That is the biggest open input.**
+
+The approved fights still pass: Zeus vs. Bia (#33 now reads "closes 840 mm in 16f, then 1 at 11f: 27f > 25f", as Notion has it), the crown fight (Hold ends when Leonidas moves, and on the clock its 2%/s is timed, which cuts the clock report's Exhaustion mismatches from 19 to 16), Zeus vs. Zelus, Zeus vs. Wraiths, and Zeus vs. Kronus on `--clock`. Goldens were re-pinned for those changes only.
+
+**Still open:** which moves track. Bia's Gravity Well and Βάρος (a Power Crush on her block; her armour on `2` and R1 is in). Hold's 20f recovery. The last 60 illegal fights (about 1 in 6,000) are mostly Kronus's Seal moves. Both fighters choose at once, but their steps run one after another, so the first step's time can run out his Seal or gauge before his own step lands. The rest are same-frame parry and strike timings, and a Collapse that starts between the two steps.
+
+## Reads: why turtling looked dominant (2026-12-21)
+
+Played as rushdown, turtle, counter or balanced against an opponent on its own profile, every kit won most as a turtle, Bia included (28% as a turtle, 7.5% as rushdown). It wasn't the rules. Gameplan against gameplan, each mirror plays like rock-paper-scissors. In the Zeus mirror, turtle beats rushdown 70%, a throw-heavy grappler beats turtle 56%, and rushdown beats grappler 72%. Every AI plan was fixed, and against a fixed plan the one best counter always wins. The hand-written profiles attacked into blocks often enough that turtling was that counter.
+
+**Fix: reads.** Each fighter now tracks what the opponent chose in each situation and shifts its mix toward the counter (`adapt` 50, provisional). Mirrors stay near 50%, and turtling no longer wins everywhere: in the Bia mirror it's now the worst plan, because a reading opponent throws.
+
+Merged with the archetype-testing branch, reads leave its verdicts as they were (`fight-archetypes --seeds 3000`):
+
+| Kit | brawler | fundamentalist | grappler | trickster | whiff-punisher | zoner | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Zeus 1 | 63.4 | 61.8 | 67.3 | 68.0 | **50.2** | 65.5 | MISS: #6, behind trickster |
+| Bia 2 | **18.7** | 28.7 | 25.9 | 20.7 | 14.2 | 29.1 | MISS: #5, behind zoner |
+| Leonidas 2 | 34.3 | **45.3** | 36.2 | 56.4 | 71.4 | 62.6 | MISS: #4, behind whiff-punisher |
+| Zelus 2 | 42.3 | 71.9 | 54.5 | 69.4 | **84.2** | 75.1 | FITS |
+| Kronus 2 | 80.7 | 80.5 | **81.5** | 74.3 | 58.4 | 81.3 | FITS |
+
+So the misses are kit findings, not a passive-play artefact. Illegal AI steps fell from 60 to 30 in 360,000.
+
+**A parry beats a strike that outranges it** (Jacob, 2026-12-21). Every move has a reach. If a strike reaches farther than the parry, say a 1,700 mm heavy thrown from 1,600 mm at a 1,400 mm parry, the parry still catches it, because the strike came to the parrier. The engine and the AI now both work this way. The archetype branch had the AI let such a strike land; that's removed. A strike that falls short of the parrier still whiffs, and so does the parry. Leonidas, the other kit with a parry, gains 1–2 points per archetype. Nothing else moves.
+
+## Parries: window, whiff, range and filters (Jacob, 2026-12-21)
+
+The four parry types Jacob named can now be written into kits (SCHEMA §3g):
+
+| Type | How |
+| --- | --- |
+| Yoshimitsu flash: very fast, tiny range | low `startup`, small `catchRange` |
+| Jin: slower, catches almost anything | higher `startup`, no filter |
+| Raven: catches anything, long recovery | the parry's on-hit numbers (little or no advantage), long `whiffRecovery` |
+| Kicks only, punches only, highs and mids | `catches.limb` / `catches.height`, with strikes tagged `limb` / `height` |
+
+From the kit notes: Zeus's b+1 now has `catchWindow` 3 and `whiffRecovery` 24, and Leonidas's Ἀσπίς has `catchWindow` 8.
+
+**A written parry is timed, so the window doesn't fail approved fights.** First built so a strike landing after the window was illegal, the check failed four parries in the approved fights: Zeus parries 12f, 18f and 24f strikes with a 3f window from frame 7. Those fights are right, since the parrier presses the parry late enough. The window now only binds the AI's blind guesses, and the AI catches slow strikes by reaction.
+
+What it changed (`fight-archetypes --seeds 3000`): parries are a gamble now. In the Zeus mirror with heavy parry use, blind parries miss about half the time. Zeus vs. Bia on their own profiles goes from 83% to 77%. Zeus as a fundamentalist drops 6 points (62 → 56) and Leonidas as one drops 4 (45 → 41), since both lean on parries. The verdicts don't change. Kronus is now within noise between brawler and grappler. Illegal AI fights: 25 in 360,000 (was 33).
+
+**Still needed from the Move Grids:** which strikes are punches or kicks and which hit high, mid or low. Every parry catches everything until they say. Zeus's R1→b+1 has no window in its notes, so it uses the rules default (3f).
 
 ## How Notion maps to the schema
 

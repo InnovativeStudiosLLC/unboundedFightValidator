@@ -23,7 +23,8 @@ inline Json j(const char* text) { return Json::parse(text); }
 struct MiniOpts {
   Int zeusTier = 1;
   Int biaTier = 2;
-  std::optional<Json> zeusKit;
+  std::optional<Json> zeusKit, biaKit;
+  std::optional<Int> distance;      // 1-D distance on, fighters this far apart (mm)
   Json startZeus = Json::object();  // merged over { health: 100, guard: 100, exhaustion: 0 }
   Json startBia = Json::object();
   Json arena = Json::object();      // merged over the default arena (top-level keys)

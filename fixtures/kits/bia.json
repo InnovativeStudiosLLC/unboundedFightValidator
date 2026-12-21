@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "bia",
   "character": "Bia",
+  "archetypes": ["brawler"],
   "status": "from-notion",
   "source": {
     "page": "Bia / Move Grid",
@@ -253,11 +254,21 @@
   ],
   "movement": {
     "ratings": {
-      "forwardDash": 3
+      "walk": 4,
+      "forwardDash": 3,
+      "backDash": 1,
+      "sidestep": 2,
+      "run": 4,
+      "air": 3,
+      "range": 4,
+      "pushback": 3,
+      "burst": 3,
+      "acceleration": 4
     },
     "provisional": [
-      "forwardDash"
+      "burst",
+      "acceleration"
     ],
-    "source": "Bia grid: chain layers make dashes cover more ground, so her base dash is short. Guessed 3 (2026-12-19) so Spent Bia can't reach the #33 splat with movement cancellable at any frame. Other levers are baseline until rated in Notion."
+    "source": "Jacob, 2026-12-21: rated from her design (Move Grid, System Archetype Context). She advances and never retreats: no back options, not evasive, short range, low pushback (Τριβή). Forward dash 3 because her chain layers add the distance. Burst and acceleration are guesses, as for Zeus and Kronus."
   }
 }

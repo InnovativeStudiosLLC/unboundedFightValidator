@@ -15,6 +15,8 @@
 //   blocker's move is no slower than their frame advantage.
 #include "unbounded/ai.hpp"
 
+#include <array>
+
 #include <algorithm>
 
 namespace ub {
@@ -57,7 +59,7 @@ Int Rng::weighted(const std::vector<Int>& weights) {
 
 namespace {
 
-enum class Intent { Attack, Throw, Block, Sidestep, Parry, Walk, Backdash };
+enum class Intent { Attack, Throw, Block, Sidestep, Parry, Walk, Backdash, Stance };
 const char* intentKey(Intent i) {
   switch (i) {
     case Intent::Attack: return "attack";
@@ -67,10 +69,31 @@ const char* intentKey(Intent i) {
     case Intent::Parry: return "parry";
     case Intent::Walk: return "walk";
     case Intent::Backdash: return "backdash";
+    case Intent::Stance: return "stance";
   }
   return "walk";
 }
-constexpr Intent kIntents[] = {Intent::Attack, Intent::Throw, Intent::Block, Intent::Sidestep, Intent::Parry, Intent::Walk, Intent::Backdash};
+constexpr Intent kIntents[] = {Intent::Attack, Intent::Throw, Intent::Block, Intent::Sidestep, Intent::Parry, Intent::Walk, Intent::Backdash, Intent::Stance};
+constexpr std::size_t kIntentCount = 8;
+
+// Reads (Phase 4, provisional): what my intent (row) is worth against theirs (column), from the
+// exchange resolver's rules. +2 wins the exchange outright (a hit, a whiff punish), +1 gains a little
+// (advantage, a free approach), 0 nothing, −1 and −2 the reverse. A guarding stance scores as a
+// block. Columns in kIntents order: attack, throw, block, sidestep, parry, walk, backdash, stance.
+constexpr int kPayoff[kIntentCount][kIntentCount] = {
+    /* attack   */ {0, 1, -2, -1, -2, 2, -1, -2},
+    /* throw    */ {-1, 0, 2, -1, 2, 2, -1, 2},
+    /* block    */ {1, -2, 0, 0, 1, 0, 0, 0},
+    /* sidestep */ {2, 1, 0, 0, 1, 0, 0, 0},
+    /* parry    */ {2, -2, -1, -1, 0, -1, -1, -1},
+    /* walk     */ {-2, -2, 0, 0, 1, 0, 1, 0},
+    /* backdash */ {1, 1, 0, 0, 1, -1, 0, 0},
+    /* stance   */ {1, -2, 0, 0, 1, 0, 0, 0},
+};
+std::size_t intentIndex(Intent i) {
+  for (std::size_t k = 0; k < kIntentCount; ++k) if (kIntents[k] == i) return k;
+  return 0;
+}
 const char* kOki[] = {"stayDown", "backRoll", "sideRoll", "rise", "quickRise"};
 const char* kOkiTokens[] = {"stay down", "back roll", "side roll", "rise", "quick-rise"};
 const char* kOkiAttack[] = {"groundHit", "meaty", "throw", "wait"};
@@ -78,11 +101,20 @@ const char* kOkiAttack[] = {"groundHit", "meaty", "throw", "wait"};
 struct Choice {
   Intent intent = Intent::Walk;
   const MoveOption* move = nullptr;  // for attack, throw, parry
+  std::optional<MoveOption> stance;  // for stance: the entry
 };
 
 Int weightOf(const OrderedMap<Int>& m, std::string_view k) {
   const Int* v = m.find(k);
   return v ? *v : 0;
+}
+
+// A move's weight for a profile: its own entry if `moves` names it, else the sum of its roles.
+Int moveWeight(const Profile& p, const MoveOption& o) {
+  if (const Int* v = p.moves.find(o.input)) return *v;
+  Int w = 0;
+  for (const auto& r : o.roles) w += weightOf(p.roles, r);
+  return w;
 }
 
 class Player {
@@ -99,6 +131,7 @@ class Player {
     const std::string& a = ids_[0];
     const std::string& b = ids_[1];
     while (true) {
+      session_.settle();
       const FighterView va = session_.view(a), vb = session_.view(b);
       const bool aDown = va.snap.ko || va.bodiless || va.snap.health <= 0;
       const bool bDown = vb.snap.ko || vb.bodiless || vb.snap.health <= 0;
@@ -126,6 +159,7 @@ class Player {
     out.illegal = static_cast<Int>(out.report.errors.size());
     out.steps = std::move(steps_);
     out.provisional = std::move(provisional_);
+    out.damage = std::move(damage_);
     return out;
   }
 
@@ -139,6 +173,9 @@ class Player {
   std::vector<std::string> ids_, sections_;
   std::vector<Step> steps_;
   OrderedMap<Int> provisional_;
+  OrderedMap<OrderedMap<MoveDamage>> damage_;
+  // fighter → situation (neutral, plus, minus) → how often they chose each intent.
+  OrderedMap<std::array<std::array<Int, kIntentCount>, 4>> seen_;
   OrderedMap<Int> cracks_;  // our own count per floor section, to spread ground bounces
   // A whiff the other fighter can punish: punisher id and the window.
   std::optional<std::pair<std::string, Int>> whiffPunish_;
@@ -154,13 +191,35 @@ class Player {
     return k && k->healthMax > 0 ? k->healthMax : 100;
   }
   const Profile* profile(const std::string& id) const { return profiles_.find(id); }
+  bool inGuardingStance(const std::string& id) {
+    const Kit* k = kits_.find(id);
+    if (!k) return false;
+    for (const auto& sid : session_.view(id).snap.inStates)
+      if (const KitState* st = k->states.find(sid); st && st->guarding) return true;
+    return false;
+  }
+  void enterStance(const std::string& me, const Choice& c, const std::string& them) {
+    hit("ai.stance: entering a stance takes its startup; a strike landing first hits, later it meets the stance");
+    move(me, c.stance->input, them);
+  }
   Int gap(const std::string& a, const std::string& b) { return session_.gap(a, b); }
   bool inReach(const MoveOption& m, const std::string& att, const std::string& def) { return gap(att, def) <= m.reach || gap(att, def) == 0; }
 
   void emit(Step s) {
     s.n = static_cast<Int>(steps_.size() + 1);
     steps_.push_back(s);
+    Int before[2];
+    for (std::size_t i = 0; i < 2; ++i) before[i] = std::max<Int>(session_.view(ids_[i]).snap.health, 0);
+    const std::string actor = s.actor.value_or(""), input = s.input;
     session_.step(std::move(s));
+    for (std::size_t i = 0; i < 2; ++i) {
+      const Int lost = before[i] - std::max<Int>(session_.view(ids_[i]).snap.health, 0);
+      if (lost <= 0) continue;
+      const std::string& by = ids_[1 - i];
+      MoveDamage& d = damage_[by][actor == by ? input : std::string("(own step)")];
+      d.damage += lost;
+      d.hits += 1;
+    }
   }
   Step stepFor(const std::string& actor, const std::string& input, const std::string& target) {
     Step s;
@@ -205,20 +264,29 @@ class Player {
     const Profile* p = profile(me);
     Choice c;
     if (!p) { c.intent = Intent::Block; return c; }
-    const OrderedMap<Int>& table = !advFresh_ || adv == 0 ? p->neutral : adv > 0 ? p->plus : p->minus;
+    const bool held = inGuardingStance(me);
+    // neutral, plus, minus, or in a guarding stance (its own table)
+    const int situation = held && !p->inStance.empty() ? 3 : !advFresh_ || adv == 0 ? 0 : adv > 0 ? 1 : 2;
+    const OrderedMap<Int>& table = situation == 3 ? p->inStance : situation == 0 ? p->neutral : situation == 1 ? p->plus : p->minus;
+    const std::vector<MoveOption> stances = session_.stances(me);
     std::vector<Int> w;
     for (Intent i : kIntents) {
       Int wi = weightOf(table, intentKey(i));
+      if (i == Intent::Stance && stances.empty()) wi = 0;
       if (i == Intent::Attack || i == Intent::Throw || i == Intent::Parry) {
         const std::string kind = i == Intent::Attack ? "strike" : i == Intent::Throw ? "throw" : "parry";
         bool any = false;
-        for (const auto& o : opts) if (o.kind == kind && !o.airTargetOnly && weightOf(p->moves, o.input) > 0) any = true;
+        for (const auto& o : opts) if (o.kind == kind && !o.airTargetOnly && moveWeight(*p, o) > 0) any = true;
         if (!any) wi = 0;
       }
       w.push_back(wi);
     }
+    // My plus is their minus: read what they chose in the mirror situation (not from inside a stance).
+    const int theirs = situation == 0 ? 0 : 3 - situation;
+    if (p->adapt > 0 && situation < 3) w = read(w, seen_[them][static_cast<std::size_t>(theirs)], *p);
     const Int pick = rng_.weighted(w);
     c.intent = pick < 0 ? Intent::Block : kIntents[pick];
+    if (c.intent == Intent::Stance) c.stance = stances[static_cast<std::size_t>(rng_.below(static_cast<Int>(stances.size())))];
     if (c.intent == Intent::Attack || c.intent == Intent::Throw || c.intent == Intent::Parry) {
       const std::string kind = c.intent == Intent::Attack ? "strike" : c.intent == Intent::Throw ? "throw" : "parry";
       std::vector<const MoveOption*> cands;
@@ -226,7 +294,7 @@ class Player {
       for (const auto& o : opts) {
         if (o.kind != kind || o.airTargetOnly) continue;
         if (kind != "parry" && !inReach(o, me, them)) continue;  // a player picks what reaches
-        const Int wi = weightOf(p->moves, o.input);
+        const Int wi = moveWeight(*p, o);
         if (wi <= 0) continue;
         cands.push_back(&o);
         mw.push_back(wi);
@@ -235,7 +303,41 @@ class Player {
       if (m >= 0) c.move = cands[static_cast<std::size_t>(m)];
       else c.intent = c.intent == Intent::Parry ? Intent::Block : Intent::Walk;  // nothing reaches: close the gap
     }
+    seen_[me][static_cast<std::size_t>(situation)][intentIndex(c.intent)] += 1;
     return c;
+  }
+
+  // Reads: blends the profile's weights with a counter to the opponent's observed choices. Each of
+  // my intents scores its expected payoff against their mix; those above the average get the
+  // counter's share, in proportion. Integers only; weights are scaled to 1000 first.
+  std::vector<Int> read(const std::vector<Int>& w, const std::array<Int, kIntentCount>& theirs, const Profile& p) {
+    Int seen = 0, total = 0;
+    for (Int n : theirs) seen += n;
+    for (Int x : w) total += x;
+    if (seen == 0 || total <= 0) return w;
+    std::vector<Int> ev(kIntentCount, 0);
+    Int sum = 0, avail = 0;
+    for (std::size_t i = 0; i < kIntentCount; ++i) {
+      if (w[i] <= 0) continue;
+      for (std::size_t j = 0; j < kIntentCount; ++j) ev[i] += kPayoff[i][j] * theirs[j];
+      sum += ev[i];
+      ++avail;
+    }
+    std::vector<Int> counter(kIntentCount, 0);
+    Int ctotal = 0;
+    for (std::size_t i = 0; i < kIntentCount; ++i) {
+      if (w[i] <= 0) continue;
+      counter[i] = std::max<Int>(0, ev[i] * avail - sum);  // above the average, scaled by avail
+      ctotal += counter[i];
+    }
+    if (ctotal == 0) return w;  // nothing beats the average: keep the profile
+    hit("ai.read: intent mix moves toward the counter to the opponent's observed choices (payoffs are a guess)");
+    const Int conf = std::min(seen, p.readAfter);
+    const Int share = p.adapt * conf;               // out of 100 × readAfter
+    const Int keep = 100 * p.readAfter - share;
+    std::vector<Int> out(kIntentCount, 0);
+    for (std::size_t i = 0; i < kIntentCount; ++i) out[i] = keep * (w[i] * 1000 / total) + share * (counter[i] * 1000 / ctotal);
+    return out;
   }
 
   // A guaranteed hit: the target can't act in time. Converts when the state allows. Out of reach,
@@ -283,7 +385,9 @@ class Player {
     if (va.halted != vb.halted) {
       const std::string& att = va.halted ? b : a;
       const std::string& def = va.halted ? a : b;
-      if (!freeHit(att, def, rules_.clock.haltedFrames, va.halted ? va : vb, "Collapse: can't act or block")) approach(att, def);
+      const FighterView& hv = va.halted ? va : vb;
+      const bool downed = hv.vulnerable == std::optional<std::string>("downed");  // knocked down in Collapse: only ground hits reach
+      if (!freeHit(att, def, rules_.clock.haltedFrames, hv, "Collapse: can't act or block", downed)) approach(att, def);
       return;
     }
     if (va.halted && vb.halted) { approach(a, b); return; }
@@ -436,8 +540,9 @@ class Player {
         if (c.intent == Intent::Sidestep) { move(me, "sidestep", them); any = true; }
         else if (c.intent == Intent::Backdash) { move(me, "back dash", them); any = true; }
         else if (c.intent == Intent::Walk) { approach(me, them); any = true; }
+        else if (c.intent == Intent::Stance) { enterStance(me, c, them); any = true; }
       }
-      if (!any) walkIn(a, b);  // both block: someone has to move
+      if (!any) walkIn(inGuardingStance(a) && !inGuardingStance(b) ? b : a, inGuardingStance(a) && !inGuardingStance(b) ? a : b);  // both block: someone has to move (not out of a stance)
       advFresh_ = false;
       return;
     }
@@ -454,6 +559,48 @@ class Player {
       const Int la = landing(*ca.move, advA), lb = landing(*cb.move, advB);
       if (parA && cb.move->kind == "throw") { whiffs(a, ca, b, false); land(b, cb, a); return; }
       if (parB && ca.move->kind == "throw") { whiffs(b, cb, a, false); land(a, ca, b); return; }
+      // A parry catches any strike that reaches the parrier, however far it came from: the parry
+      // wins even when the strike outranges it (Jacob, 2026-12-21). A strike that falls short
+      // whiffs, and so does the parry (choose() skips the reach check for parries).
+      if (parA != parB) {
+        const std::string& pr = parA ? a : b;
+        const std::string& st = parA ? b : a;
+        const Choice& cp = parA ? ca : cb;
+        const Choice& cs = parA ? cb : ca;
+        if (!inReach(*cs.move, st, pr)) {
+          // The strike falls short: both whiff. Whoever is still recovering can be punished, for the
+          // frames the other recovers first (a slow parry's long whiff is the usual case).
+          whiffs(st, cs, pr, false);
+          whiffs(pr, cp, st, false);
+          advFresh_ = false;
+          const Int pRec = cp.move->whiffRecovery, sRec = cs.move->whiffRecovery;
+          if (pRec != sRec) whiffPunish_ = pRec > sRec ? std::make_pair(st, pRec - sRec) : std::make_pair(pr, sRec - pRec);
+          return;
+        }
+        // Up in time, the parry still misses a strike outside its window, range or filter. It whiffs,
+        // and the strike lands on a fighter who isn't guarding.
+        const Int lp = parA ? la : lb, ls = parA ? lb : la;
+        if (ls >= lp) {
+          const MoveOption& pm = *cp.move;
+          const ParryCatch pc = parryCatches(pm.catchLimbs, pm.catchHeights, cs.move->limb, cs.move->height);
+          // Blind, the parry's window opens at lp. A strike slow enough to react to (the parrier's
+          // reaction time plus the parry's startup) can be timed instead, and is caught.
+          const Profile* pp = profile(pr);
+          const Int react = pp ? pp->reactionFrames + rng_.below(std::max<Int>(1, pp->reactionSpread)) : 12;
+          const bool reacted = ls >= lp + react;
+          if (reacted) hit("ai.parry: a strike slower than reaction time + parry startup is timed and caught (reactionFrames, as for throw breaks)");
+          const bool late = !reacted && pm.catchWindow > 0 && ls >= lp + pm.catchWindow;
+          const bool far = pm.catchRange && gap(st, pr) > *pm.catchRange;
+          if (late || far || !pc.caught) {
+            hit(late ? "ai.parry: the strike lands after the parry's catch window"
+                     : far ? "ai.parry: the strike is thrown from beyond the parry's catch range" : "ai.parry: the parry doesn't catch that limb or height");
+            whiffs(pr, cp, st, false);
+            land(st, cs, pr);
+            return;
+          }
+          if (!pc.why.empty()) hit("ai.parry: an untagged strike is caught by a filtered parry (provisional)");
+        }
+      }
       const Int diff = la > lb ? la - lb : lb - la;
       const bool strikes = ca.move->kind == "strike" && cb.move->kind == "strike";
       if (diff < rules_.clock.activeFrames && strikes) {
@@ -481,6 +628,36 @@ class Player {
       const std::string& l = aWins ? b : a;
       const Choice& cw = aWins ? ca : cb;
       const Choice& cl = aWins ? cb : ca;
+      // Power Crush and evasion: the faster strike lands during the slower strike's armour frames
+      // (absorbed, and the armoured move lands) or its evasive frames (whiffs, and it lands).
+      if (diff > 0 && cw.move->kind == "strike" && cl.move->kind == "strike" && (cl.move->armour || cl.move->evasive)) {
+        const Int offset = std::max<Int>(0, -(aWins ? advB : advA));  // frames before the slower one starts
+        const Int at = (aWins ? la : lb) - offset;                     // its own frame when the faster one lands
+        const auto covers = [at](const std::optional<std::pair<Int, Int>>& f) { return f && f->first <= at && at <= f->second; };
+        const bool armoured = covers(cl.move->armour), evades = !armoured && covers(cl.move->evasive);
+        if (armoured || evades) {
+          hit(armoured ? "ai.armour: a strike landing in the armour frames is absorbed; the armoured move lands"
+                       : "ai.evasive: a strike landing in the evasive frames whiffs; the evasive move lands");
+          emit(stepFor(l, cl.move->input, w));  // pending
+          Step fast = stepFor(w, cw.move->input, l);
+          fast.outcome = armoured ? Outcome::Absorbed : Outcome::Whiff;
+          fast.note = armoured ? "into armour" : "into evasive frames";
+          emit(std::move(fast));
+          const FighterView lv = session_.view(l);
+          if (lv.snap.ko || lv.bodiless || lv.snap.health <= 0) {  // the hit through armour killed them: their attack is gone
+            advFresh_ = false;
+            return;
+          }
+          Step r = stepFor(l, "—", w);
+          r.target.reset();
+          r.resolves = Outcome::Hit;
+          floorFor(r, *cl.move);
+          emit(std::move(r));
+          advFresh_ = true;
+          advGuarantees_ = !knockedDown();
+          return;
+        }
+      }
       emit(stepFor(l, cl.move->input, w));  // pending, then interrupted
       Step fast = stepFor(w, cw.move->input, l);
       fast.interrupts = true;
@@ -506,22 +683,43 @@ class Player {
       if (cdef.intent == Intent::Sidestep) move(def, "sidestep", att);
       else if (cdef.intent == Intent::Backdash) move(def, "back dash", att);
       else if (cdef.intent == Intent::Walk) move(def, "walk in", att);
+      else if (cdef.intent == Intent::Stance) enterStance(def, cdef, att);
       whiffs(att, catt, def, true);
       return;
     }
     const MoveOption& m = *catt.move;
+    if (cdef.intent == Intent::Stance) {
+      if (!inReach(m, att, def)) { enterStance(def, cdef, att); whiffs(att, catt, def, true); return; }
+      if (m.kind == "throw") { enterStance(def, cdef, att); Step s = stepFor(att, m.input, def); throwLands(att, m, def, s); return; }  // throws beat it
+      if (landing(m, attAdv) <= cdef.stance->startup + std::max<Int>(0, -defAdv)) { land(att, catt, def); return; }  // hit during the entry
+      enterStance(def, cdef, att);
+      const Kit* dk = kits_.find(def);
+      const KitState* st = nullptr;
+      if (dk) for (const auto& sid : session_.view(def).snap.inStates) if (const KitState* x = dk->states.find(sid); x && x->guarding) st = x;
+      if (!st) { land(att, catt, def); return; }  // not a guarding stance: the strike lands
+      Step s = stepFor(att, m.input, def);
+      s.outcome = Outcome::Block;
+      emit(std::move(s));
+      advFresh_ = true;
+      advGuarantees_ = true;
+      return;
+    }
     if (cdef.intent == Intent::Sidestep) {
       move(def, "sidestep", att);
       const Int evadeAt = std::max<Int>(0, -defAdv) + dv.sidestepEvade;
       hit("ai.sidestep: every attack is linear; a sidestep evades one that lands after the burst clears its path");
-      if (landing(m, attAdv) > evadeAt) whiffs(att, catt, def, true);
+      if (!m.tracks && landing(m, attAdv) > evadeAt) whiffs(att, catt, def, true);
       else land(att, catt, def);
       return;
     }
     if (cdef.intent == Intent::Backdash) {
-      // The back dash opens the gap first; the attack whiffs if it no longer reaches.
+      // The back dash clears the attack once it has covered the distance to the edge of its reach.
+      // An attack that lands sooner catches the fighter mid-dash (not guarding); later, it whiffs.
+      const Int need = m.reach - gap(att, def) + 1;
+      const Int clearAt = need <= 0 ? 0 : session_.backDashFrameToCover(def, need) + std::max<Int>(0, -defAdv);
+      hit("ai.backdash: an attack landing before the back dash leaves its reach catches it mid-dash");
+      if (m.kind == "strike" && landing(m, attAdv) < clearAt) { land(att, catt, def); return; }
       move(def, "back dash", att);
-      hit("ai.backdash: the gap opens by the whole back dash before the attack lands");
       if (!inReach(m, att, def)) whiffs(att, catt, def, true);
       else land(att, catt, def);
       return;

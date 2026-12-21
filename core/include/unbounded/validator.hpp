@@ -35,7 +35,33 @@ struct MoveOption {
   Int reach = 0;               // centre-to-centre mm (1-D distance)
   bool hitsGrounded = false;   // reaches a downed fighter (oki)
   std::string breakInput;      // throws: the button that breaks it; empty if unbreakable
+  std::vector<std::string> roles;  // the kit's own roles, else deriveRoles
+  std::optional<std::pair<Int, Int>> armour, evasive;  // the kit's frames (Power Crush, evasion)
+  bool tracks = false;         // a sidestep doesn't evade it
+  // Parries (2026-12-21): see Move. catchWindow is resolved (kit, else rules.parry; 0 = no limit).
+  std::optional<std::string> limb, height;
+  Int catchWindow = 0;
+  std::optional<Int> catchRange;
+  std::vector<std::string> catchLimbs, catchHeights;
 };
+
+// A move's roles when the kit gives none, from its data alone:
+//   throw, parry                        — its kind
+//   poke (startup ≤ 12) or heavy (≥ 16) — speed
+//   launcher (launch, ground bounce), knockdown (hard/soft KD), setup (crumple, stagger, latch) — hit state
+//   safe (≥ −2 on block), plus (> 0 on block), unsafe (≤ −10 on block)
+//   long (reach ≥ 1.5 m), armour (armour frames: Power Crush), evasive (evasive frames)
+std::vector<std::string> deriveRoles(const MoveOption& o);
+
+// Does a parry's `catches` filter cover a strike? Untagged strikes are caught, with `why` saying
+// which tag is missing; a miss sets caught false and `why` to the reason.
+struct ParryCatch {
+  bool caught = true;
+  std::string why;
+};
+ParryCatch parryCatches(const std::vector<std::string>& limbs, const std::vector<std::string>& heights, const std::optional<std::string>& limb,
+                        const std::optional<std::string>& height);
+ParryCatch parryCatches(const Move& parry, const Move& strike);
 
 // What a player sees of a fighter: the HUD snapshot plus the body's visible situation.
 struct FighterView {
@@ -69,6 +95,13 @@ class Session {
   Int advOn(const std::string& id, const std::string& other);  // 0 when there's no advantage
   Int gap(const std::string& id, const std::string& other);    // 1-D distance, mm (0 when it's off)
   std::vector<MoveOption> options(const std::string& id);
+  // Applies the time the last step took (Exhaustion rest, regen, state drains and expiry) now rather
+  // than when the next step starts, so view() and options() show what the next step will start from.
+  void settle();
+  // The frame of a back dash by which the fighter has covered `mm` (past its end: frames + 1).
+  Int backDashFrameToCover(const std::string& id, Int mm);
+  // State moves that enter a stance the fighter isn't in (kind "state:<id>").
+  std::vector<MoveOption> stances(const std::string& id);
   Int frame() const;
   std::size_t errorCount() const;
   const Rules& rules() const;
