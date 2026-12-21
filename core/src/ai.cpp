@@ -559,8 +559,9 @@ class Player {
       const Int la = landing(*ca.move, advA), lb = landing(*cb.move, advB);
       if (parA && cb.move->kind == "throw") { whiffs(a, ca, b, false); land(b, cb, a); return; }
       if (parB && ca.move->kind == "throw") { whiffs(b, cb, a, false); land(a, ca, b); return; }
-      // A parry only catches a strike that reaches, and only counters if its own reach covers the gap
-      // (choose() skips the reach check for parries, since they wait for the strike).
+      // A parry catches any strike that reaches the parrier, however far it came from: the parry
+      // wins even when the strike outranges it (Jacob, 2026-12-21). A strike that falls short
+      // whiffs, and so does the parry (choose() skips the reach check for parries).
       if (parA != parB) {
         const std::string& pr = parA ? a : b;
         const std::string& st = parA ? b : a;
@@ -570,12 +571,6 @@ class Player {
           whiffs(st, cs, pr, false);
           whiffs(pr, cp, st, false);
           advFresh_ = false;
-          return;
-        }
-        if (!inReach(*cp.move, pr, st)) {  // the parry can't reach the striker: it misses and the strike lands
-          hit("ai.parry: a strike that reaches beyond the parry's own reach can't be parried");
-          whiffs(pr, cp, st, false);
-          land(st, cs, pr);
           return;
         }
       }

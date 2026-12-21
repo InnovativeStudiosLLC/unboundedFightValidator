@@ -241,7 +241,7 @@ Merged with the archetype-testing branch, reads leave its verdicts as they were 
 
 So the misses are kit findings, not a passive-play artefact. Illegal AI steps fell from 60 to 30 in 360,000.
 
-**Two parry fixes overlap.** This branch made the engine accept a parry wherever the strike it catches reaches. The archetype branch made the AI let a strike that outranges the parry land. The AI no longer emits such a parry, so AI fights don't depend on it. A hand-written fight would pass the engine either way. Which rule is right is open.
+**A parry beats a strike that outranges it** (Jacob, 2026-12-21). Every move has a reach. If a strike reaches farther than the parry, say a 1,700 mm heavy thrown from 1,600 mm at a 1,400 mm parry, the parry still catches it, because the strike came to the parrier. The engine and the AI now both work this way. The archetype branch had the AI let such a strike land; that's removed. A strike that falls short of the parrier still whiffs, and so does the parry. Leonidas, the other kit with a parry, gains 1–2 points per archetype. Nothing else moves.
 
 ## How Notion maps to the schema
 
