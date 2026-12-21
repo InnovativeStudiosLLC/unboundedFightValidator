@@ -88,7 +88,7 @@ Int weightOf(const OrderedMap<Int>& m, std::string_view k) {
 class Player {
  public:
   Player(const Fight& fight, const Rules& rules, const OrderedMap<Kit>& kits, const OrderedMap<Profile>& profiles, const PlayOptions& opts)
-      : session_(fight, rules, kits), profiles_(profiles), kits_(kits), opts_(opts), rng_(opts.seed), rules_(rules) {
+      : session_(fight, rules, kits, RunOptions{false, true, opts.ledger}), profiles_(profiles), kits_(kits), opts_(opts), rng_(opts.seed), rules_(rules) {
     for (const auto& e : fight.fighters) ids_.push_back(e.id);
     for (const auto& [sid, sec] : fight.arena.sections) sections_.push_back(sid);
   }

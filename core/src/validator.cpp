@@ -1731,6 +1731,7 @@ void Validator::step(const Step& step) {
     if (opts_.clock) row.frame = stepFrame;
     for (const auto& [id, f] : fighters_) row.fighters.set(id, snapshot(f));
     row.arena = arenaSummary();
+    if (!opts_.ledger) rr.rows.clear();  // no-report path: the latest row only (Session::step returns it)
     rr.rows.push_back(std::move(row));
   };
 

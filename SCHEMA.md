@@ -231,6 +231,16 @@ Each exchange becomes ordinary steps, so the engine checks every AI fight. RNG: 
 
 **CLI:** `fight-play --matchup zeus:1 bia:2 --seed 42 [--json] [--no-ledger] [--emit out.json] [--frames N]`. `--emit` writes the AI's steps as a fight file. `fight-sim` replays it to the same ledger.
 
+## 3e. Phase 4: batch balance runs (2026-12-21)
+
+**No-report path.** `RunOptions.ledger` (and `PlayOptions.ledger`) defaults to `true`. When it's `false`, each round keeps only its latest row, which is the one `Session::step` returns. Issues, start and final snapshots and the arena are still collected, so a fight ends exactly as it does with the ledger on (tested).
+
+**`runBatch`** (`core/include/unbounded/batch.hpp`) plays seeds `firstSeed … firstSeed + count − 1` with the ledger off and returns integer totals: fights, draws, stalled, illegal fights and their seeds, frames (sum, min, max), steps, and per fighter wins (KO and time-out), health left on a win, damage dealt and input counts. It also sums the provisional AI defaults hit. `merge` adds split ranges, and merged in seed order the result is identical to one run, key order included.
+
+**CLI:** `fight-batch --matchup zeus:1 bia:2 [--seeds 1000] [--first 1] [--threads N] [--frames N] [--json] [--root <repo>]`. Threads take contiguous seed ranges, so the totals don't depend on the thread count. Text output adds a 95% Wilson interval on each win rate and the run's speed. `--json` carries no timing. Exit code 1 if any fight had an illegal AI step or stalled.
+
+Still 1v1 only, like `play`.
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:
