@@ -9,7 +9,7 @@ ctest --test-dir build --output-on-failure     # Catch2 suite, golden reports, "
 
 build/fight-validate fixtures/fights/zeus-vs-bia.json                 # report + round-by-round ledgers
 build/fight-validate fixtures/fights/zeus-vs-bia.json --json          # machine-readable
-build/fight-validate fixtures/fights/zeus-vs-bia.json --md reports/zeus-vs-bia.md
+build/fight-validate fixtures/fights/zeus-vs-bia.json --md reports/choreography/zeus-vs-bia.md
 build/fight-validate fixtures/fights/zeus-vs-bia.json --clock         # check claims against the timed ledger
 build/fight-sim fixtures/fights/zeus-vs-bia.json                      # ignore claims, clock on: the ledger from inputs alone
 build/fight-sim fixtures/fights/zeus-vs-bia.json --untimed            # ignore claims, no clock
@@ -29,6 +29,13 @@ build-rel/fight-archetypes --seeds 3000                               # every ro
 build-rel/fight-batch --matchup bia:2@brawler zeus:1@baseline --seeds 2000   # one kit played with an archetype profile
 ```
 
+`fight-validate` also runs the batch commands and saves the result to `reports/batches/`, one file per matchup, so a rerun replaces it and git shows what moved:
+
+```sh
+build-rel/fight-validate batch --matchup zeus:1 bia:2 --seeds 10000   # reports/batches/zeus1-vs-bia2.md
+build-rel/fight-validate archetypes --seeds 3000                      # reports/batches/archetypes.md
+```
+
 Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.
 
 The C++ engine replaced a TypeScript validator in December 2026. It was proven byte-identical to the TypeScript output (JSON, text and Markdown reports on every fixture) before the TypeScript was deleted. The `golden_*` ctest cases pin each fight's `--json` report by SHA-256. `sim_golden_*` pin `fight-sim --json` the same way, and `batch_golden_*` pins `fight-batch --json` totals for 200 seeds, so any change that moves a balance number shows up. If a deliberate rules change alters a report, check the diff and update the hash in `CMakeLists.txt`.
@@ -43,7 +50,7 @@ The C++ engine replaced a TypeScript validator in December 2026. It was proven b
 | `tests/` | Catch2. Ports of the original TypeScript tests, plus fixed-point, determinism and rule-decision tests |
 | `tools/` | Golden-report and no-floats checks (run by ctest) |
 | `fixtures/` | AI profiles (`profiles/`); universal rules (including the provisional `space` baselines); Zeus, Bia, Kronus and Wraith kits; four map drafts (Greek Arena, the labour site, the ruined Parthenon, the Ashen Valley); five fights from Notion (Zeus vs. Kronus is choreographed in the sim and pinned on `--clock`; the crown fight and Zeus vs. Zelus are encoded from their approved tables) |
-| `reports/` | Generated Markdown reports, one per fight |
+| `reports/` | Generated Markdown: `choreography/` has one report per choreographed fight, `batches/` one per AI batch run |
 | `fixtures/profiles/archetypes/` | Archetype profiles that weight move roles, so they play any kit; `fixtures/roster.json` lists the kits in archetype runs (`SCHEMA.md` §3f) |
 | `third_party/` | Vendored single headers: nlohmann/json 3.11.3, Catch2 2.13.10 |
 | `SCHEMA.md` | Kit, fight and rules formats, and the report codes |

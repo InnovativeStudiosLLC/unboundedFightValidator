@@ -20,6 +20,7 @@
 #include <thread>
 #include <vector>
 
+#include "commands.hpp"
 #include "unbounded/batch.hpp"
 #include "unbounded/io.hpp"
 
@@ -156,14 +157,13 @@ std::vector<std::string> splitCommas(const std::string& s) {
 
 }  // namespace
 
-int main(int argc, char** argv) {
-  const std::vector<std::string> args(argv + 1, argv + argc);
+int fightBatch(const std::vector<std::string>& args, std::ostream& out, std::ostream& timing) {
   auto has = [&](const std::string& f) { return std::find(args.begin(), args.end(), f) != args.end(); };
   std::vector<std::string> matchup;
   if (auto it = std::find(args.begin(), args.end(), "--matchup"); it != args.end())
     for (auto j = it + 1; j != args.end() && j->rfind("--", 0) != 0; ++j) matchup.push_back(*j);
   if (matchup.size() != 2 || has("--help")) {
-    std::cout << "Usage: fight-batch --matchup <kit>:<tier> <kit>:<tier> [--seeds 1000] [--first 1] [--threads N] [--frames N]\n"
+    out << "Usage: fight-batch --matchup <kit>:<tier> <kit>:<tier> [--seeds 1000] [--first 1] [--threads N] [--frames N]\n"
                  "                   [--set <path>=<value> …] [--sweep <path>=<a>,<b>,…] [--json] [--root <repo>]\n\n"
                  "Plays the matchup once per seed (seeds first .. first+seeds-1) with the ledger off and reports win\n"
                  "rates, endings, fight length, damage by move and input usage. Same seeds, same totals, any thread count.\n\n"
@@ -223,27 +223,27 @@ int main(int argc, char** argv) {
           points.push_back(p);
         }
         o["sweep"] = Json{{"path", sweepPath}, {"points", points}};
-        std::cout << o.dump(2) << "\n";
+        out << o.dump(2) << "\n";
       } else {
         char buf[256];
-        std::cout << m.ids[0] << " (" << matchup[0] << ") vs. " << m.ids[1] << " (" << matchup[1] << "), seeds " << run.first << "–"
+        out << m.ids[0] << " (" << matchup[0] << ") vs. " << m.ids[1] << " (" << matchup[1] << "), seeds " << run.first << "–"
                   << run.first + static_cast<std::uint64_t>(run.seeds) - 1 << " at each value, " << run.frames << "f time-out\n";
-        for (const auto& s : sets) std::cout << "  set " << s.path << " = " << s.value.dump() << "\n";
-        std::cout << "\n  Sweep " << sweepPath << "\n\n";
+        for (const auto& s : sets) out << "  set " << s.path << " = " << s.value.dump() << "\n";
+        out << "\n  Sweep " << sweepPath << "\n\n";
         std::snprintf(buf, sizeof buf, "    %-10s %-24s %-24s %9s %8s %8s %7s\n", "value", (m.ids[0] + " wins (95% CI)").c_str(), (m.ids[1] + " wins (95% CI)").c_str(),
                       "avg len", ("dmg " + m.ids[0]).substr(0, 8).c_str(), ("dmg " + m.ids[1]).substr(0, 8).c_str(), "illegal");
-        std::cout << buf;
+        out << buf;
         for (std::size_t i = 0; i < results.size(); ++i) {
           const ub::BatchResult& r = results[i];
           const std::string v = values[i].is_string() ? values[i].get<std::string>() : values[i].dump();
           std::snprintf(buf, sizeof buf, "    %-10s %s %s %8.0ff %8.1f %8.1f %7lld\n", v.c_str(), pad(winCell(r, m.ids[0]), 24).c_str(), pad(winCell(r, m.ids[1]), 24).c_str(),
                         avg(r.framesSum, r.fights), avg(r.fighters.find(m.ids[0])->damageDealt, r.fights), avg(r.fighters.find(m.ids[1])->damageDealt, r.fights),
                         static_cast<long long>(r.illegalFights));
-          std::cout << buf;
+          out << buf;
         }
         std::snprintf(buf, sizeof buf, "\n%lld fights in %.2f s (%lld threads)\n", static_cast<long long>(run.seeds) * static_cast<long long>(results.size()), secs,
                       static_cast<long long>(std::clamp<Int>(run.threads, 1, run.seeds)));
-        std::cout << buf;
+        timing << buf;
       }
       return bad ? 1 : 0;
     }
@@ -264,64 +264,64 @@ int main(int argc, char** argv) {
       Json rest = Json::object();
       totalsJson(rest, r);
       for (auto it = rest.begin(); it != rest.end(); ++it) if (it.key() != "fights") o[it.key()] = it.value();
-      std::cout << o.dump(2) << "\n";  // no timing: same seeds, same bytes
+      out << o.dump(2) << "\n";  // no timing: same seeds, same bytes
     } else {
       char buf[256];
-      std::cout << m.ids[0] << " (" << matchup[0] << ") vs. " << m.ids[1] << " (" << matchup[1] << "), seeds " << first << "–"
+      out << m.ids[0] << " (" << matchup[0] << ") vs. " << m.ids[1] << " (" << matchup[1] << "), seeds " << first << "–"
                 << first + static_cast<std::uint64_t>(seeds) - 1 << ", " << frames << "f time-out\n";
-      for (const auto& s : sets) std::cout << "  set " << s.path << " = " << s.value.dump() << "\n";
-      std::cout << "\n";
+      for (const auto& s : sets) out << "  set " << s.path << " = " << s.value.dump() << "\n";
+      out << "\n";
       for (const auto& [id, t] : r.fighters) {
         const auto [lo, hi] = wilson(t.wins, r.fights);
         std::snprintf(buf, sizeof buf, "  %-8s wins %6s  (95%% CI %4.1f–%4.1f%%)  KO %lld, time-out %lld, avg health left on a win %.1f, avg damage dealt %.1f\n",
                       id.c_str(), pct(t.wins, r.fights).c_str(), lo, hi, static_cast<long long>(t.koWins), static_cast<long long>(t.timeoutWins),
                       avg(t.healthLeftOnWin, t.wins), avg(t.damageDealt, r.fights));
-        std::cout << buf;
+        out << buf;
       }
       std::snprintf(buf, sizeof buf, "  draws %lld, stalled %lld, illegal %lld\n\n", static_cast<long long>(r.draws), static_cast<long long>(r.stalled),
                     static_cast<long long>(r.illegalFights));
-      std::cout << buf;
+      out << buf;
       std::snprintf(buf, sizeof buf, "  Length: avg %.0ff (%.1f s), min %lldf, max %lldf; avg %.1f steps\n\n", avg(r.framesSum, r.fights), avg(r.framesSum, r.fights) / 60,
                     static_cast<long long>(r.framesMin), static_cast<long long>(r.framesMax), avg(r.stepsSum, r.fights));
-      std::cout << buf;
+      out << buf;
       for (const auto& [id, t] : r.fighters) {
         Int total = 0;
         for (const auto& [k, n] : t.inputs) total += n;
-        std::cout << "  " << id << " inputs (" << total << "):";
+        out << "  " << id << " inputs (" << total << "):";
         int shown = 0;
         for (const auto& [k, n] : byCount(t.inputs)) {
-          if (shown++ == 12) { std::cout << " …"; break; }
-          std::cout << " " << k << " " << pct(n, total) << ";";
+          if (shown++ == 12) { out << " …"; break; }
+          out << " " << k << " " << pct(n, total) << ";";
         }
-        std::cout << "\n";
+        out << "\n";
       }
       for (const auto& [id, t] : r.fighters) {
         if (t.damageBy.empty()) continue;
-        std::cout << "\n  " << id << " damage by move (" << t.damageDealt << " in all):\n";
+        out << "\n  " << id << " damage by move (" << t.damageDealt << " in all):\n";
         std::snprintf(buf, sizeof buf, "    %-16s %7s %6s %8s %7s %9s\n", "input", "share", "hits", "per hit", "uses", "hit rate");
-        std::cout << buf;
+        out << buf;
         int shown = 0;
         for (const auto& [k, d] : byDamage(t.damageBy)) {
-          if (shown++ == 10) { std::cout << "    …\n"; break; }
+          if (shown++ == 10) { out << "    …\n"; break; }
           const Int* uses = t.inputs.find(k);
           const std::string rate = uses ? pct(d.hits, *uses) : std::string("—");
           std::snprintf(buf, sizeof buf, "    %-16s %7s %6lld %8.1f %7s %9s\n", k.c_str(), pct(d.damage, t.damageDealt).c_str(), static_cast<long long>(d.hits),
                         avg(d.damage, d.hits), uses ? std::to_string(*uses).c_str() : "—", rate.c_str());
-          std::cout << buf;
+          out << buf;
         }
       }
       if (!r.illegalSeeds.empty()) {
-        std::cout << "\nILLEGAL AI STEPS in seeds:";
-        for (std::size_t i = 0; i < r.illegalSeeds.size() && i < 10; ++i) std::cout << " " << r.illegalSeeds[i];
-        std::cout << "  (replay: fight-play --matchup " << matchup[0] << " " << matchup[1] << " --seed N)\n";
+        out << "\nILLEGAL AI STEPS in seeds:";
+        for (std::size_t i = 0; i < r.illegalSeeds.size() && i < 10; ++i) out << " " << r.illegalSeeds[i];
+        out << "  (replay: fight-play --matchup " << matchup[0] << " " << matchup[1] << " --seed N)\n";
       }
       if (!r.provisional.empty()) {
-        std::cout << "\nPROVISIONAL AI DEFAULTS USED\n";
-        for (const auto& [k, n] : r.provisional) std::cout << "  " << n << "× " << k << "\n";
+        out << "\nPROVISIONAL AI DEFAULTS USED\n";
+        for (const auto& [k, n] : r.provisional) out << "  " << n << "× " << k << "\n";
       }
       std::snprintf(buf, sizeof buf, "\n%lld fights in %.2f s (%.2f ms a fight, %lld threads)\n", static_cast<long long>(r.fights), secs,
                     1000 * secs / static_cast<double>(r.fights), static_cast<long long>(threads));
-      std::cout << buf;
+      timing << buf;
     }
     return r.illegalFights > 0 || r.stalled > 0 ? 1 : 0;
   } catch (const std::exception& e) {
@@ -329,3 +329,10 @@ int main(int argc, char** argv) {
     return 2;
   }
 }
+
+#ifndef UB_NO_MAIN
+int main(int argc, char** argv) {
+  const std::vector<std::string> args(argv + 1, argv + argc);
+  return fightBatch(args, std::cout, std::cout);
+}
+#endif

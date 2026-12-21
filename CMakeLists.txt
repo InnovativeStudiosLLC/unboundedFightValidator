@@ -54,13 +54,21 @@ unbounded_warnings(unbounded_io)
 unbounded_sanitize(unbounded_io)
 
 # ---------- cli ----------
+find_package(Threads REQUIRED)
+# The batch commands without their main(), so fight-validate can run them and save the results.
+add_library(unbounded_commands STATIC cli/batch.cpp cli/archetypes.cpp)
+target_compile_definitions(unbounded_commands PRIVATE UB_NO_MAIN)
+target_link_libraries(unbounded_commands PUBLIC unbounded_io Threads::Threads)
+unbounded_warnings(unbounded_commands)
+unbounded_sanitize(unbounded_commands)
+
 add_executable(fight-validate cli/main.cpp)
-target_link_libraries(fight-validate PRIVATE unbounded_io)
+target_link_libraries(fight-validate PRIVATE unbounded_commands)
 unbounded_warnings(fight-validate)
 unbounded_sanitize(fight-validate)
 
 add_executable(fight-sim cli/main.cpp)
-target_link_libraries(fight-sim PRIVATE unbounded_io)
+target_link_libraries(fight-sim PRIVATE unbounded_commands)
 target_compile_definitions(fight-sim PRIVATE UB_SIM_DEFAULT)
 unbounded_warnings(fight-sim)
 unbounded_sanitize(fight-sim)
@@ -71,7 +79,6 @@ unbounded_warnings(fight-play)
 unbounded_sanitize(fight-play)
 
 # Phase 4: many seeds, ledger off, threads. Build it Release for real runs.
-find_package(Threads REQUIRED)
 add_executable(fight-batch cli/batch.cpp)
 target_link_libraries(fight-batch PRIVATE unbounded_io Threads::Threads)
 unbounded_warnings(fight-batch)

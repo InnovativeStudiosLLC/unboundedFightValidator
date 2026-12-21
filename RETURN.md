@@ -88,7 +88,7 @@ Fight Ledger No. 5, beat tables approved 2026-12-15. The new Zelus kit comes fro
 
 **Run forward already worked.** With every claim stripped, Zeus vs. Bia and Zeus vs. Wraiths produce the ledger the validator accepts, row for row. Claims were only ever checked, never used.
 
-**Zeus vs. Bia on the clock** (`reports/zeus-vs-bia-clock.md`, all provisional numbers): the approved beats assume no time passes between them. With 60f-then-10/s guard regen, Zeus regains about 40 guard over the fight (77 → 59 at #11 becomes 78, and #23 is 60, not 19). **Bia's guard break at #29 never happens:** Zeus is at 36, not 0, so there's no stagger. With rest, Bia ends at Exhaustion 86 (Winded) instead of 95 (Spent), so her Spent +2f startups at #28–#29 don't apply. Momentum never decays: she makes contact too often. Zeus vs. Wraiths still passes on the clock.
+**Zeus vs. Bia on the clock** (`reports/choreography/zeus-vs-bia-clock.md`, all provisional numbers): the approved beats assume no time passes between them. With 60f-then-10/s guard regen, Zeus regains about 40 guard over the fight (77 → 59 at #11 becomes 78, and #23 is 60, not 19). **Bia's guard break at #29 never happens:** Zeus is at 36, not 0, so there's no stagger. With rest, Bia ends at Exhaustion 86 (Winded) instead of 95 (Spent), so her Spent +2f startups at #28–#29 don't apply. Momentum never decays: she makes contact too often. Zeus vs. Wraiths still passes on the clock.
 
 **Your call:** the guard-break route needs one of these: slower regen (5/s, or a longer delay), regen only in neutral (not while attacking), or Zeus vs. Bia beats that let time pass less. The same choice decides how much Exhaustion matters at all, since rest clears it fast between exchanges.
 
@@ -139,7 +139,7 @@ Bia's levers are now rated from her design (Move Grid, System Archetype Context)
 
 - **Zeus now wins 91.0% (95% CI 90.5–91.6%, 10,000 seeds)**, up from 75%. Setting one lever at a time back to 5 shows sidestep (→ 82.8%) and back dash (→ 87.0%) doing most of it. Air, run, acceleration and walk change nothing, because the AI never jumps or runs and distance is 1-D.
 - **The ratings aren't the gap. Her gameplan is.** The AI doesn't play the way she's meant to win: absorbing with armour to feed Momentum, the Βάρος power crush, and denying disengagement. Most of those tools are past Tier 2 or not in her kit yet.
-- **Zeus vs. Bia still passes.** #33 is out of range by 27f (was 26f): her light now reaches 1,160 mm, not 1,200. Fresh, she still makes it (22f). `reports/zeus-vs-bia-clock.md` is regenerated. It had also drifted since Phase 3, with the same verdict.
+- **Zeus vs. Bia still passes.** #33 is out of range by 27f (was 26f): her light now reaches 1,160 mm, not 1,200. Fresh, she still makes it (22f). `reports/choreography/zeus-vs-bia-clock.md` is regenerated. It had also drifted since Phase 3, with the same verdict.
 
 ## Phase 4: damage by move, sweeps, and a parry fix (2026-12-21)
 

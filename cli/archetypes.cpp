@@ -22,6 +22,7 @@
 #include <thread>
 #include <vector>
 
+#include "commands.hpp"
 #include "unbounded/batch.hpp"
 #include "unbounded/io.hpp"
 
@@ -67,11 +68,10 @@ std::string lpad(std::string s, std::size_t w) { while (s.size() < w) s = ' ' + 
 
 }  // namespace
 
-int main(int argc, char** argv) {
-  const std::vector<std::string> args(argv + 1, argv + argc);
+int fightArchetypes(const std::vector<std::string>& args, std::ostream& out) {
   auto has = [&](const char* f) { return std::find(args.begin(), args.end(), f) != args.end(); };
   if (has("--help")) {
-    std::cout << "Usage: fight-archetypes [--roster fixtures/roster.json] [--kits kit:tier …] [--archetypes a b …] [--opponent baseline]\n"
+    out << "Usage: fight-archetypes [--roster fixtures/roster.json] [--kits kit:tier …] [--archetypes a b …] [--opponent baseline]\n"
                  "                        [--seeds 1000] [--first 1] [--threads N] [--detail] [--json] [--root <repo>]\n";
     return 0;
   }
@@ -206,33 +206,33 @@ int main(int argc, char** argv) {
       o["kits"] = ks;
       o["illegalFights"] = illegal;
       o["stalled"] = stalled;
-      std::cout << o.dump(2) << "\n";
+      out << o.dump(2) << "\n";
       return illegal > 0 || stalled > 0 ? 1 : 0;
     }
 
     const Int perCell = seeds * static_cast<Int>(roster.size() - 1);
-    std::cout << "Archetype fit: each kit played as each archetype against the other " << roster.size() - 1 << " kits on \"" << opponent
+    out << "Archetype fit: each kit played as each archetype against the other " << roster.size() - 1 << " kits on \"" << opponent
               << "\", " << seeds << " seeds each (" << perCell << " fights a cell). Win rate, pooled over opponents.\n\n";
 
     // 1. Profile fit.
     std::size_t kw = 6;
     for (const auto& e : roster) kw = std::max(kw, e.kit.size() + e.tier.size() + 1);
-    std::cout << "1. Profile fit: does each kit play best as its own archetype?  (* best, [ ] intended)\n\n  " << pad("kit", kw);
-    for (const auto& a : archetypes) std::cout << "  " << lpad(a, std::max<std::size_t>(a.size(), 8));
-    std::cout << "\n";
+    out << "1. Profile fit: does each kit play best as its own archetype?  (* best, [ ] intended)\n\n  " << pad("kit", kw);
+    for (const auto& a : archetypes) out << "  " << lpad(a, std::max<std::size_t>(a.size(), 8));
+    out << "\n";
     Int misses = 0;
     std::vector<std::string> verdicts;
     for (std::size_t s = 0; s < roster.size(); ++s) {
-      std::cout << "  " << pad(roster[s].kit + ":" + roster[s].tier, kw);
+      out << "  " << pad(roster[s].kit + ":" + roster[s].tier, kw);
       std::string best; Int rank = 0; double gap = 0; bool fits = false, known = false;
       profileVerdict(s, best, rank, gap, fits, known);
       for (std::size_t a = 0; a < archetypes.size(); ++a) {
         const bool intended = known && archetypes[a] == roster[s].intended[0];
         std::string v = fmt("%.1f", rate(total[s][a].wins, total[s][a].fights)) + (archetypes[a] == best ? "*" : " ");
         if (intended) v = "[" + v + "]"; else v = " " + v + " ";
-        std::cout << "  " << lpad(v, std::max<std::size_t>(archetypes[a].size(), 8));
+        out << "  " << lpad(v, std::max<std::size_t>(archetypes[a].size(), 8));
       }
-      std::cout << "\n";
+      out << "\n";
       std::string line = roster[s].kit + ": ";
       if (!known) line += "no intended archetype on the kit (add \"archetypes\"); plays best as " + best;
       else if (best == roster[s].intended[0]) line += "FITS. Best as " + best + ", its own archetype";
@@ -248,43 +248,50 @@ int main(int argc, char** argv) {
       }
       verdicts.push_back(line);
     }
-    std::cout << "\n";
-    for (const auto& v : verdicts) std::cout << "  " << v << "\n";
+    out << "\n";
+    for (const auto& v : verdicts) out << "  " << v << "\n";
 
     // 2. Kit fit.
-    std::cout << "\n2. Kit fit: played as each archetype, which kit wins most? A kit built for the archetype should top its column.\n\n";
+    out << "\n2. Kit fit: played as each archetype, which kit wins most? A kit built for the archetype should top its column.\n\n";
     for (std::size_t a = 0; a < archetypes.size(); ++a) {
       std::vector<std::size_t> order(roster.size());
       for (std::size_t s = 0; s < roster.size(); ++s) order[s] = s;
       std::stable_sort(order.begin(), order.end(), [&](std::size_t x, std::size_t y) { return rate(total[x][a].wins, total[x][a].fights) > rate(total[y][a].wins, total[y][a].fights); });
-      std::cout << "  " << pad(archetypes[a], 16);
+      out << "  " << pad(archetypes[a], 16);
       for (std::size_t r = 0; r < order.size(); ++r) {
         const std::size_t s = order[r];
         const bool built = !roster[s].intended.empty() && roster[s].intended[0] == archetypes[a];
-        std::cout << (r ? ", " : "") << (built ? "[" : "") << roster[s].kit << " " << fmt("%.1f", rate(total[s][a].wins, total[s][a].fights)) << (built ? "]" : "");
+        out << (r ? ", " : "") << (built ? "[" : "") << roster[s].kit << " " << fmt("%.1f", rate(total[s][a].wins, total[s][a].fights)) << (built ? "]" : "");
       }
-      std::cout << "\n";
+      out << "\n";
     }
 
     if (has("--detail")) {
-      std::cout << "\n3. By opponent (subject's win rate)\n";
+      out << "\n3. By opponent (subject's win rate)\n";
       for (std::size_t s = 0; s < roster.size(); ++s) {
-        std::cout << "\n  " << roster[s].kit << ":" << roster[s].tier << "\n    " << pad("as", 16);
-        for (std::size_t o = 0; o < roster.size(); ++o) if (o != s) std::cout << "  " << lpad("vs " + roster[o].kit, 12);
-        std::cout << "\n";
+        out << "\n  " << roster[s].kit << ":" << roster[s].tier << "\n    " << pad("as", 16);
+        for (std::size_t o = 0; o < roster.size(); ++o) if (o != s) out << "  " << lpad("vs " + roster[o].kit, 12);
+        out << "\n";
         for (std::size_t a = 0; a < archetypes.size(); ++a) {
-          std::cout << "    " << pad(archetypes[a], 16);
+          out << "    " << pad(archetypes[a], 16);
           for (std::size_t i = 0; i < jobs.size(); ++i)
-            if (jobs[i].s == s && jobs[i].a == a) std::cout << "  " << lpad(fmt("%.1f%%", rate(results[i].wins, results[i].fights)), 12);
-          std::cout << "\n";
+            if (jobs[i].s == s && jobs[i].a == a) out << "  " << lpad(fmt("%.1f%%", rate(results[i].wins, results[i].fights)), 12);
+          out << "\n";
         }
       }
     }
 
-    std::cout << "\n" << misses << " kit(s) play better as another archetype. illegal " << illegal << ", stalled " << stalled << "\n";
+    out << "\n" << misses << " kit(s) play better as another archetype. illegal " << illegal << ", stalled " << stalled << "\n";
     return illegal > 0 || stalled > 0 ? 1 : 0;
   } catch (const std::exception& e) {
     std::cerr << "fight-archetypes: " << e.what() << "\n";
     return 2;
   }
 }
+
+#ifndef UB_NO_MAIN
+int main(int argc, char** argv) {
+  const std::vector<std::string> args(argv + 1, argv + argc);
+  return fightArchetypes(args, std::cout);
+}
+#endif
