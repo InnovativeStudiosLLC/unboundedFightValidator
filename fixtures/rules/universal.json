@@ -147,6 +147,11 @@
     "roles": [],
     "note": "Provisional (2026-12-21): which moves follow a sidestep. No move grid marks tracking yet, so none track by default; a move can set `tracks: true`. Role names as in SCHEMA.md §3f, e.g. [\"heavy\"] makes every heavy track."
   },
+  "parry": {
+    "catchWindow": 3,
+    "provisional": true,
+    "note": "Jacob, 2026-12-21: a parry catches a strike that reaches the parrier and lands inside its catch window, from the parry's startup on. Kits give catchWindow per parry; this is for parries that don't (Zeus's R1→b+1). Optional per parry: catchRange (mm; unset = any strike that reaches) and catches.limb / catches.height."
+  },
   "throwBreak": {
     "earliestFrame": 6,
     "latestFrame": 20,

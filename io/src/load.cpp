@@ -235,6 +235,20 @@ Move parseMove(const Json& j, const std::string& ctx0) {
   m.unbreakable = flag(j, "unbreakable");
   m.roles = strList(j, "roles", ctx);
   if (has(j, "tracks")) m.tracks = flag(j, "tracks");
+  m.limb = optStr(j, "limb", ctx);
+  m.height = optStr(j, "height", ctx);
+  if (m.height && *m.height != "high" && *m.height != "mid" && *m.height != "low") bad(ctx + ".height: high, mid or low, got \"" + *m.height + "\".");
+  m.catchWindow = optInt(j, "catchWindow", ctx);
+  m.catchRange = optInt(j, "catchRange", ctx);
+  if (has(j, "catches")) {
+    const Json& c = j.at("catches");
+    m.catchLimbs = strList(c, "limb", ctx + ".catches");
+    m.catchHeights = strList(c, "height", ctx + ".catches");
+    for (const auto& h : m.catchHeights)
+      if (h != "high" && h != "mid" && h != "low") bad(ctx + ".catches.height: high, mid or low, got \"" + h + "\".");
+  }
+  if ((m.catchWindow || m.catchRange || has(j, "catches")) && m.kind != "parry") bad(ctx + ": catchWindow, catchRange and catches are for parries.");
+  if (m.catchWindow && *m.catchWindow < 1) bad(ctx + ".catchWindow: at least 1 frame.");
   for (const char* key : {"armour", "evasive"}) {
     if (!has(j, key)) continue;
     const Json& w = j.at(key);
@@ -829,6 +843,7 @@ Rules parseRules(const Json& j) {
     r.startDistance = optInt(j.at("match"), "startDistance", "rules.match");
   }
   if (has(j, "tracking")) r.trackingRoles = strList(j.at("tracking"), "roles", "rules.tracking");
+  if (has(j, "parry")) r.parryCatchWindow = optInt(j.at("parry"), "catchWindow", "rules.parry");
   if (has(j, "throwBreak")) {
     const Json& t = j.at("throwBreak");
     ThrowBreak tb;

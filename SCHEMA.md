@@ -293,6 +293,27 @@ A kit whose tools fit its archetype should win most when it's played as that arc
 | **Stance choices** | profile intent `stance`; profile table `inStance` | `stance` weights entering any stance the kit can enter now (`Session::stances`). In a guarding stance, `inStance` replaces the situation tables. A strike landing before the entry's startup ends hits; later, it meets the stance. Throws beat it |
 | **Settled clock** | `Session::settle()` | The AI applies the time the last step took before it reads the state, so it doesn't choose from a stale view (a Seal that has just run out, Exhaustion that has just ticked). The notes still go on the next step's row |
 
+## 3g. Parries (Jacob, 2026-12-21)
+
+A parry catches a **strike** (never a throw) that **reaches the parrier**. A strike that falls short leaves nothing to catch: both whiff, and whoever is still recovering can be punished for the difference. That's usually the parrier, since parries have long whiffs. The parry wins even when the strike reaches farther than the parry does.
+
+| Move field | Meaning |
+| --- | --- |
+| `catchWindow` (parry) | Frames the parry is active, from its startup. Unset: `rules.parry.catchWindow` (3, provisional) |
+| `catchRange` (parry) | Only strikes thrown from this close (mm, centre to centre) are caught. **Unset: any strike that reaches** (Jacob, the default). A Yoshimitsu-style flash parry gets a small one |
+| `catches: { limb: [...], height: [...] }` (parry) | Only strikes with these tags are caught. Unset: everything |
+| `limb` (any strike) | `punch`, `kick`, or anything else the grid uses |
+| `height` (any strike) | `high`, `mid` or `low` |
+
+An untagged strike against a filtered parry is caught, with a RULE_UNDEFINED warning, until the Move Grids tag their moves.
+
+**Timing.** A written parry is timed: the parrier presses it so the window meets the strike. The engine only rejects a parry that can't be up before the strike lands (startup, plus the frames the parrier is minus). The window binds the AI, which commits before it knows what's coming:
+
+- **Blind:** the window opens at the parry's landing frame, and a strike landing after it closes isn't caught. The parry whiffs and the strike hits.
+- **Reacted:** a strike landing at least the parrier's reaction time (`reactionFrames` + 0..`reactionSpread`−1, as for throw breaks) after the parry could be up can be timed, and is caught. Slow heavies are easy to parry; fast pokes need a guess.
+
+Parries that miss on the window, range or filter count in the provisional list (`ai.parry: …`).
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:

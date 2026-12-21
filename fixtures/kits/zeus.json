@@ -76,7 +76,9 @@
       "kind": "parry",
       "startup": 7,
       "hitState": "crumple",
-      "notes": "3f active, 24f on whiff. Zeus-specific.",
+      "catchWindow": 3,
+      "whiffRecovery": 24,
+      "notes": "3f active (catchWindow), 24f on whiff (whiffRecovery). Zeus-specific. Catches any strike that reaches him: no catchRange, no filter.",
       "damage": 0,
       "estimate": "estimated 2026-12-19, not from Notion"
     },

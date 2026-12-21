@@ -204,6 +204,7 @@
       "startup": 6,
       "hitState": "stagger",
       "whiffRecovery": 22,
+      "catchWindow": 8,
       "damage": 0,
       "notes": "Shield-plant counter. 8f catch window. A caught strike staggers the attacker"
     }

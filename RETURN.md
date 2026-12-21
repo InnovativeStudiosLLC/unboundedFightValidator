@@ -243,6 +243,25 @@ So the misses are kit findings, not a passive-play artefact. Illegal AI steps fe
 
 **A parry beats a strike that outranges it** (Jacob, 2026-12-21). Every move has a reach. If a strike reaches farther than the parry, say a 1,700 mm heavy thrown from 1,600 mm at a 1,400 mm parry, the parry still catches it, because the strike came to the parrier. The engine and the AI now both work this way. The archetype branch had the AI let such a strike land; that's removed. A strike that falls short of the parrier still whiffs, and so does the parry. Leonidas, the other kit with a parry, gains 1–2 points per archetype. Nothing else moves.
 
+## Parries: window, whiff, range and filters (Jacob, 2026-12-21)
+
+The four parry types Jacob named can now be written into kits (SCHEMA §3g):
+
+| Type | How |
+| --- | --- |
+| Yoshimitsu flash: very fast, tiny range | low `startup`, small `catchRange` |
+| Jin: slower, catches almost anything | higher `startup`, no filter |
+| Raven: catches anything, long recovery | the parry's on-hit numbers (little or no advantage), long `whiffRecovery` |
+| Kicks only, punches only, highs and mids | `catches.limb` / `catches.height`, with strikes tagged `limb` / `height` |
+
+From the kit notes: Zeus's b+1 now has `catchWindow` 3 and `whiffRecovery` 24, and Leonidas's Ἀσπίς has `catchWindow` 8.
+
+**A written parry is timed, so the window doesn't fail approved fights.** First built so a strike landing after the window was illegal, the check failed four parries in the approved fights: Zeus parries 12f, 18f and 24f strikes with a 3f window from frame 7. Those fights are right, since the parrier presses the parry late enough. The window now only binds the AI's blind guesses, and the AI catches slow strikes by reaction.
+
+What it changed (`fight-archetypes --seeds 3000`): parries are a gamble now. In the Zeus mirror with heavy parry use, blind parries miss about half the time. Zeus vs. Bia on their own profiles goes from 83% to 77%. Zeus as a fundamentalist drops 6 points (62 → 56) and Leonidas as one drops 4 (45 → 41), since both lean on parries. The verdicts don't change. Kronus is now within noise between brawler and grappler. Illegal AI fights: 25 in 360,000 (was 33).
+
+**Still needed from the Move Grids:** which strikes are punches or kicks and which hit high, mid or low. Every parry catches everything until they say. Zeus's R1→b+1 has no window in its notes, so it uses the rules default (3f).
+
 ## How Notion maps to the schema
 
 | Notion | Schema |

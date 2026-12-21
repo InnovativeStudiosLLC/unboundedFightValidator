@@ -81,6 +81,15 @@ struct Move {
   // Frames of the move's own startup (1 = its first frame) that absorb a hit (Power Crush) or evade one.
   std::optional<std::pair<Int, Int>> armour, evasive;
   std::optional<bool> tracks;  // follows a sidestep (homing); unset: rules.tracking.roles decides
+  // Parries (Jacob, 2026-12-21). What the strike is: limb (punch, kick…) and height (high, mid, low).
+  std::optional<std::string> limb, height;
+  // A parry catches a strike that reaches the parrier and lands inside its catch window, which
+  // opens on its startup and lasts catchWindow frames (unset: rules.parry.catchWindow). Written
+  // fights time their parries, so the window only binds the AI's blind guesses. With
+  // catchRange, only strikes thrown from that close (mm, centre to centre) are caught; unset, any
+  // strike that reaches is (Jacob: the default). `catches` limits it to those limbs or heights.
+  std::optional<Int> catchWindow, catchRange;
+  std::vector<std::string> catchLimbs, catchHeights;
 
   bool hasEffect(std::string_view e) const {
     for (const auto& x : effects) if (x == e) return true;
@@ -225,6 +234,7 @@ struct ConditionRule {
 struct ThrowBreak { Int earliest = 6, latest = 20, neutral = 12; bool mustMatch = true; };
 struct Rules {
   std::optional<ThrowBreak> throwBreak;
+  std::optional<Int> parryCatchWindow;  // rules.parry.catchWindow: for parries that don't give one (provisional)
   // Tracking: moves with any of these roles follow a sidestep unless the kit says `tracks: false`.
   std::vector<std::string> trackingRoles;  // breaking a throw: a break on `neutral` is 0/0; earlier is plus for the breaker
   std::optional<Int> clashExhaustion;    // both attackers pay this when their attacks clash

@@ -325,6 +325,12 @@ class Validator {
       o.armour = m.armour;
       o.evasive = m.evasive;
       o.roles = m.roles.empty() ? deriveRoles(o) : m.roles;
+      o.limb = m.limb;
+      o.height = m.height;
+      o.catchWindow = m.catchWindow.value_or(rules_.parryCatchWindow.value_or(0));
+      o.catchRange = m.catchRange;
+      o.catchLimbs = m.catchLimbs;
+      o.catchHeights = m.catchHeights;
       if (m.tracks) o.tracks = *m.tracks;
       else for (const auto& r : o.roles)
         if (std::find(rules_.trackingRoles.begin(), rules_.trackingRoles.end(), r) != rules_.trackingRoles.end()) o.tracks = true;
@@ -1262,6 +1268,35 @@ class Validator {
   }
 
   // ---------- outcomes ----------
+  // A parry catches a strike (Jacob, 2026-12-21) that reaches the parrier, from no farther than its
+  // catch range (unset: any distance), no sooner than the parry can be up (its startup plus the
+  // frames its user is minus), and that its `catches` filter covers.
+  void parryChecks(const Attack& mine, const Attack& theirs, const F& parrier, Int behind, const Loc& loc) {
+    const Move& pm = *mine.move;
+    const Move& sm = *theirs.move;
+    if (sm.kind != "strike") err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " can't parry " + theirs.token + ": a parry catches strikes only.");
+    if (mine.startup && theirs.startup) {
+      const Int mineBehind = mine.advAtStart && *mine.advAtStart < 0 ? -*mine.advAtStart : 0;
+      const Int up = *mine.startup + mineBehind, lands = *theirs.startup + behind;
+      // A written parry is timed: the parrier presses it so its window meets the strike. The only
+      // timing error is a parry that can't be up in time (catchWindow matters to the AI's blind guess).
+      if (lands < up)
+        err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " (up on frame " + std::to_string(up) + ") can't parry " + theirs.token + ": it lands first, on frame " + std::to_string(lands) + ".");
+    }
+    if (distanceOn() && theirs.attacker != &parrier) {
+      const Int g = gap(*theirs.attacker, parrier), r = reachOf(*theirs.attacker, sm, theirs.token);
+      if (g > r)
+        err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " can't parry " + theirs.token + ": it falls short (the gap is " + std::to_string(g) + " mm and its reach is " +
+                                                   std::to_string(r) + " mm), so there's nothing to catch.");
+      else if (pm.catchRange && g > *pm.catchRange)
+        err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " can't parry " + theirs.token + ": it's thrown from " + std::to_string(g) + " mm, beyond the parry's " +
+                                                   std::to_string(*pm.catchRange) + " mm catch range.");
+    }
+    const ParryCatch c = parryCatches(pm, sm);
+    if (!c.caught) err(IssueCode::REQUIREMENT_UNMET, loc, mine.token + " can't parry " + theirs.token + ": " + c.why + ".");
+    else if (!c.why.empty()) warnOnce("parry-untagged-" + sm.input, IssueCode::RULE_UNDEFINED, loc, theirs.token + " " + c.why + "; " + mine.token + " catches it (provisional).");
+  }
+
   void applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, std::vector<std::string>& result, bool fromDefender = false);
 
   void setVulnerableFromState(F& def, const std::string& state) {
@@ -2152,7 +2187,9 @@ void Validator::step(const Step& step) {
       const Int behind = theirsA.advAtStart && *theirsA.advAtStart < 0 ? -*theirsA.advAtStart : 0;
       // A strike beats a throw that lands on the same frame (Phase 3, provisional).
       const bool tieWins = mine.move->kind == "strike" && theirsA.move->kind == "throw";
-      if (theirsA.startup && mine.startup && !(*mine.startup < *theirsA.startup + behind || (tieWins && *mine.startup == *theirsA.startup + behind))) {
+      if (mine.move->kind == "parry") {
+        parryChecks(mine, theirsA, actor, behind, loc);
+      } else if (theirsA.startup && mine.startup && !(*mine.startup < *theirsA.startup + behind || (tieWins && *mine.startup == *theirsA.startup + behind))) {
         err(IssueCode::REQUIREMENT_UNMET, loc,
             mine.token + " (" + std::to_string(*mine.startup) + "f) can't interrupt " + theirsA.token + " (" + std::to_string(*theirsA.startup) + "f at " + fmt(-behind) +
                 "): it lands on frame " + std::to_string(*theirsA.startup + behind) + ".");
@@ -2352,6 +2389,24 @@ Int Session::advOn(const std::string& id, const std::string& other) { return imp
 Int Session::gap(const std::string& id, const std::string& other) { return impl_->v.gapPublic(id, other); }
 std::vector<MoveOption> Session::options(const std::string& id) { return impl_->v.options(id); }
 std::vector<MoveOption> Session::stances(const std::string& id) { return impl_->v.stances(id); }
+
+ParryCatch parryCatches(const std::vector<std::string>& limbs, const std::vector<std::string>& heights, const std::optional<std::string>& limb,
+                        const std::optional<std::string>& height) {
+  ParryCatch c;
+  auto in = [](const std::vector<std::string>& v, const std::string& x) { return std::find(v.begin(), v.end(), x) != v.end(); };
+  std::vector<std::string> untagged;
+  if (!limbs.empty()) {
+    if (!limb) untagged.push_back("limb");
+    else if (!in(limbs, *limb)) { c.caught = false; c.why = "it's a " + *limb + " and the parry only catches " + join(limbs, ", "); return c; }
+  }
+  if (!heights.empty()) {
+    if (!height) untagged.push_back("height");
+    else if (!in(heights, *height)) { c.caught = false; c.why = "it hits " + *height + " and the parry only catches " + join(heights, ", "); return c; }
+  }
+  if (!untagged.empty()) c.why = "has no " + join(untagged, " or ") + " tag";
+  return c;
+}
+ParryCatch parryCatches(const Move& parry, const Move& strike) { return parryCatches(parry.catchLimbs, parry.catchHeights, strike.limb, strike.height); }
 
 std::vector<std::string> deriveRoles(const MoveOption& o) {
   std::vector<std::string> r;

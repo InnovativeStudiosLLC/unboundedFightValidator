@@ -38,6 +38,11 @@ struct MoveOption {
   std::vector<std::string> roles;  // the kit's own roles, else deriveRoles
   std::optional<std::pair<Int, Int>> armour, evasive;  // the kit's frames (Power Crush, evasion)
   bool tracks = false;         // a sidestep doesn't evade it
+  // Parries (2026-12-21): see Move. catchWindow is resolved (kit, else rules.parry; 0 = no limit).
+  std::optional<std::string> limb, height;
+  Int catchWindow = 0;
+  std::optional<Int> catchRange;
+  std::vector<std::string> catchLimbs, catchHeights;
 };
 
 // A move's roles when the kit gives none, from its data alone:
@@ -47,6 +52,16 @@ struct MoveOption {
 //   safe (≥ −2 on block), plus (> 0 on block), unsafe (≤ −10 on block)
 //   long (reach ≥ 1.5 m), armour (armour frames: Power Crush), evasive (evasive frames)
 std::vector<std::string> deriveRoles(const MoveOption& o);
+
+// Does a parry's `catches` filter cover a strike? Untagged strikes are caught, with `why` saying
+// which tag is missing; a miss sets caught false and `why` to the reason.
+struct ParryCatch {
+  bool caught = true;
+  std::string why;
+};
+ParryCatch parryCatches(const std::vector<std::string>& limbs, const std::vector<std::string>& heights, const std::optional<std::string>& limb,
+                        const std::optional<std::string>& height);
+ParryCatch parryCatches(const Move& parry, const Move& strike);
 
 // What a player sees of a fighter: the HUD snapshot plus the body's visible situation.
 struct FighterView {

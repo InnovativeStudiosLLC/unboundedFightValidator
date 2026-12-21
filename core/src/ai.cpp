@@ -567,11 +567,38 @@ class Player {
         const std::string& st = parA ? b : a;
         const Choice& cp = parA ? ca : cb;
         const Choice& cs = parA ? cb : ca;
-        if (!inReach(*cs.move, st, pr)) {  // the strike falls short: both whiff, neither can punish in time
+        if (!inReach(*cs.move, st, pr)) {
+          // The strike falls short: both whiff. Whoever is still recovering can be punished, for the
+          // frames the other recovers first (a slow parry's long whiff is the usual case).
           whiffs(st, cs, pr, false);
           whiffs(pr, cp, st, false);
           advFresh_ = false;
+          const Int pRec = cp.move->whiffRecovery, sRec = cs.move->whiffRecovery;
+          if (pRec != sRec) whiffPunish_ = pRec > sRec ? std::make_pair(st, pRec - sRec) : std::make_pair(pr, sRec - pRec);
           return;
+        }
+        // Up in time, the parry still misses a strike outside its window, range or filter. It whiffs,
+        // and the strike lands on a fighter who isn't guarding.
+        const Int lp = parA ? la : lb, ls = parA ? lb : la;
+        if (ls >= lp) {
+          const MoveOption& pm = *cp.move;
+          const ParryCatch pc = parryCatches(pm.catchLimbs, pm.catchHeights, cs.move->limb, cs.move->height);
+          // Blind, the parry's window opens at lp. A strike slow enough to react to (the parrier's
+          // reaction time plus the parry's startup) can be timed instead, and is caught.
+          const Profile* pp = profile(pr);
+          const Int react = pp ? pp->reactionFrames + rng_.below(std::max<Int>(1, pp->reactionSpread)) : 12;
+          const bool reacted = ls >= lp + react;
+          if (reacted) hit("ai.parry: a strike slower than reaction time + parry startup is timed and caught (reactionFrames, as for throw breaks)");
+          const bool late = !reacted && pm.catchWindow > 0 && ls >= lp + pm.catchWindow;
+          const bool far = pm.catchRange && gap(st, pr) > *pm.catchRange;
+          if (late || far || !pc.caught) {
+            hit(late ? "ai.parry: the strike lands after the parry's catch window"
+                     : far ? "ai.parry: the strike is thrown from beyond the parry's catch range" : "ai.parry: the parry doesn't catch that limb or height");
+            whiffs(pr, cp, st, false);
+            land(st, cs, pr);
+            return;
+          }
+          if (!pc.why.empty()) hit("ai.parry: an untagged strike is caught by a filtered parry (provisional)");
         }
       }
       const Int diff = la > lb ? la - lb : lb - la;

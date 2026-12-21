@@ -34,8 +34,9 @@ Report run(const Json& steps, const MiniOpts& o) {
   fight["rules"] = rules();
   fight["fighters"] = Json::array({
       Json{{"id", "zeus"}, {"kit", o.zeusKit.value_or(zeus())}, {"tier", o.zeusTier}, {"start", startZ}},
-      Json{{"id", "bia"}, {"kit", bia()}, {"tier", o.biaTier}, {"start", startB}},
+      Json{{"id", "bia"}, {"kit", o.biaKit.value_or(bia())}, {"tier", o.biaTier}, {"start", startB}},
   });
+  if (o.distance) fight["distance"] = *o.distance;
   fight["arena"] = arena;
   fight["rounds"] = Json::array({Json{{"name", "Test"}, {"steps", steps}}});
   return validate(fight, o.options);

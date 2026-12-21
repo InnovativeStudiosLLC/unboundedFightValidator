@@ -94,7 +94,7 @@ if(BUILD_TESTING)
   target_include_directories(catch2_main SYSTEM PUBLIC third_party)
   unbounded_sanitize(catch2_main)
 
-  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp tests/play_test.cpp tests/batch_test.cpp tests/archetype_test.cpp)
+  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp tests/play_test.cpp tests/batch_test.cpp tests/archetype_test.cpp tests/parry_test.cpp)
   target_link_libraries(unbounded_tests PRIVATE unbounded_io catch2_main)
   target_compile_definitions(unbounded_tests PRIVATE UNBOUNDED_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   unbounded_warnings(unbounded_tests)
@@ -149,11 +149,11 @@ if(BUILD_TESTING)
   endforeach()
 
   # Phase 4 (2026-12-21): balance totals for 200 seeds of the Phase 3 matchup, pinned the same way.
-  # Pinned from a Release build; Debug must match it (the core is integer-only). Zeus wins 162/200.
+  # Pinned from a Release build; Debug must match it (the core is integer-only). Zeus wins 154/200.
   # 2026-12-21: re-pinned (with zeus-vs-bia above) after Bia's movement ratings (Jacob). #33 is out of range by 27f, not 26f.
   add_test(NAME batch_golden_zeus-vs-bia COMMAND ${CMAKE_COMMAND}
     -DEXE=$<TARGET_FILE:fight-batch> -DROOT=${CMAKE_CURRENT_SOURCE_DIR} -DA=zeus:1 -DB=bia:2 -DSEEDS=200
-    -DOUT=${CMAKE_CURRENT_BINARY_DIR}/batch-golden-zeus-vs-bia.json -DSHA=73152b30faf1f4bc2e6b32d4c370b282c74c80de6dc8cc10aee4ab2c2bb14a95
+    -DOUT=${CMAKE_CURRENT_BINARY_DIR}/batch-golden-zeus-vs-bia.json -DSHA=73c07e962108a6a844c2eef360254794f609835ad4f726ba6cc4d44cc9cfcd57
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_batch_golden.cmake)
 
   # The core must stay free of floating point (determinism across CPUs).
