@@ -57,6 +57,13 @@ struct PlayOptions {
   bool ledger = true;      // false: the report keeps only the last row (Phase 4: batch runs don't need it)
 };
 
+// What one fighter's input did to the opponent's health (Phase 4): damage in health points, and
+// hits = the steps it took health on. Throws, wall and floor damage on the step count to its input.
+struct MoveDamage {
+  Int damage = 0;
+  Int hits = 0;
+};
+
 struct PlayResult {
   Report report;              // the engine's ledger of the AI's fight
   std::vector<Step> steps;    // the inputs the AI produced: replayable with fight-validate
@@ -65,6 +72,9 @@ struct PlayResult {
   Int frames = 0;
   Int illegal = 0;            // engine errors raised by the AI's own steps (should be 0)
   OrderedMap<Int> provisional;  // provisional AI defaults that were hit, with counts
+  // fighter id → input → the opponent health it took. Health lost on the loser's own step (if
+  // any) counts to the opponent under "(own step)", so the inputs add up to the damage dealt.
+  OrderedMap<OrderedMap<MoveDamage>> damage;
 };
 
 // Plays one round of a 1v1 fight to a result. `fight.fighters` must hold exactly two fighters;

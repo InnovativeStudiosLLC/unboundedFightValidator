@@ -87,3 +87,54 @@ TEST_CASE("Phase 4: the tallies add up, and they agree with playing the seeds on
   CHECK(r.fighters.find("zeus")->wins == zeusWins);
   CHECK(r.framesSum == frames);
 }
+
+TEST_CASE("Phase 4: damage by move adds up to the damage dealt, and no move lands more often than it's used") {
+  const Matchup m = zeusBia();
+  const BatchResult r = run(m, 1, 60);
+  for (const auto& [id, t] : r.fighters) {
+    INFO(id);
+    Int sum = 0;
+    for (const auto& [k, d] : t.damageBy) {
+      INFO(k);
+      sum += d.damage;
+      CHECK(d.hits > 0);
+      CHECK(d.damage >= d.hits);
+      if (const Int* uses = t.inputs.find(k)) CHECK(d.hits <= *uses);
+    }
+    CHECK(sum == t.damageDealt);
+    CHECK(!t.damageBy.empty());
+  }
+}
+
+TEST_CASE("Phase 4 sweeps: --set to a value already there changes nothing; a real change moves the result") {
+  const BatchResult base = run(zeusBia(), 1, 40);
+  const auto same = [&](const std::vector<std::string>& sets) {
+    std::vector<Override> o;
+    for (const auto& s : sets) o.push_back(parseOverride(s));
+    const BatchResult r = run(loadMatchup(UNBOUNDED_ROOT, {"zeus:1", "bia:2"}, o), 1, 40);
+    return r.framesSum == base.framesSum && r.stepsSum == base.stepsSum && r.fighters.find("zeus")->wins == base.fighters.find("zeus")->wins;
+  };
+  // Profile, kit (both spellings) and rules, each set to what the files already say.
+  const std::string blocked = std::to_string(zeusBia().loaded.rules.exhaustion.blocked);
+  CHECK(same({"bia.profile.neutral.walk=22", "bia.movement.ratings.backDash=1", "zeus.kit.id=\"zeus\"", "rules.exhaustion.blocked=" + blocked}));
+  CHECK_FALSE(same({"bia.profile.neutral.sidestep=40"}));
+  CHECK_FALSE(same({"bia.movement.ratings.range=10"}));
+}
+
+TEST_CASE("Phase 4 sweeps: bad paths are refused with the reason") {
+  const auto refused = [](const std::string& s, const std::string& why) {
+    try {
+      loadMatchup(UNBOUNDED_ROOT, {"zeus:1", "bia:2"}, {parseOverride(s)});
+    } catch (const std::exception& e) {
+      INFO(e.what());
+      return std::string(e.what()).find(why) != std::string::npos;
+    }
+    return false;
+  };
+  CHECK(refused("bia.profile.nope.x=1", "there's no \"nope\" there"));
+  CHECK(refused("kronus.profile.x=1", "start with a fighter"));
+  CHECK(refused("bia.stance.x=1", "profile, kit or movement"));
+  CHECK_THROWS(parseOverride("no-equals-sign"));
+  CHECK(parseOverride("a.b=30").value == Json(30));
+  CHECK(parseOverride("a.b=walk in").value == Json("walk in"));
+}

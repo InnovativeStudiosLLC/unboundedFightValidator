@@ -235,9 +235,21 @@ Each exchange becomes ordinary steps, so the engine checks every AI fight. RNG: 
 
 **No-report path.** `RunOptions.ledger` (and `PlayOptions.ledger`) defaults to `true`. When it's `false`, each round keeps only its latest row, which is the one `Session::step` returns. Issues, start and final snapshots and the arena are still collected, so a fight ends exactly as it does with the ledger on (tested).
 
-**`runBatch`** (`core/include/unbounded/batch.hpp`) plays seeds `firstSeed … firstSeed + count − 1` with the ledger off and returns integer totals: fights, draws, stalled, illegal fights and their seeds, frames (sum, min, max), steps, and per fighter wins (KO and time-out), health left on a win, damage dealt and input counts. It also sums the provisional AI defaults hit. `merge` adds split ranges, and merged in seed order the result is identical to one run, key order included.
+**`runBatch`** (`core/include/unbounded/batch.hpp`) plays seeds `firstSeed … firstSeed + count − 1` with the ledger off and returns integer totals: fights, draws, stalled, illegal fights and their seeds, frames (sum, min, max), steps, and per fighter wins (KO and time-out), health left on a win, damage dealt (in all and by move) and input counts. It also sums the provisional AI defaults hit. `merge` adds split ranges, and merged in seed order the result is identical to one run, key order included.
 
-**CLI:** `fight-batch --matchup zeus:1 bia:2 [--seeds 1000] [--first 1] [--threads N] [--frames N] [--json] [--root <repo>]`. Threads take contiguous seed ranges, so the totals don't depend on the thread count. Text output adds a 95% Wilson interval on each win rate and the run's speed. `--json` carries no timing. Exit code 1 if any fight had an illegal AI step or stalled.
+**CLI:** `fight-batch --matchup zeus:1 bia:2 [--seeds 1000] [--first 1] [--threads N] [--frames N] [--set <path>=<v> …] [--sweep <path>=<a>,<b>,…] [--json] [--root <repo>]`. Threads take contiguous seed ranges, so the totals don't depend on the thread count. Text output adds a 95% Wilson interval on each win rate and the run's speed. `--json` carries no timing. Exit code 1 if any fight had an illegal AI step or stalled.
+
+**Damage by move.** `PlayResult.damage` (fighter → input → `{damage, hits}`) records the opponent health each of a fighter's inputs took: the AI reads both fighters' health before and after every step, and health lost counts to the step's input (throws, and wall or floor damage on that step, included). Health lost on the loser's own step would count under `"(own step)"`. The per-input damage adds up to `damageDealt` (tested). `FighterTally.damageBy` sums it over a batch, and `fight-batch --json` gives it per fighter as `damageBy`, sorted by damage. The text output adds a table per fighter: share of the damage, hits, damage per hit, uses and hit rate (hits ÷ uses).
+
+**Sweeps.** `--set <path>=<value>` changes one value before the matchup loads (repeatable). `--sweep <path>=<a>,<b>,…` plays the whole batch once per value and prints the win rates side by side (`--json`: `sweep.points[]`, each with its `value` and the same totals as a single run). Paths are dotted:
+
+| Path | Changes |
+| --- | --- |
+| `<fighter>.profile.<key…>` | that fighter's AI profile (`bia.profile.neutral.walk=30`, `zeus.profile.moves.d+2=5`) |
+| `<fighter>.kit.<key…>`, `<fighter>.movement.<key…>` | that fighter's kit (`bia.movement.ratings.sidestep=5`) |
+| `rules.<key…>` | the universal rules (`rules.exhaustion.blocked=4`) |
+
+Every key but the last must exist; the last may be new. Values are JSON if they parse (`30`, `true`, `[1,2]`), else strings. Mirror matches name the second fighter `<kit>2`. `--set` values show in the JSON as `set`.
 
 Still 1v1 only, like `play`.
 

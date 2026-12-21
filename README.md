@@ -23,6 +23,8 @@ For balance runs, use a Release build (no sanitizers, about 0.14 ms a fight, rou
 cmake -S . -B build-rel -DCMAKE_BUILD_TYPE=Release && cmake --build build-rel -j
 build-rel/fight-batch --matchup zeus:1 bia:2 --seeds 10000            # win rates with 95% intervals, endings, length, inputs
 build-rel/fight-batch --matchup zeus:1 bia:2 --seeds 10000 --json     # totals only, no timing: same seeds, same bytes
+build-rel/fight-batch --matchup zeus:1 bia:2 --seeds 2000 --sweep bia.movement.ratings.sidestep=2,5,8   # win rate per value
+build-rel/fight-batch --matchup zeus:1 bia:2 --set bia.profile.neutral.walk=30                         # one change, one run
 ```
 
 Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.

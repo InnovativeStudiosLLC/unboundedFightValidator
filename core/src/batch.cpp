@@ -54,6 +54,8 @@ BatchResult runBatch(const Fight& fight, const Rules& rules, const OrderedMap<Ki
     for (const auto& s : r.steps)
       if (s.actor)
         if (FighterTally* t = one.fighters.find(*s.actor)) t->inputs[s.input] += 1;
+    for (const auto& [id, byInput] : r.damage)
+      if (FighterTally* t = one.fighters.find(id)) t->damageBy = byInput;
     one.provisional = r.provisional;
     merge(out, one);
   }
@@ -85,6 +87,11 @@ void merge(BatchResult& into, const BatchResult& part) {
     f.healthLeftOnWin += t.healthLeftOnWin;
     f.damageDealt += t.damageDealt;
     addMap(f.inputs, t.inputs);
+    for (const auto& [k, d] : t.damageBy) {
+      MoveDamage& m = f.damageBy[k];
+      m.damage += d.damage;
+      m.hits += d.hits;
+    }
   }
   addMap(into.provisional, part.provisional);
 }

@@ -126,6 +126,7 @@ class Player {
     out.illegal = static_cast<Int>(out.report.errors.size());
     out.steps = std::move(steps_);
     out.provisional = std::move(provisional_);
+    out.damage = std::move(damage_);
     return out;
   }
 
@@ -139,6 +140,7 @@ class Player {
   std::vector<std::string> ids_, sections_;
   std::vector<Step> steps_;
   OrderedMap<Int> provisional_;
+  OrderedMap<OrderedMap<MoveDamage>> damage_;
   OrderedMap<Int> cracks_;  // our own count per floor section, to spread ground bounces
   // A whiff the other fighter can punish: punisher id and the window.
   std::optional<std::pair<std::string, Int>> whiffPunish_;
@@ -160,7 +162,18 @@ class Player {
   void emit(Step s) {
     s.n = static_cast<Int>(steps_.size() + 1);
     steps_.push_back(s);
+    Int before[2];
+    for (std::size_t i = 0; i < 2; ++i) before[i] = std::max<Int>(session_.view(ids_[i]).snap.health, 0);
+    const std::string actor = s.actor.value_or(""), input = s.input;
     session_.step(std::move(s));
+    for (std::size_t i = 0; i < 2; ++i) {
+      const Int lost = before[i] - std::max<Int>(session_.view(ids_[i]).snap.health, 0);
+      if (lost <= 0) continue;
+      const std::string& by = ids_[1 - i];
+      MoveDamage& d = damage_[by][actor == by ? input : std::string("(own step)")];
+      d.damage += lost;
+      d.hits += 1;
+    }
   }
   Step stepFor(const std::string& actor, const std::string& input, const std::string& target) {
     Step s;

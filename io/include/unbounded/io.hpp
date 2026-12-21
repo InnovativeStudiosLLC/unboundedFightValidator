@@ -44,7 +44,16 @@ struct Matchup {
   Loaded loaded;
   OrderedMap<Profile> profiles; // fixtures/profiles/<kit>.json, keyed by fighter id
 };
-Matchup loadMatchup(const std::filesystem::path& root, const std::vector<std::string>& entries);
+// Phase 4: one value changed before the matchup loads. `path` is dotted: "<fighter>.profile.<key…>"
+// (the AI profile), "<fighter>.kit.<key…>" (that fighter's kit; "kit" may be left out only for
+// "movement…"), or "rules.<key…>". Keys must exist up to the last one, which may be new.
+struct Override {
+  std::string path;
+  Json value;
+};
+// "bia.profile.neutral.walk=30" → {path, 30}. The value is JSON if it parses (30, true, [1,2]), else a string.
+Override parseOverride(const std::string& text);
+Matchup loadMatchup(const std::filesystem::path& root, const std::vector<std::string>& entries, const std::vector<Override>& overrides = {});
 
 // Same shape and key order as the TypeScript `JSON.stringify(report, null, 2)`.
 Json reportToJson(const Report& r);

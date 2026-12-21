@@ -29,6 +29,7 @@ struct FighterTally {
   Int healthLeftOnWin = 0;   // sum of the winner's health at the end (how close the wins were)
   Int damageDealt = 0;       // sum over fights of the opponent's starting minus ending health
   OrderedMap<Int> inputs;    // input → times used (every step this fighter acted in)
+  OrderedMap<MoveDamage> damageBy;  // input → opponent health it took, and on how many steps
 };
 
 struct BatchResult {

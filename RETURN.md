@@ -141,7 +141,27 @@ Bia's levers are now rated from her design (Move Grid, System Archetype Context)
 - **The ratings aren't the gap. Her gameplan is.** The AI doesn't play the way she's meant to win: absorbing with armour to feed Momentum, the Βάρος power crush, and denying disengagement. Most of those tools are past Tier 2 or not in her kit yet.
 - **Zeus vs. Bia still passes.** #33 is out of range by 27f (was 26f): her light now reaches 1,160 mm, not 1,200. Fresh, she still makes it (22f). `reports/zeus-vs-bia-clock.md` is regenerated. It had also drifted since Phase 3, with the same verdict.
 
-Not done yet: damage per move (only input counts exist now), matchup grids (every kit × tier in one run), profile sweeps (vary one weight and watch the win rate), and anything beyond 1v1.
+## Phase 4: damage by move, sweeps, and a parry fix (2026-12-21)
+
+**Parry reach fix.** The Zeus mirror raised 1,118 illegal fights in 4,000. Zeus's b+1 parry (1,400 mm reach) was checked against its own reach when it caught a 1,700 mm heavy from 1,600 mm away. A parry now connects wherever the strike it catches reaches. With the fix, the mirror is **50.0% vs. 50.0%** (4,000 seeds) with no illegal fights, which is a good sanity check on the AI. Zeus vs. Bia never reached the bug, so its numbers are unchanged.
+
+**Damage by move.** `fight-batch` now reports which inputs deal the damage. Zeus vs. Bia, 2,000 seeds:
+
+| | Top move | Share | Hit rate | Next |
+| --- | --- | --- | --- | --- |
+| Zeus | d+2 | 54.2% (22.8 a hit) | 69.4% | 1+2 12.1%, 2 7.4%, u+2 7.0% |
+| Bia | 1+2 | 30.4% (19.7 a hit) | 53.4% | 2 23.4%, 1 9.5% |
+
+- **Zeus's d+2 is over half his damage**, and it lands 69% of the time it's thrown. It's the first move to check when his win rate looks high.
+- Bia's mid-range tools (f+2, f+3, d+2, u+2) land only 11–19% of the time.
+
+**Sweeps.** `--set` changes one profile, kit or rules value, and `--sweep` plays the batch once per value. Bia, 2,000 seeds each:
+
+- **Sidestep weight** (`bia.profile.neutral.sidestep`): Zeus wins 90.9% at 0, 92.5% at 10, 93.6% at 20 and 95.3% at 40. With her rating of 2, sidestepping only hurts her.
+- **Sidestep rating**, with her sidestep weight at 20: Zeus wins 93.6% at rating 2, 85.2% at 5 and 77.2% at 8. The rating decides whether the tool is worth using at all.
+- **Punish rate** 50 → 90: Zeus wins 93.2% → 91.6%. That's within the noise at 500 seeds.
+
+Not done yet: matchup grids (every kit × tier in one run, which needs AI profiles beyond Zeus and Bia), two-value sweeps, and anything beyond 1v1.
 
 ## How Notion maps to the schema
 
