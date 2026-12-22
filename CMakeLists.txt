@@ -38,7 +38,7 @@ function(unbounded_sanitize target)
 endfunction()
 
 # ---------- core ----------
-add_library(unbounded_core core/src/validator.cpp core/src/movement.cpp core/src/space.cpp core/src/ai.cpp core/src/batch.cpp)
+add_library(unbounded_core core/src/validator.cpp core/src/movement.cpp core/src/space.cpp core/src/ai.cpp core/src/batch.cpp core/src/highlight.cpp)
 target_include_directories(unbounded_core PUBLIC core/include)
 unbounded_warnings(unbounded_core)
 unbounded_sanitize(unbounded_core)
@@ -82,6 +82,12 @@ target_link_libraries(fight-archetypes PRIVATE unbounded_io Threads::Threads)
 unbounded_warnings(fight-archetypes)
 unbounded_sanitize(fight-archetypes)
 
+# Picks the fights worth watching from many seeds.
+add_executable(fight-highlights cli/highlights.cpp)
+target_link_libraries(fight-highlights PRIVATE unbounded_io Threads::Threads)
+unbounded_warnings(fight-highlights)
+unbounded_sanitize(fight-highlights)
+
 add_executable(movement-report cli/movement_report.cpp)
 target_link_libraries(movement-report PRIVATE unbounded_io)
 unbounded_warnings(movement-report)
@@ -94,7 +100,7 @@ if(BUILD_TESTING)
   target_include_directories(catch2_main SYSTEM PUBLIC third_party)
   unbounded_sanitize(catch2_main)
 
-  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp tests/play_test.cpp tests/batch_test.cpp tests/archetype_test.cpp tests/parry_test.cpp)
+  add_executable(unbounded_tests tests/helpers.cpp tests/error_classes_test.cpp tests/mobs_and_states_test.cpp tests/real_fight_test.cpp tests/core_test.cpp tests/space_test.cpp tests/run_forward_test.cpp tests/multi_fighter_test.cpp tests/play_test.cpp tests/batch_test.cpp tests/archetype_test.cpp tests/parry_test.cpp tests/highlight_test.cpp)
   target_link_libraries(unbounded_tests PRIVATE unbounded_io catch2_main)
   target_compile_definitions(unbounded_tests PRIVATE UNBOUNDED_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
   unbounded_warnings(unbounded_tests)

@@ -27,6 +27,8 @@ build-rel/fight-batch --matchup zeus:1 bia:2 --seeds 2000 --sweep bia.movement.r
 build-rel/fight-batch --matchup zeus:1 bia:2 --set bia.profile.neutral.walk=30                         # one change, one run
 build-rel/fight-archetypes --seeds 3000                               # every roster kit × every archetype profile: does each kit play best as its own archetype?
 build-rel/fight-batch --matchup bia:2@brawler zeus:1@baseline --seeds 2000   # one kit played with an archetype profile
+build-rel/fight-highlights --matchup zeus:1 bia:2 --seeds 3000 --moves        # the most exciting fights, and the top one's animation list
+build-rel/fight-highlights --matchup zeus:1 bia:2 --emit picks                 # save them as self-contained fight files (fight-sim replays them)
 ```
 
 Exit code 0 = pass, 1 = illegal steps found, 2 = bad input.
@@ -39,7 +41,7 @@ The C++ engine replaced a TypeScript validator in December 2026. It was proven b
 | --- | --- |
 | `core/` | The rules library: typed structs in, report out. No JSON, no I/O, no `float`/`double` (a CMake test enforces this). Fractions such as 2.25× or 1.5 widths are fixed-point at 1/10000. `movement` derives each character's movement from baselines × lever ratings (two accelerations: burst and sustained). `space` holds maps, positions and the per-cell floor |
 | `io/` | The JSON boundary (nlohmann/json): loading fights, kits and rules, and writing the JSON, text and Markdown reports |
-| `cli/` | `fight-validate`, `fight-sim` (the same program, claims off and clock on by default), `fight-play` (one AI fight), `fight-batch` (many seeds, threaded), `movement-report` |
+| `cli/` | `fight-validate`, `fight-sim` (the same program, claims off and clock on by default), `fight-play` (one AI fight), `fight-batch` (many seeds, threaded), `fight-highlights` (scores fights for excitement and saves the best), `movement-report` |
 | `tests/` | Catch2. Ports of the original TypeScript tests, plus fixed-point, determinism and rule-decision tests |
 | `tools/` | Golden-report and no-floats checks (run by ctest) |
 | `fixtures/` | AI profiles (`profiles/`); universal rules (including the provisional `space` baselines); Zeus, Bia, Kronus and Wraith kits; four map drafts (Greek Arena, the labour site, the ruined Parthenon, the Ashen Valley); five fights from Notion (Zeus vs. Kronus is choreographed in the sim and pinned on `--clock`; the crown fight and Zeus vs. Zelus are encoded from their approved tables) |

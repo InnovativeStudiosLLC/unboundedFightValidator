@@ -956,10 +956,9 @@ Json stepToJson(const Step& s) {
   o["input"] = s.input;
   if (s.target) o["target"] = *s.target;
   if (s.interrupts) o["interrupts"] = true;
-  if (s.outcome) {
-    static const char* names[] = {"hit", "block", "perfect-guard", "whiff", "absorbed", "interrupted", "clash", "broken"};
-    o["outcome"] = names[static_cast<int>(*s.outcome)];
-  }
+  static const char* outcomes[] = {"hit", "block", "perfect-guard", "whiff", "absorbed", "interrupted", "clash", "broken"};
+  if (s.outcome) o["outcome"] = outcomes[static_cast<int>(*s.outcome)];
+  if (s.resolves) o["resolves"] = outcomes[static_cast<int>(*s.resolves)];
   if (s.conversion) o["conversion"] = true;
   if (s.breakFrame) o["breakFrame"] = *s.breakFrame;
   if (s.breakInput) o["breakInput"] = *s.breakInput;
