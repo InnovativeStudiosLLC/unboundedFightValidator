@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "page": "Move List Creation Guide, Step 4 (Quantify with MES)",
+    "url": "https://app.notion.com/p/2730596e1aaa80408ae0e47bd1ad1a18",
+    "edited": "2026-03-13"
+  },
+  "formula": {
+    "note": "From the guide, unchanged. startup: value / frames. active: value * ln(1 + frames). recovery: value / frames. range and propulsion: value * ln(1 + widths). damage: value * sqrt(damage). guard: value * guard damage. mechanic: value * pips. Limb damage scores 1 per point, but limbs aren't modelled.",
+    "startup": 20,
+    "active": 5,
+    "recovery": 15,
+    "range": 10,
+    "propulsion": 8,
+    "damage": 6,
+    "guard": 0.5,
+    "mechanic": 2
+  },
+  "complexityTax": {
+    "perCategory": 0.05,
+    "provisional": true,
+    "note": "The guide says each extra property adds about 5% tax, but its formula has lost the term (it reads FinalScore = sum of scores). Read here as sum / (1 + 0.05 * (categories scored - 1))."
+  },
+  "propulsion": {
+    "provisional": true,
+    "note": "The guide wants a normalized force and gives no table. In widths, by hit state; a move's carry is added. A move with no hit state uses its character's pushback.",
+    "launch": 3,
+    "groundBounce": 2.5,
+    "hardKD": 2,
+    "softKD": 1,
+    "crumple": 0.5,
+    "stagger": 0.5,
+    "latch": 0
+  },
+  "mechanicPip": {
+    "provisional": true,
+    "note": "How much of a resource counts as one pip. Unlisted resources: 1.",
+    "gauge": 5
+  },
+  "counterHitSkill": {
+    "value": 0.5,
+    "provisional": true,
+    "note": "The guide's skill modifier runs 0.5 to 1.0, lower when harder to trigger. Kits give a counter-hit state, not extra damage or frames, so the score is (propulsion of the counter-hit state - propulsion of the normal one) * this."
+  },
+  "effects": {
+    "note": "armour and wall are the guide's example values. The rest are provisional.",
+    "armour": 4,
+    "wall": 5,
+    "evasive": 4,
+    "crumple": 3,
+    "stagger": 2,
+    "condition": 3,
+    "drain": 3,
+    "provisional": ["evasive", "crumple", "stagger", "condition", "drain"]
+  },
+  "outlierStdDevs": 1.5
+}

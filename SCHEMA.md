@@ -314,6 +314,30 @@ An untagged strike against a filtered parry is caught, with a RULE_UNDEFINED war
 
 Parries that miss on the window, range or filter count in the provisional list (`ai.parry: …`).
 
+## 3h. MES: Move Effectiveness Score (2026-12-28)
+
+`fight-mes [<kit>:<tier> …] [--roster fixtures/roster.json] [--json] [--root <repo>]` scores every move a kit has at a tier, with the formulas in Notion's Move List Creation Guide (Step 4). It prints Markdown for a character's MES Evaluation page. `fight-batch` shows the same score next to each move's simulated damage (text output only, so `--json` totals don't change). The engine and the AI never read it.
+
+| Part | Formula | From the kit |
+| --- | --- | --- |
+| Startup | 20 / frames | `startup` |
+| Active | 5 · ln(1 + frames) | `rules.clock.activeFrames`; `catchWindow` for a parry |
+| Recovery | 15 / frames | `whiffRecovery`, else `recovery`, else `landing`, else the clock default |
+| Range | 10 · ln(1 + widths) | the move's reach at that tier |
+| Propulsion | 8 · ln(1 + widths) | a value per hit state, else the character's pushback; plus `carry` |
+| Damage | 6 · √damage | `damage` (base value; resource bonuses aren't counted) |
+| Guard | 0.5 · guard damage | `guardDamage` |
+| Mechanic | 2 · pips | `onHitGain`, else the resource's `hit` event |
+| Counter-hit | the extra propulsion of `counterHitState` × skill | |
+| Effects | a value each | `armour`, `wall`, `evasive`, `drain`, `appliesOnHit`, `inflicts`, crumple, stagger |
+
+The total is the sum divided by 1 + 5% per category after the first. Coefficients and every provisional value are in `fixtures/rules/mes.json`.
+
+- The average covers strikes and throws. Parries are scored but left out. Stances, movement and respawns aren't scored.
+- An outlier is 1.5 standard deviations from its own kit's average.
+- Kit values a formula wanted and didn't get are named in the Notes column and score 0. Default recovery is counted under the table.
+- Limb damage, punish bonuses and side/back-hit bonuses are in the guide but not in the kits.
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:
