@@ -206,6 +206,7 @@ class Player {
   bool inReach(const MoveOption& m, const std::string& att, const std::string& def) { return gap(att, def) <= m.reach || gap(att, def) == 0; }
 
   void emit(Step s) {
+    if (s.actor && s.input != "—" && gone(*s.actor)) return;  // a seed or Wither took them down first
     s.n = static_cast<Int>(steps_.size() + 1);
     steps_.push_back(s);
     Int before[2];
@@ -251,6 +252,7 @@ class Player {
       if (o.kind == "throw" && !allowThrows) continue;
       if (o.airTargetOnly && !targetAirborne) continue;
       if (grounded && !o.hitsGrounded) continue;
+      if (!grounded && o.downedOnly) continue;
       if (o.startup > window) continue;
       if (gapAfter > 0 && gapAfter > o.reach) continue;
       Int score = o.damage.value_or(0) * 100;
@@ -292,7 +294,7 @@ class Player {
       std::vector<const MoveOption*> cands;
       std::vector<Int> mw;
       for (const auto& o : opts) {
-        if (o.kind != kind || o.airTargetOnly) continue;
+        if (o.kind != kind || o.airTargetOnly || o.downedOnly) continue;
         if (kind != "parry" && !inReach(o, me, them)) continue;  // a player picks what reaches
         const Int wi = moveWeight(*p, o);
         if (wi <= 0) continue;
@@ -455,7 +457,8 @@ class Player {
     const FighterView v = session_.view(me);
     const Int g = gap(me, them);
     move(me, g > 0 && g - v.forwardDash >= 2 * rules_.movementBaseline.bodyRadius ? "dash" : "walk in", them);
-    advFresh_ = false;
+    advFresh_ = session_.advOn(me, them) != 0;  // a dash can leave some of a big advantage (−20 on block)
+    advGuarantees_ = false;
   }
 
   // ---------- oki (Tekken) ----------
@@ -465,6 +468,13 @@ class Player {
   //   side roll  — every attack is linear, so everything whiffs
   //   rise / quick-rise — up and guarding: strikes are blocked, a throw lands (breakable)
   void oki(const std::string& att, const std::string& def, const FighterView& dv) {
+    if (dv.pinned) {
+      // Pinned by a body seed: turn the season while it's in them, so it bursts as thorns (never left to bloom).
+      if (session_.view(att).canTurn) { hit("ai.pin: a pinned fighter's seed is turned to thorns"); move(att, "R1", def); }
+      else { Step w = stepFor(def, "—", att); w.target.reset(); w.wait = 10; emit(std::move(w)); }
+      advFresh_ = false;
+      return;
+    }
     hit("ai.oki: Tekken-style wake-up guess (stay down, rolls, rise) against ground hit, meaty, throw or wait");
     const Profile* pd = profile(def);
     const Profile* pa = profile(att);
@@ -483,6 +493,7 @@ class Player {
     const MoveOption* meaty = nullptr;
     const MoveOption* thr = nullptr;
     for (const auto& o : opts) {
+      if (o.downedOnly) continue;
       if (o.kind == "strike" && !o.airTargetOnly && g <= o.reach && (!meaty || o.damage.value_or(0) > meaty->damage.value_or(0))) meaty = &o;
       if (o.kind == "throw" && g <= o.reach && (!thr || o.damage.value_or(0) > thr->damage.value_or(0))) thr = &o;
     }
@@ -543,7 +554,8 @@ class Player {
         else if (c.intent == Intent::Stance) { enterStance(me, c, them); any = true; }
       }
       if (!any) walkIn(inGuardingStance(a) && !inGuardingStance(b) ? b : a, inGuardingStance(a) && !inGuardingStance(b) ? a : b);  // both block: someone has to move (not out of a stance)
-      advFresh_ = false;
+      advFresh_ = session_.advOn(a, b) != 0;  // what movement didn't use up
+      advGuarantees_ = false;
       return;
     }
     // Both parry: both whiff; nobody punishes in time.
@@ -743,7 +755,10 @@ class Player {
 
   // A throw connects on someone who isn't attacking: they may break it. The break frame sets the
   // advantage (frame 12 is 0/0), and the button has to be right.
+  // A seed or Wither can take a fighter down before the attack aimed at them lands.
+  bool gone(const std::string& id) { const FighterView v = session_.view(id); return v.snap.ko || v.bodiless; }
   void throwLands(const std::string& att, const MoveOption& m, const std::string& def, Step& s) {
+    if (gone(def)) return;
     (void)att;
     const Profile* p = profile(def);
     s.outcome = Outcome::Hit;
@@ -769,6 +784,7 @@ class Player {
   }
 
   void land(const std::string& att, const Choice& c, const std::string& def) {
+    if (gone(def)) return;
     Step s = stepFor(att, c.move->input, def);
     s.outcome = Outcome::Hit;
     floorFor(s, *c.move);

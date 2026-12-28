@@ -120,6 +120,9 @@ struct Stack { Int n = 0; std::string by; Int dormant = 0; };  // dormant ≤ n;
 struct CitationMark { std::string input, by; Int at = 0; };
 struct ZoneIn { std::string id, by, name; Int until = 0, percent = 0, acc = 0; };
 
+struct Seed { Int serial = 0; bool body = false; std::string on; Int at = 0; bool lasting = false; };  // `on`: whoever it's in, or at whose feet
+struct WitherOn { Int n = 0, until = 0, acc = 0; std::string by; };
+
 struct F {
   std::string id, name, group;
   const Kit* kit = nullptr;
@@ -163,6 +166,10 @@ struct F {
   std::optional<Int> numbUntil;         // clock: Numb expiry
   std::optional<std::string> downedBy;  // the terminal state that put them down (quick-rise check)
   OrderedMap<Int> distVs;               // 1-D distance: mm to each opponent (fight.distance on)
+  // seasons and seeds
+  std::vector<Seed> seeds;              // planted by this fighter, oldest first
+  std::optional<Int> pin;               // the serial of the body seed pinning this fighter
+  std::optional<WitherOn> wither;
 };
 
 struct Attack {
@@ -252,6 +259,10 @@ class Validator {
       if (f->vulnerable->state == "downed" && f->downedBy)
         if (const Terminal* t = rules_.terminal.find(*f->downedBy); t && t->quickRise) v.quickRise = "quick-rise";
     }
+    v.pinned = f->pin.has_value();
+    if (const StateRule* sr = f->vulnerable ? rules_.states.find(f->vulnerable->state) : nullptr; sr && sr->followUpFrames && v.window)
+      v.window = std::min(*v.window, *sr->followUpFrames);
+    if (const Season* s = seasonOf(*f)) v.canTurn = canTurn(*f) && s;
     v.sidestepEvade = f->move.sidestep.clearFrame.value_or(f->move.sidestep.frames);
     v.forwardDash = f->conditions.has("Spent") ? f->move.spentForwardDash.distance : f->move.forwardDash.distance;
     // A dash that tips the fighter into Spent covers the Spent distance (the condition lands first).
@@ -267,6 +278,7 @@ class Validator {
     F* fp = fighter(id);
     if (!fp || fp->ko || fp->bodiless) return out;
     F& f = *fp;
+    if (f.kit->cycle) { setups(f, out); return out; }
     for (const Move& m : f.kit->moves) {
       if (m.kind != "state" || m.tier > f.tier) continue;
       std::string sid;
@@ -295,7 +307,7 @@ class Validator {
     std::set<std::string> seen;
     for (const Move& m : f.kit->moves) {
       if (m.kind != "strike" && m.kind != "throw" && m.kind != "parry") continue;
-      if (m.tier > f.tier || seen.count(m.input)) continue;
+      if (m.tier > f.tier || seen.count(m.input) || m.behindOnly) continue;
       bool ok = true;
       for (const auto& r : m.requirements) {
         if (r.type == Requirement::Type::Bodiless) ok = false;
@@ -316,6 +328,9 @@ class Validator {
       o.onBlock = m.onBlock;
       o.onHit = m.onHit;
       o.damage = m.damage;
+      o.downedOnly = m.downedOnly;
+      if (m.seedBonus) o.damage = m.damage.value_or(0) + m.seedBonus * static_cast<Int>(f.seeds.size());
+      if (m.hasHitEffect("pin")) if (const Season* n = nextSeason(f)) o.damage = n->burst.damage;  // turned while it's in them
       o.hitState = m.hitState;
       o.counterHitState = m.counterHitState;
       o.airTargetOnly = m.airTargetOnly;
@@ -567,6 +582,12 @@ class Validator {
     if (f.citation) s.marks.push_back("Citation on " + f.citation->input);
     for (const auto& z : f.zones) s.marks.push_back("in " + z.name);
     if (f.noRest) s.marks.push_back(*f.noRest + " (no rest)");
+    if (!f.seeds.empty()) {
+      Int body = 0;
+      for (const auto& sd : f.seeds) body += sd.body ? 1 : 0;
+      s.marks.push_back("seeds: " + std::to_string(static_cast<Int>(f.seeds.size()) - body) + " floor, " + std::to_string(body) + " body");
+    }
+    if (f.pin) s.marks.push_back("Pinned");
     if (!f.present) s.marks.push_back("not yet in the fight");
     return s;
   }
@@ -687,7 +708,8 @@ class Validator {
     }
     return 1;
   }
-  void addCondition(F& target, const std::string& name, std::vector<std::string>& result) {
+  void addCondition(F& target, const std::string& name, std::vector<std::string>& result, const std::string& by = "") {
+    if (name == "Wither") { placeWither(target, by, result); return; }
     spendDoubler(target, name, result);
     target.conditions.add(name);
     if (opts_.clock) if (const ConditionRule* cr = condRule(name); cr && cr->frames) target.numbUntil = now_ + *cr->frames;
@@ -972,6 +994,8 @@ class Validator {
         if (F* f = fighter(ev.fighter)) { f->tier = ev.tier; result.push_back(f->name + " → Tier " + std::to_string(ev.tier)); }
       } else if (ev.type == "note") {
         result.push_back(ev.reason);
+      } else if (ev.type == "stepOnSeed") {
+        if (F* f = fighter(ev.fighter)) stepOnSeed(*f, result, true);
       } else if (ev.type == "zoneTick") {
         // Untimed only: the choreography says how much guard a zone took this beat. The clock computes it instead.
         F* f = fighter(ev.fighter);
@@ -1016,6 +1040,8 @@ class Validator {
         else if (k == "exhaustion") actual = num(f.exhaustion);
         else if (k == "tier") actual = num(f.tier);
         else if (k == "ko") actual = boolean(f.ko);
+        else if (k == "seeds") actual = num(static_cast<Int>(f.seeds.size()));
+        else if (k == "pinned") actual = boolean(f.pin.has_value());
         else if (k == "inState") {
           if (!f.inStates.has(jsString(v))) {
             const std::string cur = join(f.inStates.items(), ", ");
@@ -1130,6 +1156,25 @@ class Validator {
       ++now_;
       for (auto& [id, f] : fighters_) {
         if (f.ko) continue;
+        if (f.kit->cycle) {
+          const Cycle& c = *f.kit->cycle;
+          for (std::size_t k = 0; k < f.seeds.size();) {
+            const Int age = now_ - f.seeds[k].at;
+            if (f.seeds[k].body && age >= c.bodyFrames) { burst(f, k, notes); continue; }
+            if (!f.seeds[k].body && age >= c.floorFrames) { f.seeds.erase(f.seeds.begin() + static_cast<std::ptrdiff_t>(k)); notes.push_back("a floor seed withers (" + std::to_string(c.floorFrames) + "f)"); continue; }
+            ++k;
+          }
+        }
+        if (f.wither) {
+          const ConditionRule* cr = condRule("Wither");
+          f.wither->acc += f.wither->n * (cr ? cr->healthPerSecond : 0);
+          Int lost = 0;
+          while (f.wither->acc >= 60) { f.wither->acc -= 60; ++lost; }
+          const bool over = now_ >= f.wither->until;
+          if (over) { f.wither.reset(); f.conditions.erase("Wither"); notes.push_back(f.name + "'s Wither wears off"); }
+          if (lost) { notes.push_back(f.name + " −" + std::to_string(lost) + " (Wither)"); hurt(f, lost, notes); }
+          if (f.ko || f.bodiless) continue;
+        }
         if (f.haltedUntil) {
           if (now_ < *f.haltedUntil) continue;
           f.haltedUntil.reset();
@@ -1297,6 +1342,165 @@ class Validator {
     else if (!c.why.empty()) warnOnce("parry-untagged-" + sm.input, IssueCode::RULE_UNDEFINED, loc, theirs.token + " " + c.why + "; " + mine.token + " catches it (provisional).");
   }
 
+  // ---------- seasons and seeds ----------
+  const Season* seasonOf(const F& f) const {
+    if (!f.kit->cycle) return nullptr;
+    for (const auto& s : f.kit->cycle->seasons) if (f.inStates.has(s.id)) return &s;
+    return nullptr;
+  }
+  const Season* nextSeason(const F& f) const {
+    const Season* cur = seasonOf(f);
+    if (!cur) return nullptr;
+    std::vector<const Season*> open;
+    for (const auto& s : f.kit->cycle->seasons) if (s.minTier <= f.tier) open.push_back(&s);
+    for (std::size_t i = 0; i < open.size(); ++i) if (open[i] == cur) return open[(i + 1) % open.size()];
+    return nullptr;
+  }
+  bool canTurn(const F& f) const { return f.kit->cycle && f.guard >= f.kit->cycle->guardCost; }
+  // What dies with a body: Wither, a pin, and the seeds planted in it.
+  void clearBody(F& f) {
+    f.wither.reset();
+    f.conditions.erase("Wither");
+    f.pin.reset();
+    for (auto& [id, o] : fighters_)
+      o.seeds.erase(std::remove_if(o.seeds.begin(), o.seeds.end(), [&](const Seed& s) { return s.body && s.on == f.id; }), o.seeds.end());
+  }
+  // Health lost to something that isn't a hit: a seed, Wither, a state's own drain.
+  void hurt(F& f, Int dmg, std::vector<std::string>& out) {
+    if (dmg <= 0 || f.ko || f.bodiless || f.kit->koByHits) return;
+    f.health = std::max<Int>(0, f.health - dmg);
+    if (f.health > 0) return;
+    f.vulnerable.reset();
+    if (f.kit->respawn && f.tier >= f.kit->respawn->minTier) { f.bodiless = true; out.push_back(f.name + " is bodiless"); }
+    else { koFighter(f, "the clock"); out.push_back(f.name + " down"); }
+    clearBody(f);
+  }
+  void placeWither(F& target, const std::string& by, std::vector<std::string>& out) {
+    const ConditionRule* cr = condRule("Wither");
+    F* src = fighter(by);
+    if (!cr || !src || target.bodiless || target.ko) return;
+    const Int amount = spendDoubler(target, "Wither", out);
+    const Int max = 1;  // one stack through Tier 6
+    if (!target.wither) target.wither = WitherOn{};
+    WitherOn& w = *target.wither;
+    w.by = by;
+    w.n = std::min(max, w.n + amount);
+    w.until = now_ + cr->lastsFrames;
+    target.conditions.add("Wither");
+    out.push_back(target.name + ": Wither" + (max > 1 ? " " + std::to_string(w.n) : ""));
+  }
+  // One of `owner`'s seeds bursts, as the season it is now.
+  void burst(F& owner, std::size_t i, std::vector<std::string>& out) {
+    const Seed s = owner.seeds[i];
+    owner.seeds.erase(owner.seeds.begin() + static_cast<std::ptrdiff_t>(i));
+    F* t = fighter(s.on);
+    const Season* now = seasonOf(owner);
+    if (!t || !now) return;
+    if (t->pin == s.serial) { t->pin.reset(); out.push_back(t->name + " is no longer pinned"); }
+    const SeedBurst& b = now->burst;
+    const std::string what = std::string(s.body ? "body" : "floor") + " seed ";
+    if (t->ko || t->bodiless || owner.tier < b.minTier) { out.push_back(what + "withers"); return; }
+    if (b.heal || b.guardHeal) {
+      const Int h = t->health, g = t->guard;
+      t->health = std::min(t->kit->healthMax, h + b.heal);
+      t->guard = std::min(t->kit->guardMax, g + b.guardHeal);
+      out.push_back(what + "blooms: " + t->name + " +" + std::to_string(t->health - h) + " health, +" + std::to_string(t->guard - g) + " guard");
+      return;
+    }
+    if (!s.body && (t->guarding || stanceWith(*t, &KitState::guarding))) {
+      out.push_back(what + "bursts, blocked");
+      loseGuard(*t, b.guardDamage, out);
+      return;
+    }
+    out.push_back(what + "bursts on " + t->name + " for " + std::to_string(b.damage));
+    hurt(*t, b.damage, out);
+  }
+  void burstAll(F& owner, bool bodyOnly, const F* on, std::vector<std::string>& out) {
+    for (std::size_t i = 0; i < owner.seeds.size();) {
+      const Seed& s = owner.seeds[i];
+      if ((bodyOnly && !s.body) || (on && s.on != on->id)) { ++i; continue; }
+      burst(owner, i, out);
+    }
+  }
+  void plant(F& owner, F& target, bool body, Int at, std::vector<std::string>& out) {
+    const Cycle& c = *owner.kit->cycle;
+    if (static_cast<Int>(owner.seeds.size()) >= c.seedCap) {
+      const Int gone = owner.seeds.front().serial;
+      for (auto& [id, f] : fighters_) if (f.pin == gone) f.pin.reset();
+      owner.seeds.erase(owner.seeds.begin());
+      out.push_back("the oldest seed withers (cap " + std::to_string(c.seedCap) + ")");
+    }
+    owner.seeds.push_back(Seed{nextSerial_++, body, target.id, at});
+    out.push_back(std::string(body ? "body seed in " : "floor seed at the feet of ") + target.name + " (" + std::to_string(owner.seeds.size()) + "/" + std::to_string(c.seedCap) + ")");
+  }
+  void turnSeason(F& f, const Loc& loc, std::vector<std::string>& out) {
+    const Season* cur = seasonOf(f);
+    const Season* next = nextSeason(f);
+    if (!cur || !next) { err(IssueCode::REQUIREMENT_UNMET, loc, f.name + " has no season to turn."); return; }
+    const Cycle& c = *f.kit->cycle;
+    if (f.guard < c.guardCost) { err(IssueCode::RESOURCE_BELOW_COST, loc, "A turn costs " + std::to_string(c.guardCost) + " guard; " + f.name + " has " + std::to_string(f.guard) + "."); return; }
+    f.guard -= c.guardCost;
+    addExh(f, c.exhaustion);
+    collapseCheck(f);
+    const std::string from = cur->id;
+    f.inStates.erase(from);
+    f.inStates.add(next->id);
+    out.push_back("the season turns: " + stateName(f, from) + " → " + stateName(f, next->id) + " (−" + std::to_string(c.guardCost) + " guard)");
+    for (std::size_t i = 0; i < f.seeds.size();) {  // body seeds burst on a turn, except Harvest Claim's
+      if (f.seeds[i].body && !f.seeds[i].lasting) burst(f, i, out);
+      else ++i;
+    }
+    if (from == c.dormantIn && f.tier < c.persistTier) {
+      for (std::size_t i = 0; i < f.seeds.size();) { if (!f.seeds[i].body) burst(f, i, out); else ++i; }
+    }
+    else if (from == c.dormantIn) {
+      Int live = 0;
+      for (const auto& s : f.seeds) if (!s.body) ++live;
+      if (live) out.push_back(std::to_string(live) + " floor seed(s) go live");
+    }
+  }
+  // An opponent's grounded step onto a live seed. No positions: any walk, dash, roll or sidestep by
+  // the fighter it was planted under finds one (provisional). A jump or Sky Step doesn't.
+  void stepOnSeed(F& walker, std::vector<std::string>& out, bool forced = false) {
+    if (walker.airborne && !forced) return;
+    for (auto& [id, o] : fighters_) {
+      if (o.group == walker.group || !o.kit->cycle || o.tier < o.kit->cycle->persistTier) continue;
+      const Season* s = seasonOf(o);
+      if (!s || s->id == o.kit->cycle->dormantIn) continue;
+      for (std::size_t i = 0; i < o.seeds.size(); ++i) {
+        if (o.seeds[i].body || o.seeds[i].on != walker.id) continue;
+        if (opts_.clock && now_ - o.seeds[i].at < o.kit->cycle->armFrames) continue;
+        burst(o, i, out);
+        return;
+      }
+    }
+  }
+  // The one setup worth doing now, for the AI (provisional policy): plant until the cap, turn when
+  // the season has nothing left.
+  void setups(F& f, std::vector<MoveOption>& out) {
+    const Season* s = seasonOf(f);
+    if (!s) return;
+    const Int floor = static_cast<Int>(f.seeds.size());
+    auto offer = [&](const char* effect) {
+      for (const Move& m : f.kit->moves) {
+        if (m.kind != "state" || m.tier > f.tier || !m.hasEffect(effect) || m.input.substr(0, 2) == "f+") continue;
+        bool ok = true;
+        for (const auto& r : m.requirements) if (reqFailure(r, f)) ok = false;
+        if (!ok) continue;
+        MoveOption o;
+        o.input = m.input;
+        o.kind = std::string("state:") + effect;
+        o.startup = startupOf(m, f).total.value_or(0);
+        out.push_back(std::move(o));
+        return true;
+      }
+      return false;
+    };
+    if (floor < f.kit->cycle->seedCap && offer("plantSeed")) return;
+    const bool keep = floor > 0 && s->id != f.kit->cycle->dormantIn;  // a live garden: stay and use it
+    if (!keep && f.guard >= f.kit->cycle->guardCost + 10 && canTurn(f)) offer("turnSeason");
+  }
+
   void applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, std::vector<std::string>& result, bool fromDefender = false);
 
   void setVulnerableFromState(F& def, const std::string& state) {
@@ -1367,6 +1571,17 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
     else if (att.move.pushback > 0 && outcome != Outcome::Absorbed) setGap(att, def, g + att.move.pushback);  // armour moves through the hit
   }
 
+  if (move.behindOnly && contact && !a.step->fromBehind) err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " only works from behind.");
+  if (move.downedOnly && contact && !downed) err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " only hits a downed fighter.");
+  // Θερισμός takes every seed in its arc, hit or not. No positions: the arc covers them all (provisional).
+  Int harvested = 0;
+  if (move.seedBonus && outcome != Outcome::Interrupted && outcome != Outcome::Clash && !att.seeds.empty()) {
+    harvested = static_cast<Int>(att.seeds.size());
+    for (auto& [id, f] : fighters_) if (f.pin) for (const auto& s : att.seeds) if (f.pin && *f.pin == s.serial) f.pin.reset();
+    att.seeds.clear();
+    result.push_back(a.token + " takes " + std::to_string(harvested) + " seed(s)");
+  }
+
   const std::optional<Int> blockAdv = move.onBlock ? std::optional<Int>(*move.onBlock - a.recoveryPenalty) : std::nullopt;
 
   switch (outcome) {
@@ -1421,7 +1636,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       if (outcome == Outcome::Block) {
         if (!move.guardDamage)
           warnOnce("gd-" + att.kit->id + "-" + a.token, IssueCode::RULE_UNDEFINED, loc, att.kit->character + " " + a.token + " has no guard damage value (treated as 0).");
-        def.guard -= move.guardDamage.value_or(0);
+        if (!(move.kind == "strike" && stanceWith(def, &KitState::blocksFree))) def.guard -= move.guardDamage.value_or(0);
         if (const KitState* k = stanceWith(def, &KitState::reflectGuardOnBlock); k && move.kind == "strike" && move.guardDamage.value_or(0) > 0) {
           att.guard = std::max<Int>(0, att.guard - *move.guardDamage);
           result.push_back(k->name + " returns " + std::to_string(*move.guardDamage) + " guard damage to " + att.name);
@@ -1484,6 +1699,9 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       if (v && v->window && a.startup && *a.startup > *v->window && hit) {
         err(IssueCode::WINDOW_MISS, loc, a.token + " (" + std::to_string(*a.startup) + "f) doesn't fit " + def.name + "'s " + v->state + " window (~" + std::to_string(*v->window) + "f).");
       }
+      if (const StateRule* sr = v ? rules_.states.find(v->state) : nullptr; sr && sr->followUpFrames && a.startup && *a.startup > *sr->followUpFrames && converting)
+        err(IssueCode::WINDOW_MISS, loc, a.token + " (" + std::to_string(*a.startup) + "f) lands after " + def.name + "'s " + v->state + ": the attacker has about " +
+                                             std::to_string(*sr->followUpFrames) + "f left once they've recovered.");
       if (v && v->outOfRange && hit) {
         err(IssueCode::WINDOW_MISS, loc, a.token + " can't reach " + def.name + "'s " + v->state + ": " + *v->outOfRange + ".");
       }
@@ -1492,6 +1710,8 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
         warnOnce("dmg-" + att.kit->id + "-" + a.token, IssueCode::RULE_UNDEFINED, loc, att.kit->character + " " + a.token + " has no damage value (treated as 0).");
         dmg = 0;
       } else dmg = *move.damage;
+      dmg += harvested * move.seedBonus;
+      if (move.witheredBonus && def.wither) dmg += move.witheredBonus;
       // Damage in fixed point: raw / kScale is the damage before rounding.
       Int dmgRaw = dmg * Fixed::kScale;
       if (move.damagePerResource && hit) {
@@ -1546,7 +1766,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
           if (!inf.inputs.empty() && std::find(inf.inputs.begin(), inf.inputs.end(), a.token) == inf.inputs.end()) continue;
           placeStacks(att, def, inf, inf.amount, later);
         }
-        if (truthy(move.appliesOnHit)) addCondition(def, *move.appliesOnHit, later);
+        if (truthy(move.appliesOnHit)) addCondition(def, *move.appliesOnHit, later, att.id);
         // Hitting the placer while any of their stacks is active clears every one of them (Burden).
         for (const auto& inf : def.kit->inflicts) {
           if (!inf.clearsWhenSourceHit) continue;
@@ -1592,6 +1812,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       if (!kb && def.health <= 0 && !wasDown) {
         def.health = 0;
         def.vulnerable.reset();
+        clearBody(def);
         if (def.kit->respawn && def.tier >= def.kit->respawn->minTier) { def.bodiless = true; result.push_back(def.name + " is bodiless"); }
         else { koFighter(def, "#" + stepOrUndefined(loc)); result.push_back(def.name + " down"); }
       }
@@ -1600,6 +1821,13 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       def.airborne = false; def.airUsed = false; def.rebound = false; def.landingDue.reset();
       if (!koNow) def.vulnerable.reset();
       const std::optional<Env>& env = a.step->env;
+      if (hit && att.kit->cycle && move.hasHitEffect("burstBodySeeds")) burstAll(att, true, &def, result);
+      if (hit && att.kit->cycle && !def.ko && !def.bodiless) {
+        if (move.hasHitEffect("floorSeed")) plant(att, def, false, now_, result);
+        if (move.hasHitEffect("bodySeed")) plant(att, def, true, now_ + a.startup.value_or(0), result);
+        if (move.hasHitEffect("lastingSeed")) { plant(att, def, true, now_ + a.startup.value_or(0), result); att.seeds.back().lasting = true; }
+        if (move.hasHitEffect("pin")) { def.pin = att.seeds.back().serial; result.push_back(def.name + " is Pinned"); }
+      }
       std::optional<std::string> state;
       std::optional<RangeGate> splatRange;
       if (!hit) {
@@ -1703,6 +1931,7 @@ void Validator::begin() {
       f.exhaustion = entry.start.exhaustion;
       for (const auto& c : entry.start.conditions) f.conditions.add(c);
       f.present = entry.start.present;
+      if (kit->cycle && f.tier >= kit->cycle->seasons.front().minTier) f.inStates.add(kit->cycle->seasons.front().id);
       updateStage(f);
       fighters_.set(id, std::move(f));
     }
@@ -1935,7 +2164,11 @@ void Validator::step(const Step& step) {
       if (token == "quick-rise" && wasDowned && !rules_.groundHitInputs.empty() && actor.downedBy)
         if (const Terminal* t = rules_.terminal.find(*actor.downedBy); t && !t->quickRise)
           err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " can't quick-rise from a " + *actor.downedBy + ".");
+      if (actor.pin && (mv->moves || token == "rise" || token == "quick-rise" || token == "recover"))
+        err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is Pinned and can't rise until the seed bursts.");
       if (mv->moves) {
+        stepOnSeed(actor, result);
+        if (actor.ko || actor.bodiless) break;  // the seed killed them mid-step: the rest of the input never happens
         moved(actor, result);
         // Movement takes time: advantage shrinks by the frames it takes (it never flips sign).
         const Int frames = movementFrames(*mv, token, actor, loc);
@@ -1966,6 +2199,7 @@ void Validator::step(const Step& step) {
         }
       }
       if (mv->guarding) actor.guarding = true;
+      if (mv->falls) { actor.vulnerable = Vuln{"downed", std::nullopt, false, std::nullopt}; actor.downedBy = "softKD"; result.push_back("falls, downed"); }
       if (token != "—" && token != "guard" && actor.airborne) { actor.airborne = false; actor.airUsed = false; actor.rebound = false; }
       continue;
     }
@@ -2026,6 +2260,7 @@ void Validator::step(const Step& step) {
       if (const ConditionRule* cr = condRule(*by); cr && cr->clearsOnUse) { actor.conditions.erase(*by); actor.numbUntil.reset(); result.push_back(*by + " clears"); }
       continue;
     }
+    if (actor.pin) err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is Pinned and can't act until the seed bursts.");
     const OrderedSet statesAtStart = actor.inStates;
     // costs: base, state override, state per-use
     OrderedMap<Int> cost = move.cost;
@@ -2096,12 +2331,18 @@ void Validator::step(const Step& step) {
     const std::string modsText = su.mods.empty() ? std::string() : " (" + std::to_string(*su.base) + " base " + join(su.mods, ", ") + ")";
     if (enterAir || move.hasEffect("jump") || move.kind == "state" || move.kind == "movement") {
       actor.last = LastAct{token, std::nullopt};
-      if (opts_.clock) stepFrames += su.total ? *su.total : rules_.clock.stateMoveFrames;
+      if (opts_.clock) stepFrames += (su.total ? *su.total : rules_.clock.stateMoveFrames) + move.recovery.value_or(0);
       if (opts_.checkClaims && step.startup && tokens.back() == token && su.total && *su.total != *step.startup) {
         err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f, computed " + std::to_string(*su.total) + "f" + modsText + ".");
       }
       if (!entersState && !respawns && !targetedEffects(move)) result.push_back(token == "R1" && enterAir ? "Sky Step" : move.hasEffect("jump") ? "jumps" : token);
       if (targetedEffects(move)) stateEffects(actor, move, token, step, loc, result);
+      if (actor.kit->cycle) {
+        const bool garden = move.hasEffect("turnSeason") || move.hasEffect("plantSeed");
+        if (garden) { effort(actor); stepBusy_ = true; for (F* o : opponentsOf(actor)) resetAdv(actor, *o); }  // planting and turning interrupt rest and regen (provisional)
+        if (move.hasEffect("turnSeason")) turnSeason(actor, loc, result);
+        if (move.hasEffect("plantSeed")) if (const std::vector<F*> t = targetsOf(actor, step, loc); !t.empty()) plant(actor, *t.front(), false, now_ + su.total.value_or(0), result);
+      }
       continue;
     }
     const std::vector<F*> tgts = targetsOf(actor, step, loc);
@@ -2143,6 +2384,7 @@ void Validator::step(const Step& step) {
     }
   }
   actor.lastPG = false;
+  if (step.wait && opts_.clock) stepFrames += *step.wait;
 
   auto removePending = [&](Int serial) {
     pendings_.erase(std::remove_if(pendings_.begin(), pendings_.end(), [&](const Attack& x) { return x.serial == serial; }), pendings_.end());
@@ -2249,7 +2491,7 @@ void Validator::step(const Step& step) {
       result.push_back(attacks.front().token + " pending (" + (attacks.front().startup ? std::to_string(*attacks.front().startup) : "?") + "f), resolved later");
       actor.last = LastAct{attacks.front().token, std::nullopt};
     }
-  } else if (step.outcome && !tokenFailed && !(!errors_.empty() && errors_.back().step && *errors_.back().step == step.n)) {
+  } else if (step.outcome && !tokenFailed && !actor.bodiless && !actor.ko && !(!errors_.empty() && errors_.back().step && *errors_.back().step == step.n)) {
     err(IssueCode::REQUIREMENT_UNMET, loc, std::string("Step gives an outcome (") + outcomeName(*step.outcome) + ") but contains no attack.");
   }
   // "—" only settles the actor's own pending attack, so it keeps that attack as the last act (Μίμησις reads it).

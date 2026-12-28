@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 1,
+  "id": "zeus-leonidas-aspasia-vs-demeter",
+  "title": "Zeus, Leonidas & Aspasia vs. Demeter",
+  "no": 7,
+  "status": "DRAFT",
+  "draftNote": "Revised 2026-12-28, waiting on Jacob.",
+  "source": {
+    "url": "https://app.notion.com/p/3d90596e1aaa81b39cc8ffa56131c059",
+    "outcome": "Escape / No Contest"
+  },
+  "rules": "../rules/universal.json",
+  "roundMode": "phases",
+  "advantage": "perPair",
+  "fighters": [
+    {
+      "id": "zeus",
+      "kit": "../kits/zeus.json",
+      "tier": 1,
+      "group": "lakedaimon",
+      "start": {
+        "health": 8,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    },
+    {
+      "id": "leonidas",
+      "kit": "../kits/leonidas.json",
+      "tier": 2,
+      "group": "lakedaimon",
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    },
+    {
+      "id": "aspasia",
+      "kit": "../kits/aspasia.json",
+      "tier": 1,
+      "group": "lakedaimon",
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    },
+    {
+      "id": "demeter",
+      "kit": "../kits/demeter.json",
+      "tier": 6,
+      "group": "demeter",
+      "start": {
+        "health": 100,
+        "guard": 100,
+        "exhaustion": 0
+      }
+    }
+  ],
+  "arena": {
+    "name": "The agora, Lakedaimon",
+    "strata": [
+      {
+        "layer": 1,
+        "crackLimit": 3
+      }
+    ],
+    "sections": {
+      "agora": {
+        "layer": 1,
+        "cracks": 0
+      }
+    },
+    "walls": {}
+  },
+  "rounds": [
+    {
+      "name": "She Strips It",
+      "steps": [
+        {
+          "n": 1,
+          "actor": "demeter",
+          "input": "3",
+          "target": "zeus",
+          "outcome": "whiff",
+          "note": "Hoarfrost. Zeus sidesteps"
+        },
+        {
+          "n": 2,
+          "actor": "demeter",
+          "input": "3",
+          "target": "zeus",
+          "note": "Hoarfrost"
+        },
+        {
+          "n": 3,
+          "actor": "zeus",
+          "input": "R1",
+          "resolves": "whiff",
+          "resolvesFor": "demeter",
+          "note": "Sky Step over it"
+        },
+        {
+          "n": 4,
+          "actor": "zeus",
+          "input": "landing"
+        },
+        {
+          "n": 5,
+          "actor": "demeter",
+          "input": "3",
+          "target": "zeus",
+          "outcome": "whiff",
+          "note": "Sidestepped again",
+          "claims": {
+            "demeter": {
+              "exhaustion": 24
+            }
+          }
+        },
+        {
+          "n": 6,
+          "actor": "demeter",
+          "input": "R1",
+          "claims": {
+            "demeter": {
+              "guard": 90,
+              "exhaustion": 27,
+              "inState": "spring"
+            }
+          }
+        },
+        {
+          "n": 7,
+          "actor": "demeter",
+          "input": "3",
+          "target": "zeus",
+          "note": "Seed at his feet; he steps off"
+        },
+        {
+          "n": 8,
+          "actor": "demeter",
+          "input": "3",
+          "target": "zeus",
+          "note": "Seed at his feet; he steps off"
+        },
+        {
+          "n": 9,
+          "actor": "demeter",
+          "input": "3",
+          "target": "zeus",
+          "note": "Seed at his feet; he steps off"
+        },
+        {
+          "n": 10,
+          "actor": "demeter",
+          "input": "u+2",
+          "target": "zeus",
+          "claims": {
+            "demeter": {
+              "seeds": 3
+            }
+          }
+        },
+        {
+          "n": 11,
+          "actor": "zeus",
+          "input": "b+1",
+          "target": "demeter",
+          "interrupts": true,
+          "outcome": "hit",
+          "claims": {
+            "demeter": {
+              "exhaustion": 31,
+              "state": "crumple"
+            }
+          }
+        },
+        {
+          "n": 12,
+          "actor": "zeus",
+          "input": "u+2",
+          "target": "demeter",
+          "outcome": "hit",
+          "conversion": true,
+          "env": {
+            "terminal": "softKD"
+          },
+          "claims": {
+            "demeter": {
+              "health": 71
+            }
+          }
+        },
+        {
+          "n": 13,
+          "actor": "demeter",
+          "input": "quick-rise"
+        },
+        {
+          "n": 14,
+          "actor": "zeus",
+          "input": "b+1",
+          "target": "demeter",
+          "outcome": "whiff",
+          "note": "Her backstep beats his catch window",
+          "claims": {
+            "zeus": {
+              "exhaustion": 8
+            }
+          }
+        },
+        {
+          "n": 15,
+          "actor": "demeter",
+          "input": "b+2",
+          "target": "zeus"
+        },
+        {
+          "n": 16,
+          "actor": "leonidas",
+          "input": "3",
+          "target": "demeter",
+          "interrupts": true,
+          "outcome": "hit",
+          "claims": {
+            "demeter": {
+              "exhaustion": 35,
+              "state": "stagger"
+            }
+          }
+        },
+        {
+          "n": 17,
+          "actor": "leonidas",
+          "input": "2",
+          "target": "demeter",
+          "outcome": "hit",
+          "claims": {
+            "demeter": {
+              "health": 59
+            }
+          }
+        },
+        {
+          "n": 18,
+          "actor": "demeter",
+          "input": "f+R1",
+          "note": "Through Leonidas, behind him. The seeds go live",
+          "claims": {
+            "demeter": {
+              "guard": 83,
+              "exhaustion": 38,
+              "inState": "summer"
+            }
+          }
+        },
+        {
+          "n": 19,
+          "actor": "demeter",
+          "input": "1+2 (behind)",
+          "target": "leonidas",
+          "fromBehind": true,
+          "outcome": "hit",
+          "claims": {
+            "leonidas": {
+              "health": 75
+            }
+          }
+        },
+        {
+          "n": 20,
+          "actor": "leonidas",
+          "input": "rise"
+        },
+        {
+          "n": 21,
+          "actor": "leonidas",
+          "input": "R1",
+          "claims": {
+            "leonidas": {
+              "inState": "hold"
+            }
+          }
+        },
+        {
+          "n": 22,
+          "actor": "demeter",
+          "input": "2",
+          "target": "leonidas",
+          "outcome": "block"
+        },
+        {
+          "n": 23,
+          "actor": "demeter",
+          "input": "f+2",
+          "target": "leonidas",
+          "outcome": "block",
+          "claims": {
+            "demeter": {
+              "guard": 66,
+              "exhaustion": 46
+            },
+            "leonidas": {
+              "guard": 100
+            }
+          }
+        },
+        {
+          "n": 24,
+          "actor": "demeter",
+          "input": "—",
+          "wait": 10,
+          "note": "Stops swinging. Waits the shield out"
+        },
+        {
+          "n": 25,
+          "actor": "demeter",
+          "input": "d+2",
+          "target": "leonidas",
+          "outcome": "hit",
+          "claims": {
+            "leonidas": {
+              "health": 59,
+              "state": "launch"
+            }
+          }
+        },
+        {
+          "n": 26,
+          "actor": "zeus",
+          "input": "R1",
+          "note": "Up, off the seeds"
+        },
+        {
+          "n": 27,
+          "actor": "leonidas",
+          "input": "fall",
+          "note": "Not converted"
+        },
+        {
+          "n": 28,
+          "actor": "demeter",
+          "input": "R1+3",
+          "target": "leonidas",
+          "outcome": "hit",
+          "note": "Catches him as he lands",
+          "claims": {
+            "leonidas": {
+              "health": 0
+            },
+            "demeter": {
+              "seeds": 0
+            }
+          }
+        },
+        {
+          "n": 29,
+          "actor": "zeus",
+          "input": "landing"
+        },
+        {
+          "n": 30,
+          "actor": "leonidas",
+          "input": "R1",
+          "note": "Bodiless. He holds anyway",
+          "claims": {
+            "leonidas": {
+              "health": 100,
+              "guard": 100,
+              "exhaustion": 0
+            }
+          }
+        },
+        {
+          "n": 31,
+          "actor": "leonidas",
+          "input": "R1"
+        },
+        {
+          "n": 32,
+          "actor": "demeter",
+          "input": "2",
+          "target": "leonidas",
+          "outcome": "block",
+          "claims": {
+            "demeter": {
+              "guard": 58,
+              "exhaustion": 48
+            },
+            "leonidas": {
+              "guard": 100
+            }
+          }
+        },
+        {
+          "n": 33,
+          "actor": "demeter",
+          "input": "R1",
+          "claims": {
+            "demeter": {
+              "inState": "winter",
+              "exhaustion": 51,
+              "guard": 48,
+              "condition": "Winded"
+            }
+          }
+        },
+        {
+          "n": 34,
+          "actor": "aspasia",
+          "input": "R1",
+          "note": "Opens the books. Attacks nothing"
+        },
+        {
+          "n": 35,
+          "actor": "aspasia",
+          "input": "—",
+          "wait": 390,
+          "note": "She talks. Demeter rests"
+        },
+        {
+          "n": 36,
+          "actor": "demeter",
+          "input": "R1",
+          "claims": {
+            "demeter": {
+              "inState": "spring"
+            }
+          }
+        },
+        {
+          "n": 37,
+          "actor": "demeter",
+          "input": "1+2",
+          "target": "zeus",
+          "outcome": "hit",
+          "claims": {
+            "zeus": {
+              "health": 8,
+              "pinned": true
+            },
+            "demeter": {
+              "seeds": 1
+            }
+          }
+        },
+        {
+          "n": 38,
+          "actor": "demeter",
+          "input": "—",
+          "wait": 130,
+          "note": "She does not turn the season"
+        },
+        {
+          "n": 39,
+          "actor": "aspasia",
+          "input": "—",
+          "claims": {
+            "zeus": {
+              "health": 28,
+              "pinned": false
+            },
+            "demeter": {
+              "health": 59,
+              "seeds": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

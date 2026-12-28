@@ -26,6 +26,14 @@
   ],
   "moves": [
     {
+      "input": "R1",
+      "name": "Open the books",
+      "tier": 1,
+      "kind": "state",
+      "startup": 6,
+      "notes": "The glyph only: the armed attack isn't modelled. Left unused, it lapses at 60f for free (proposed)."
+    },
+    {
       "input": "1",
       "tier": 0,
       "kind": "strike",

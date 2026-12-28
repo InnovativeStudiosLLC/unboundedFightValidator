@@ -258,6 +258,10 @@ Move parseMove(const Json& j, const std::string& ctx0) {
     (std::string(key) == "armour" ? m.armour : m.evasive) = f;
   }
   m.breakInput = optStr(j, "breakInput", ctx);
+  m.downedOnly = flag(j, "downedOnly");
+  m.behindOnly = flag(j, "behindOnly");
+  m.seedBonus = optInt(j, "seedBonus", ctx).value_or(0);
+  m.witheredBonus = optInt(j, "witheredBonus", ctx).value_or(0);
   return m;
 }
 
@@ -424,6 +428,7 @@ Step parseStep(const Json& j, const std::string& ctx0) {
   s.fromBehind = flag(j, "fromBehind");
   s.bodyBlock = flag(j, "bodyBlock");
   s.breakFrame = optInt(j, "breakFrame", ctx);
+  s.wait = optInt(j, "wait", ctx);
   s.breakInput = optStr(j, "breakInput", ctx);
   if (has(j, "advVs")) for (const auto& [fid, m] : obj(j.at("advVs"), ctx + ".advVs").items()) {
     OrderedMap<std::optional<Int>> row;
@@ -699,6 +704,7 @@ Kit parseKit(const Json& j) {
     st.reflectGuardOnBlock = flag(s, "reflectGuardOnBlock");
     st.guarding = flag(s, "guarding");
     st.exhaustionPerSecond = optInt(s, "exhaustionPerSecond", sctx);
+    st.blocksFree = flag(s, "blocksFree");
     if (has(s, "enhances")) for (const auto& [input, e] : s.at("enhances").items()) {
       KitState::Enhance en;
       en.damagePercent = optInt(e, "damagePercent", sctx + ".enhances").value_or(100);
@@ -740,6 +746,36 @@ Kit parseKit(const Json& j) {
     const Json& n = j.at("noRest");
     k.noRest = NoRest{optStr(n, "name", ctx + ".noRest").value_or("no rest"), reqInt(n, "exchanges", ctx + ".noRest")};
   }
+  if (has(j, "cycle")) {
+    const Json& c = j.at("cycle");
+    obj(c, ctx + ".cycle");
+    const std::string cctx = ctx + ".cycle";
+    Cycle cy;
+    if (!has(c, "seasons") || !c.at("seasons").is_array() || c.at("seasons").empty()) bad(cctx + ".seasons needs at least one season.");
+    for (const auto& s : c.at("seasons")) {
+      Season se;
+      se.id = reqStr(s, "id", cctx + ".seasons[]");
+      if (!k.states.contains(se.id)) bad(cctx + ".seasons: \"" + se.id + "\" isn't one of the kit's states.");
+      se.minTier = reqInt(s, "minTier", cctx + ".seasons[]");
+      if (has(s, "burst")) {
+        const Json& b = s.at("burst");
+        const std::string bctx = cctx + "." + se.id + ".burst";
+        se.burst = SeedBurst{optInt(b, "minTier", bctx).value_or(0), optInt(b, "damage", bctx).value_or(0), optInt(b, "guardDamage", bctx).value_or(0),
+                             optInt(b, "heal", bctx).value_or(0), optInt(b, "guardHeal", bctx).value_or(0)};
+      }
+      cy.seasons.push_back(std::move(se));
+    }
+    cy.guardCost = reqInt(c, "guardCost", cctx);
+    cy.exhaustion = optInt(c, "exhaustion", cctx).value_or(0);
+    const Json& sd = c.at("seeds");
+    cy.seedCap = reqInt(sd, "cap", cctx + ".seeds");
+    cy.armFrames = reqInt(sd, "armFrames", cctx + ".seeds");
+    cy.floorFrames = reqInt(sd, "floorFrames", cctx + ".seeds");
+    cy.bodyFrames = reqInt(sd, "bodyFrames", cctx + ".seeds");
+    cy.dormantIn = optStr(sd, "dormantIn", cctx + ".seeds").value_or("");
+    cy.persistTier = optInt(sd, "persistTier", cctx + ".seeds").value_or(0);
+    k.cycle = std::move(cy);
+  }
   if (!has(j, "moves") || !j.at("moves").is_array()) bad("Kit for \"" + k.id + "\" has no moves array.");
   for (const auto& m : j.at("moves")) k.moves.push_back(parseMove(m, ctx + " move"));
   if (has(j, "movement")) {
@@ -769,6 +805,7 @@ Rules parseRules(const Json& j) {
     st.convertible = flag(s, "convertible");
     st.rangeGated = optBool(s, "rangeGated");
     st.carryRange = optFixed(s, "carryRange", "rules.states." + id);
+    st.followUpFrames = optInt(s, "followUpFrames", "rules.states." + id);
     r.states.set(id, st);
   }
   if (has(j, "terminal")) for (const auto& [id, t] : j.at("terminal").items()) r.terminal.set(id, Terminal{reqInt(t, "advantage", "rules.terminal." + id), flag(t, "quickRise")});
@@ -828,6 +865,7 @@ Rules parseRules(const Json& j) {
     mv.travel = optStr(m, "travel", "rules.movement." + tok).value_or("");
     mv.distance = optInt(m, "distance", "rules.movement." + tok);
     mv.keepsDown = flag(m, "keepsDown");
+    mv.falls = flag(m, "falls");
     if (has(m, "frames")) {
       const Json& fr = m.at("frames");
       if (fr.is_string()) {
@@ -869,6 +907,8 @@ Rules parseRules(const Json& j) {
     cr.clearsOnUse = flag(c, "clearsOnUse");
     cr.clearsAtRoundEnd = flag(c, "clearsAtRoundEnd");
     cr.recoveryPerStack = optInt(c, "recoveryPerStack", cctx).value_or(0);
+    cr.healthPerSecond = optInt(c, "healthPerSecond", cctx).value_or(0);
+    cr.lastsFrames = optInt(c, "lastsFrames", cctx).value_or(0);
     cr.frames = optInt(c, "frames", cctx);
     r.conditions.set(cid, cr);
   }
@@ -962,6 +1002,7 @@ Json stepToJson(const Step& s) {
   }
   if (s.conversion) o["conversion"] = true;
   if (s.breakFrame) o["breakFrame"] = *s.breakFrame;
+  if (s.wait) o["wait"] = *s.wait;
   if (s.breakInput) o["breakInput"] = *s.breakInput;
   if (s.env && s.env->section) o["env"] = Json{{"section", *s.env->section}};
   if (s.note) o["note"] = *s.note;

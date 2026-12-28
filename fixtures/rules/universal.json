@@ -131,6 +131,7 @@
     "guard": { "guarding": true, "frames": 0 },
     "quick-rise": { "rises": true, "frames": 20 },
     "rise": { "rises": true, "frames": 30 },
+    "fall": { "falls": true, "frames": 0, "note": "An unconverted launch ends: downed, soft KD (provisional)" },
     "recover": { "rises": true, "frames": 25 },
     "—": { "frames": 0 },
     "d": { "frames": 0 },
@@ -176,7 +177,8 @@
     "Want": { "doublesNext": true, "placedOn": "deficit", "clearsWhenFull": true },
     "Shame": { "needsConditions": 2, "disables": ["parry", "perfectGuard"], "clearsOnCleanHit": true },
     "Indicted": { "recoveryPerStack": 4, "clearsAtRoundEnd": true },
-    "Numb": { "disables": ["limb"], "clearsOnUse": true, "frames": 120, "provisional": true }
+    "Numb": { "disables": ["limb"], "clearsOnUse": true, "frames": 120, "provisional": true },
+    "Wither": { "healthPerSecond": 1, "lastsFrames": 180, "note": "Demeter: 1 health per 60f a stack, no guard regen, 180f from the last time it was placed" }
   },
   "clock": {
     "provisional": true,

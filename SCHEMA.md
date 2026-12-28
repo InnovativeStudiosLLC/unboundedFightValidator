@@ -337,3 +337,17 @@ Parries that miss on the window, range or filter count in the provisional list (
 | `RULE_UNDEFINED` | warning | The rules don't define what's needed (null damage, armour damage, etc.) |
 | `UNTIMED` | warning | A time-based rule (decay, rest) can't be checked because steps have no timing |
 | `PROVISIONAL` | warning | A check was computed, but with provisional numbers (listed separately in Markdown reports) |
+
+## 3g. Seasons and seeds (Demeter, 2026-12-28)
+
+Tiers 0–6 only, as on her approved Move Grid.
+
+**Kit: `cycle`.** `seasons[]` (`id` = one of the kit's `states`, `minTier`, `burst`), `guardCost`, `exhaustion`, `seeds` (`cap`, `armFrames`, `floorFrames`, `bodyFrames`, `dormantIn`, `persistTier`). A match starts in the first season. A `burst` has `damage` and `guardDamage` (thorns), or `heal` and `guardHeal` (bloom, no allegiance check).
+
+**Moves.** Effects: `turnSeason`, `plantSeed`. Hit effects: `floorSeed`, `bodySeed`, `lastingSeed` (a body seed that survives a season turn), `pin`, `burstBodySeeds`. Flags: `downedOnly`, `behindOnly`, `seedBonus`, `witheredBonus`.
+
+**States** gain `blocksFree` (Hold). **Steps** gain `wait` (frames, clock only) and the event `stepOnSeed`. **Claims** gain `seeds` and `pinned`.
+
+**`rules.states.<name>.followUpFrames`** (optional, unset): frames of the window left once the attacker has recovered. At 20 for `launch` it catches a 28f follow-up; every other fight in `fixtures/fights` still gives the same result.
+
+Not modelled: positions (any grounded move by the fighter a seed was planted under finds it; Θερισμός's arc covers every seed), low profile, Cycle Step's sides. The movement token `fall` ends an unconverted launch: the fighter is downed (soft KD).
