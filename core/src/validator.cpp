@@ -178,6 +178,7 @@ struct Attack {
   std::optional<Vuln> wasVulnerable;
   std::optional<KitState::Enhance> enhanced;  // set if a state the attacker was in enhances this move
   const Step* step = nullptr;
+  bool evaded = false;  // its evasive frames dodged an attack (hitStateIfEvaded)
   Int caughtReach = 0;  // a parry connects wherever the strike it caught reaches
 };
 
@@ -287,6 +288,17 @@ class Validator {
     return out;
   }
 
+  std::vector<TeleportOption> teleports(const std::string& id) {
+    std::vector<TeleportOption> out;
+    F* fp = fighter(id);
+    if (!fp || fp->ko || fp->bodiless || fp->airborne) return out;
+    for (const Move& m : fp->kit->moves) {
+      if (!m.teleport || m.tier > fp->tier || disabledBy(*fp, m, m.input)) continue;
+      out.push_back(TeleportOption{m.input, startupOf(m, *fp).total.value_or(0), *m.teleport});
+    }
+    return out;
+  }
+
   std::vector<MoveOption> options(const std::string& id) {
     std::vector<MoveOption> out;
     F* fp = fighter(id);
@@ -360,6 +372,7 @@ class Validator {
   OrderedMap<F> fighters_;
   std::vector<Attack> pendings_;
   std::vector<std::string> pendingNotes_;
+  std::optional<Int> teleportAdv_;  // this step teleported through an attack: the advantage it leaves
   Int nextSerial_ = 1;
 
   // ---------- issues ----------
@@ -1297,6 +1310,8 @@ class Validator {
     else if (!c.why.empty()) warnOnce("parry-untagged-" + sm.input, IssueCode::RULE_UNDEFINED, loc, theirs.token + " " + c.why + "; " + mine.token + " catches it (provisional).");
   }
 
+  static Int behindOf(const Attack& a) { return std::max<Int>(0, -a.advAtStart.value_or(0)); }
+  Int teleport(F& actor, const Move& move, Int startup, const std::string& token, const Step& step, const Loc& loc, std::vector<std::string>& result);
   void applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, std::vector<std::string>& result, bool fromDefender = false);
 
   void setVulnerableFromState(F& def, const std::string& state) {
@@ -1366,6 +1381,12 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " can't reach " + def.name + ": the gap is " + std::to_string(g) + " mm and its reach is " + std::to_string(r) + " mm.");
     else if (att.move.pushback > 0 && outcome != Outcome::Absorbed) setGap(att, def, g + att.move.pushback);  // armour moves through the hit
   }
+  // Ταχύτης: a light that touches cancels into a dash. It never cancels on whiff, so a whiff costs what the light's does.
+  if (move.onContact && (outcome == Outcome::Hit || outcome == Outcome::Block || outcome == Outcome::PerfectGuard)) {
+    addExh(att, move.onContact->exhaustion);
+    collapseCheck(att);
+    if (distanceOn()) setGap(att, def, gap(att, def) - move.onContact->forward);
+  }
 
   const std::optional<Int> blockAdv = move.onBlock ? std::optional<Int>(*move.onBlock - a.recoveryPenalty) : std::nullopt;
 
@@ -1404,6 +1425,12 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       resetAdv(att, def);
       if (def.vulnerable && !fromDefender) def.vulnerable.reset();
       result.push_back(who + a.token + " whiffs");
+      // Dodged by the target's own evasive move: that move may hit harder for it (Hermes b+2).
+      for (Attack& p : pendings_) {
+        if (p.attacker != &def || p.target != &att || !p.move->hitStateIfEvaded || !p.move->evasive || !a.startup) continue;
+        const Int at = *a.startup + behindOf(a) - behindOf(p);
+        if (p.move->evasive->first <= at && at <= p.move->evasive->second) p.evaded = true;
+      }
       recordWhiff(att, a.token, loc, result);
       countExchange(att, def, result);
       return;
@@ -1607,6 +1634,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       } else if (converting) state = env && env->terminal ? *env->terminal : std::string("softKD");  // `??`: an empty string is kept
       else if (a.step->counterHit && truthy(move.counterHitState)) state = move.counterHitState;
       else if (conditioned && truthy(move.hitStateIfConditioned)) state = move.hitStateIfConditioned;
+      else if (a.evaded && truthy(move.hitStateIfEvaded)) state = move.hitStateIfEvaded;
       else if (truthy(move.hitState)) state = move.hitState;
       else if (env && truthy(env->terminal)) state = env->terminal;
       if (stackBonus && move.stackBonus->hitState) {
@@ -1656,6 +1684,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       } else if (move.onHit) {
         setAdv(att, def, *move.onHit - a.recoveryPenalty);
       }
+      if (hit && move.endsBehind) result.push_back(att.name + " ends behind " + def.name);
       countExchange(att, def, result);
       if (hit && move.hasHitEffect("rebound")) {
         att.airborne = true;
@@ -1671,6 +1700,57 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       return;
     }
   }
+}
+
+// Fleet Revision. Frames count from the teleport's start: startup (can be hit), gone (can't), arrival.
+// Returns the frames it takes. With `resolves: "whiff"` it evades the pending attack aimed at the actor.
+Int Validator::teleport(F& actor, const Move& move, Int startup, const std::string& token, const Step& step, const Loc& loc, std::vector<std::string>& result) {
+  const Move::Teleport& tp = *move.teleport;
+  if (actor.airborne) err(IssueCode::REQUIREMENT_UNMET, loc, token + " is grounded only, and " + actor.name + " is airborne.");
+  const Attack* p = nullptr;
+  for (const auto& x : pendings_) if (x.target == &actor) { p = &x; break; }
+  // Whiff recovery left over from the target's last act also counts as a read.
+  F* other = p ? p->attacker : nullptr;
+  if (!other) {
+    const std::vector<F*> opp = opponentsOf(actor);
+    if (truthy(step.target)) other = fighter(*step.target);
+    else if (opp.size() == 1) other = opp.front();
+  }
+  bool read = !p && other && other->last && other->last->outcome == Outcome::Whiff;
+  if (p && step.resolves == Outcome::Whiff && p->startup) {
+    const Int offset = std::max<Int>(0, p->advAtStart.value_or(0));  // frames before the actor can start
+    const Int lands = *p->startup + behindOf(*p);
+    const Int late = offset + startup + tp.gone;                     // the last frame gone, starting at once
+    const Int delay = step.delay.value_or(std::max<Int>(0, lands - late));
+    const Int from = offset + delay + startup;
+    // An attack thrown from too far away whiffs on its own, whatever the timing.
+    const bool fallsShort = distanceOn() && gap(actor, *p->attacker) > reachOf(*p->attacker, *p->move, p->token);
+    if (lands <= from && !fallsShort) {
+      err(IssueCode::REQUIREMENT_UNMET, loc, token + " can't evade " + p->token + ": it lands on frame " + std::to_string(lands) + ", during the startup (frames " +
+                                                 std::to_string(offset + delay + 1) + "–" + std::to_string(from) + ").");
+    }
+    const std::optional<Int> rec = p->move->whiffRecovery ? p->move->whiffRecovery : p->move->recovery;
+    const Int* def = rules_.clock.recovery.find(p->move->kind);
+    const Int ends = lands + rules_.clock.activeFrames + rec.value_or(def ? *def : 0) + p->stageRecovery;
+    // A read: he vanished through it, or it had already whiffed and was recovering when he arrived.
+    read = (lands > from && lands <= from + tp.gone) || (fallsShort && lands <= from && ends > from + tp.gone);
+    teleportAdv_ = ends - (from + tp.gone + (read ? tp.arrivalRead : tp.arrival));
+  }
+  else if (other) resetAdv(actor, *other);  // nothing to evade: whatever advantage there was is spent
+  addExh(actor, tp.exhaustion);
+  effort(actor);
+  collapseCheck(actor);
+  moved(actor, result);
+  bool behind = false;
+  if (distanceOn() && other) {
+    const Int g = gap(actor, *other), least = 2 * rules_.movementBaseline.bodyRadius;
+    behind = tp.behindWithin && g <= *tp.behindWithin;
+    setGap(actor, *other, TeleportOption{token, startup, tp}.gapAfter(g, least));
+  } else behind = tp.behindWithin.has_value();
+  result.push_back(token + (move.name ? " " + *move.name : std::string()) + (behind && other ? ": behind " + other->name : std::string()) +
+                   (read ? " on a read (" + std::to_string(tp.arrivalRead) + "f arrival)" : " (" + std::to_string(tp.arrival) + "f arrival)"));
+  const Int frames = startup + tp.gone + (read ? tp.arrivalRead : tp.arrival);
+  return opts_.clock ? frames : 0;
 }
 
 void Validator::begin() {
@@ -1902,6 +1982,7 @@ void Validator::step(const Step& step) {
   if (!actor.present) { actor.present = true; result.push_back(actor.name + " enters the fight"); }
 
   std::vector<Attack> attacks;
+  teleportAdv_.reset();
   bool tokenFailed = false;
   std::vector<std::string> tokens;
   {
@@ -2094,6 +2175,13 @@ void Validator::step(const Step& step) {
     if (move.kind == "state" && move.startup.kind == Startup::Kind::None && !respawns && !move.advantage)
       warnOnce("frames-" + actor.kit->id + "-" + token, IssueCode::RULE_UNDEFINED, loc, actor.kit->character + " " + token + " has no frame values defined.");
     const std::string modsText = su.mods.empty() ? std::string() : " (" + std::to_string(*su.base) + " base " + join(su.mods, ", ") + ")";
+    if (move.teleport) {
+      actor.last = LastAct{token, std::nullopt};
+      if (opts_.checkClaims && step.startup && tokens.back() == token && *su.total != *step.startup)
+        err(IssueCode::FRAME_MISMATCH, loc, token + ": claimed " + std::to_string(*step.startup) + "f, computed " + std::to_string(*su.total) + "f" + modsText + ".");
+      stepFrames += teleport(actor, move, *su.total, token, step, loc, result);
+      continue;
+    }
     if (enterAir || move.hasEffect("jump") || move.kind == "state" || move.kind == "movement") {
       actor.last = LastAct{token, std::nullopt};
       if (opts_.clock) stepFrames += su.total ? *su.total : rules_.clock.stateMoveFrames;
@@ -2168,6 +2256,7 @@ void Validator::step(const Step& step) {
         copy.advAtStart = advOn(*copy.attacker, &actor);
       }
       applyOutcome(copy, *step.resolves, loc, result, copy.attacker != &actor);
+      if (teleportAdv_ && copy.attacker != &actor) setAdv(actor, *copy.attacker, *teleportAdv_);
       if (opts_.clock) stepFrames = std::max(stepFrames, attackFrames(copy, *step.resolves, loc));
     }
   }
@@ -2389,6 +2478,7 @@ Int Session::advOn(const std::string& id, const std::string& other) { return imp
 Int Session::gap(const std::string& id, const std::string& other) { return impl_->v.gapPublic(id, other); }
 std::vector<MoveOption> Session::options(const std::string& id) { return impl_->v.options(id); }
 std::vector<MoveOption> Session::stances(const std::string& id) { return impl_->v.stances(id); }
+std::vector<TeleportOption> Session::teleports(const std::string& id) { return impl_->v.teleports(id); }
 
 ParryCatch parryCatches(const std::vector<std::string>& limbs, const std::vector<std::string>& heights, const std::optional<std::string>& limb,
                         const std::optional<std::string>& height) {

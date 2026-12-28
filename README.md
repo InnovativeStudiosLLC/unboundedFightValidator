@@ -42,7 +42,7 @@ The C++ engine replaced a TypeScript validator in December 2026. It was proven b
 | `cli/` | `fight-validate`, `fight-sim` (the same program, claims off and clock on by default), `fight-play` (one AI fight), `fight-batch` (many seeds, threaded), `movement-report` |
 | `tests/` | Catch2. Ports of the original TypeScript tests, plus fixed-point, determinism and rule-decision tests |
 | `tools/` | Golden-report and no-floats checks (run by ctest) |
-| `fixtures/` | AI profiles (`profiles/`); universal rules (including the provisional `space` baselines); Zeus, Bia, Kronus and Wraith kits; four map drafts (Greek Arena, the labour site, the ruined Parthenon, the Ashen Valley); five fights from Notion (Zeus vs. Kronus is choreographed in the sim and pinned on `--clock`; the crown fight and Zeus vs. Zelus are encoded from their approved tables) |
+| `fixtures/` | AI profiles (`profiles/`); universal rules (including the provisional `space` baselines); ten character kits plus the Wraith (Hermes is the newest); four map drafts (Greek Arena, the labour site, the ruined Parthenon, the Ashen Valley); five fights from Notion (Zeus vs. Kronus is choreographed in the sim and pinned on `--clock`; the crown fight and Zeus vs. Zelus are encoded from their approved tables) |
 | `reports/` | Generated Markdown reports, one per fight |
 | `fixtures/profiles/archetypes/` | Archetype profiles that weight move roles, so they play any kit; `fixtures/roster.json` lists the kits in archetype runs (`SCHEMA.md` §3f) |
 | `third_party/` | Vendored single headers: nlohmann/json 3.11.3, Catch2 2.13.10 |

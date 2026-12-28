@@ -20,6 +20,10 @@
     {
       "kit": "kronus",
       "tier": 2
+    },
+    {
+      "kit": "hermes",
+      "tier": 2
     }
   ]
 }

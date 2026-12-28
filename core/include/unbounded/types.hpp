@@ -90,6 +90,17 @@ struct Move {
   // strike that reaches is (Jacob: the default). `catches` limits it to those limbs or heights.
   std::optional<Int> catchWindow, catchRange;
   std::vector<std::string> catchLimbs, catchHeights;
+  // Hermes (2026-12-28). Teleport: Fleet Revision. `startup` frames can be hit, then `gone` frames
+  // can't, then `arrival` frames of recovery (`arrivalRead` on a read). Distances in mm; no
+  // `behindWithin` means it moves away.
+  struct Teleport { Int gone = 0, arrival = 0, arrivalRead = 0, distance = 0, exhaustion = 0; std::optional<Int> behindWithin; };
+  std::optional<Teleport> teleport;
+  // A cancel into a dash on contact (hit, block or Perfect Guard, never on whiff): closes `forward`
+  // mm and costs `exhaustion`. The variant's onBlock and onHit already include the cancel.
+  struct OnContact { Int forward = 0, exhaustion = 0; };
+  std::optional<OnContact> onContact;
+  std::optional<std::string> hitStateIfEvaded;  // this state if the move's evasive frames dodged an attack (Hermes b+2)
+  bool endsBehind = false;                      // on hit, the attacker finishes behind the target
 
   bool hasEffect(std::string_view e) const {
     for (const auto& x : effects) if (x == e) return true;
@@ -351,6 +362,7 @@ struct Step {
   OrderedMap<OrderedMap<std::optional<Int>>> advVs;  // per-pair advantage claims: fighter → opponent → value (null = none)
   std::optional<Int> breakFrame;         // outcome "broken": the frame the throw was broken on
   std::optional<std::string> breakInput; // and the button used (default: the right one)
+  std::optional<Int> delay;  // a teleport: frames after the evaded attack starts (default: timed for the read)
 };
 
 struct Round {

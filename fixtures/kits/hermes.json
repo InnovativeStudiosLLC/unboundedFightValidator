@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "hermes",
+  "character": "Hermes",
+  "archetypes": ["trickster", "whiff-punisher"],
+  "status": "from-notion",
+  "source": {
+    "page": "Hermes / Move Grid",
+    "url": "https://app.notion.com/p/4440596e1aaa812d995bcbe6f9328acf",
+    "edited": "2026-12-28"
+  },
+  "damageModel": "read",
+  "health": {"max": 100},
+  "guard": {"max": 100},
+  "respawn": {"minTier": 2, "input": "R1", "restores": {"health": 100, "guard": 100, "exhaustion": 0}},
+  "movement": {
+    "ratings": {"walk": 5, "forwardDash": 6, "backDash": 6, "sidestep": 7, "run": 8, "air": 4, "burst": 8, "acceleration": 8, "range": 4, "pushback": 2},
+    "provisional": ["sidestep", "burst", "acceleration"],
+    "source": "Notion: Hermes Move Grid, Chassis. Sidestep 7 needs hands-on testing (Jacob, 2026-12-28)"
+  },
+  "gaps": [
+    "Side teleports need 2D positions. f+R1 and b+R1 work on the 1-D gap.",
+    "What R1 with no direction does while he's alive is undefined. The kit has only f+R1 and b+R1; bodiless R1 is Respawn.",
+    "Low-crush on u+1 and u+2, and b+1's step back, aren't modelled.",
+    "Bodiless window length is undefined; the 60f rebuild is used as the respawn's startup."
+  ],
+  "moves": [
+    {"input": "1", "tier": 0, "kind": "strike", "startup": 8, "onBlock": -1, "onHit": 4, "whiffRecovery": 10, "damage": 4, "guardDamage": 3},
+    {"input": "f+1", "tier": 0, "kind": "strike", "startup": 11, "onBlock": -3, "onHit": 5, "whiffRecovery": 12, "damage": 6, "guardDamage": 4},
+    {"input": "d+1", "tier": 0, "kind": "strike", "startup": 12, "onBlock": -5, "onHit": 2, "whiffRecovery": 14, "damage": 5, "guardDamage": 3},
+    {"input": "u+1", "tier": 0, "kind": "strike", "startup": 12, "onBlock": -4, "onHit": 3, "whiffRecovery": 14, "damage": 6, "guardDamage": 4, "notes": "Low-crush f5–12: crush states aren't modelled"},
+    {"input": "b+1", "tier": 0, "kind": "strike", "startup": 12, "onBlock": -2, "onHit": 3, "whiffRecovery": 12, "damage": 5, "guardDamage": 3, "notes": "Steps back 1 width first: not modelled"},
+    {"input": "2", "tier": 0, "kind": "strike", "startup": 15, "onBlock": -9, "hitState": "softKD", "whiffRecovery": 18, "damage": 11, "guardDamage": 8},
+    {"input": "f+2", "tier": 0, "kind": "strike", "startup": 17, "onBlock": -12, "hitState": "launch", "whiffRecovery": 26, "damage": 13, "guardDamage": 8},
+    {"input": "d+2", "tier": 0, "kind": "strike", "startup": 18, "onBlock": -14, "hitState": "hardKD", "whiffRecovery": 24, "damage": 11, "guardDamage": 7},
+    {"input": "u+2", "tier": 0, "kind": "strike", "startup": 18, "onBlock": -8, "hitState": "softKD", "whiffRecovery": 20, "damage": 12, "guardDamage": 9, "notes": "Low-crush f6–18: crush states aren't modelled"},
+    {"input": "b+2", "tier": 0, "kind": "strike", "startup": 16, "onBlock": -8, "onHit": 2, "whiffRecovery": 22, "damage": 10, "guardDamage": 6, "evasive": [5, 12], "hitStateIfEvaded": "crumple"},
+    {"input": "air 1", "tier": 0, "kind": "strike", "startup": 8, "onBlock": -1, "onHit": 4, "damage": 4, "guardDamage": 3, "landing": 8, "requires": [{"type": "airborne"}]},
+    {"input": "air 2", "tier": 0, "kind": "strike", "startup": 14, "onBlock": -6, "hitState": "hardKD", "damage": 10, "guardDamage": 7, "landing": 14, "requires": [{"type": "airborne"}]},
+    {"input": "1+2", "tier": 0, "kind": "throw", "startup": 11, "onHit": 4, "whiffRecovery": 22, "damage": 12, "endsBehind": true},
+    {"input": "4", "name": "Jump", "tier": 0, "kind": "movement", "startup": null, "effects": ["jump"]},
+    {"input": "f+R1", "name": "Μεταγραφή", "tier": 1, "kind": "movement", "startup": 8, "teleport": {"gone": 4, "arrival": 10, "arrivalRead": 4, "exhaustion": 3, "distance": 2400, "behindWithin": 1600}},
+    {"input": "b+R1", "name": "Μεταγραφή", "tier": 1, "kind": "movement", "startup": 8, "teleport": {"gone": 4, "arrival": 10, "arrivalRead": 4, "exhaustion": 3, "distance": 1600}},
+    {"input": "1~dash", "tier": 2, "kind": "strike", "startup": 8, "onBlock": 1, "onHit": 6, "whiffRecovery": 10, "damage": 4, "guardDamage": 3, "onContact": {"forward": 800, "exhaustion": 3}, "name": "Ταχύτης"},
+    {"input": "f+1~dash", "tier": 2, "kind": "strike", "startup": 11, "onBlock": -1, "onHit": 7, "whiffRecovery": 12, "damage": 6, "guardDamage": 4, "onContact": {"forward": 800, "exhaustion": 3}, "name": "Ταχύτης"},
+    {"input": "d+1~dash", "tier": 2, "kind": "strike", "startup": 12, "onBlock": -3, "onHit": 4, "whiffRecovery": 14, "damage": 5, "guardDamage": 3, "onContact": {"forward": 800, "exhaustion": 3}, "name": "Ταχύτης"},
+    {"input": "u+1~dash", "tier": 2, "kind": "strike", "startup": 12, "onBlock": -2, "onHit": 5, "whiffRecovery": 14, "damage": 6, "guardDamage": 4, "onContact": {"forward": 800, "exhaustion": 3}, "name": "Ταχύτης"},
+    {"input": "b+1~dash", "tier": 2, "kind": "strike", "startup": 12, "onBlock": 0, "onHit": 5, "whiffRecovery": 12, "damage": 5, "guardDamage": 3, "onContact": {"forward": 800, "exhaustion": 3}, "name": "Ταχύτης"},
+    {"input": "R1", "name": "Respawn", "tier": 2, "kind": "state", "startup": 60, "requires": [{"type": "bodiless"}], "effects": ["respawn"]}
+  ]
+}
