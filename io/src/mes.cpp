@@ -52,7 +52,15 @@ MesRules parseMesRules(const Json& j) {
   r.damage = f.at("damage").get<double>();
   r.guard = f.at("guard").get<double>();
   r.mechanic = f.at("mechanic").get<double>();
-  r.taxPerCategory = j.at("complexityTax").at("perCategory").get<double>();
+  r.startupCap = f.at("startupCap").get<double>();
+  r.recoveryCap = f.at("recoveryCap").get<double>();
+  r.block = f.at("block").get<double>();
+  r.hit = f.at("hit").get<double>();
+  const Json& x = j.at("complexity");
+  r.simpleSystems = x.at("simple").get<Int>();
+  r.perSystem = x.at("perSystem").get<double>();
+  r.allowanceCap = x.at("cap").get<double>();
+  r.band = x.at("band").get<double>();
   r.counterHitSkill = j.at("counterHitSkill").at("value").get<double>();
   r.outlierStdDevs = j.at("outlierStdDevs").get<double>();
   r.propulsionBy = numbers(j.at("propulsion"));
@@ -68,10 +76,46 @@ MesRules loadMesRules(const std::filesystem::path& root) {
   return parseMesRules(Json::parse(in));
 }
 
+namespace {
+
+// What a player has to manage beyond the universal grid. Respawn is universal, and Layers are what
+// Momentum does, so neither counts.
+std::vector<std::string> systemsAt(const Kit& kit, Int tier) {
+  OrderedMap<bool> found;
+  for (const auto& [id, def] : kit.resources) if (def.minTier.value_or(0) <= tier) found.set(id, true);
+  for (const auto& i : kit.inflicts) found.set(i.label, true);
+  if (kit.whenHit) found.set(kit.whenHit->name, true);
+  if (kit.noRest) found.set(kit.noRest->name, true);
+  bool usesMimesis = false;
+  for (const Move& m : kit.moves) {
+    if (m.tier > tier) continue;
+    if (kit.mimesis && m.input == kit.mimesis->input) usesMimesis = true;
+    if (m.teleport) found.set("teleport", true);
+    if (m.onContact) found.set("dash-cancel", true);
+    if (m.appliesOnHit) found.set(m.appliesOnHit->substr(0, m.appliesOnHit->find(':')), true);
+    for (const auto& e : m.effects) {
+      if (e == "enterAir") found.set("Sky Step", true);
+      if (e == "cite") found.set("Citation", true);
+      for (const std::string prefix : {"enterState:", "zone:", "apply:"})
+        if (e.rfind(prefix, 0) == 0) found.set(e.substr(prefix.size()), true);
+    }
+  }
+  if (usesMimesis) found.set("Mimesis", true);
+  for (const auto& s : kit.systems) if (s.tier <= tier) found.set(s.name, true);
+  std::vector<std::string> out;
+  for (const auto& [name, on] : found) if (on) out.push_back(name);
+  return out;
+}
+
+}  // namespace
+
 MesReport scoreKit(const Kit& kit, Int tier, const Rules& rules, const MesRules& mes) {
   MesReport out;
   out.character = kit.character;
   out.tier = tier;
+  out.systems = systemsAt(kit, tier);
+  const Int over = std::max<Int>(0, static_cast<Int>(out.systems.size()) - mes.simpleSystems);
+  out.allowance = std::min(mes.allowanceCap, mes.perSystem * num(over));
   const MovementProfile body = movementAtTier(kit, rules.movementBaseline, tier);
   const double width = num(rules.movementBaseline.mmPerWidth);
   if (width <= 0) throw std::runtime_error("MES needs space.mmPerWidth in the rules.");
@@ -94,7 +138,7 @@ MesReport scoreKit(const Kit& kit, Int tier, const Rules& rules, const MesRules&
     std::optional<Int> startup;
     if (m.startup.kind == Startup::Kind::Number) startup = m.startup.value;
     else if (m.startup.kind == Startup::Kind::Split) startup = m.startup.ground ? m.startup.ground : m.startup.air;
-    if (startup) s.startup = mes.startup / num(std::max<Int>(*startup, 1));
+    if (startup) s.startup = mes.startup * std::max(0.0, mes.startupCap - num(*startup));
     else s.missing.push_back("startup");
     const Int activeFrames = m.kind == "parry" ? m.catchWindow.value_or(rules.parryCatchWindow.value_or(0)) : rules.clock.activeFrames;
     s.active = mes.active * std::log(1 + num(activeFrames));
@@ -104,7 +148,13 @@ MesReport scoreKit(const Kit& kit, Int tier, const Rules& rules, const MesRules&
       if (const Int* d = rules.clock.recovery.find(m.kind)) recovery = *d;
       s.missing.push_back("recovery");
     }
-    if (recovery) s.recovery = mes.recovery / num(std::max<Int>(*recovery, 1));
+    if (recovery) s.recovery = mes.recovery * std::max(0.0, mes.recoveryCap - num(*recovery));
+    if (m.kind == "strike") {
+      if (m.onBlock) s.block = mes.block * num(*m.onBlock);
+      else s.missing.push_back("block advantage");
+    }
+    // A hit state's worth is its propulsion; its frames would count it twice.
+    if (m.onHit && !m.hitState) s.hit = mes.hit * num(*m.onHit);
 
     // Range and propulsion, in widths. A parry catches whatever reaches it, so it has no range of its own.
     if (m.kind != "parry") s.range = mes.range * std::log(1 + num(moveReach(m, m.input, body)) / width);
@@ -149,12 +199,7 @@ MesReport scoreKit(const Kit& kit, Int tier, const Rules& rules, const MesRules&
       if (m.kind != "parry" && (inf.on == "grab" ? grabs : named)) s.effects += effect(mes, "condition");
     }
 
-    double sum = 0;
-    for (const double v : {s.startup, s.active, s.recovery, s.range, s.propulsion, s.damage, s.guard, s.mechanic, s.conditional, s.effects}) {
-      sum += v;
-      if (v > 0) ++s.categories;
-    }
-    s.total = sum / (1 + mes.taxPerCategory * std::max(0, s.categories - 1));
+    s.total = s.startup + s.active + s.recovery + s.block + s.hit + s.range + s.propulsion + s.damage + s.guard + s.mechanic + s.conditional + s.effects;
     out.moves.push_back(std::move(s));
   }
 
@@ -171,14 +216,23 @@ MesReport scoreKit(const Kit& kit, Int tier, const Rules& rules, const MesRules&
   return out;
 }
 
-std::string formatMes(const MesReport& r, std::optional<double> rosterAverage) {
+MesVerdict judge(const MesReport& r, double reference, const MesRules& mes) {
+  MesVerdict v;
+  v.reference = reference;
+  v.low = reference - mes.band;
+  v.high = reference + mes.band + r.allowance;
+  v.verdict = r.average > v.high ? "above band" : r.average < v.low ? "below band" : "in band";
+  return v;
+}
+
+std::string formatMes(const MesReport& r, const std::optional<MesVerdict>& verdict) {
   std::vector<const MesScore*> rows;
   for (const auto& s : r.moves) rows.push_back(&s);
   std::stable_sort(rows.begin(), rows.end(), [](const MesScore* a, const MesScore* b) { return a->total > b->total; });
 
   std::string o = "## " + r.character + ", Tier " + std::to_string(r.tier) + "\n\n";
-  o += "| Move | Kind | MES | Frames | Range | Push | Dmg | Guard | Mech | CH | Effects | Notes |\n";
-  o += "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n";
+  o += "| Move | Kind | MES | Startup | Other frames | Range | Push | Dmg | Guard | Mech | CH | Effects | Notes |\n";
+  o += "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n";
   for (const MesScore* s : rows) {
     std::string notes = s->outlier.empty() ? "" : s->outlier + " outlier";
     auto add = [&](const std::string& t) { notes += (notes.empty() ? "" : "; ") + t; };
@@ -188,16 +242,19 @@ std::string formatMes(const MesReport& r, std::optional<double> rosterAverage) {
     for (const auto& g : s->missing) if (g != "recovery") gaps += (gaps.empty() ? "" : ", ") + g;
     if (!gaps.empty()) add("no " + gaps + " in the kit");
     o += "| " + s->input + (s->airborne && s->input.find("air") == std::string::npos && s->input.find("R1") == std::string::npos ? " (airborne)" : "") +
-         (s->name.empty() ? "" : " " + s->name) + " | " + s->kind + " | **" + dp1(s->total) + "** | " + dp1(s->startup + s->active + s->recovery) + " | " +
+         (s->name.empty() ? "" : " " + s->name) + " | " + s->kind + " | **" + dp1(s->total) + "** | " + dp1(s->startup) + " | " + dp1(s->active + s->recovery + s->block + s->hit) + " | " +
          dp1(s->range) + " | " + dp1(s->propulsion) + " | " + dp1(s->damage) + " | " + dp1(s->guard) + " | " + dp1(s->mechanic) + " | " + dp1(s->conditional) +
          " | " + dp1(s->effects) + " | " + notes + " |\n";
   }
   o += "\nAverage **" + dp1(r.average) + "** over " + std::to_string(r.averaged) + " strikes and throws, spread " + dp1(r.spread) + ", sum " + dp1(r.sum) + ".";
-  if (rosterAverage) {
-    const double d = r.average - *rosterAverage;
-    o += " Against the average of the kits listed (" + dp1(*rosterAverage) + "): " + (d >= 0 ? "+" : "") + dp1(d) + ".";
-  }
   o += "\n";
+  o += "Systems (" + std::to_string(r.systems.size()) + "):";
+  for (std::size_t i = 0; i < r.systems.size(); ++i) o += (i ? ", " : " ") + r.systems[i];
+  o += r.systems.empty() ? " none." : ".";
+  o += r.allowance > 0 ? " Complex: allowed +" + dp1(r.allowance) + ".\n" : " Simple: no allowance.\n";
+  if (verdict)
+    o += "**" + verdict->verdict + "** (" + dp1(verdict->low) + " to " + dp1(verdict->high) + "; the other roster kits average " + dp1(verdict->reference) +
+         " at this tier).\n";
   const auto defaults = std::count_if(r.moves.begin(), r.moves.end(), [](const MesScore& s) {
     return std::find(s.missing.begin(), s.missing.end(), "recovery") != s.missing.end();
   });
@@ -210,17 +267,22 @@ std::string formatMes(const MesReport& r, std::optional<double> rosterAverage) {
   return o;
 }
 
-Json mesToJson(const MesReport& r) {
+Json mesToJson(const MesReport& r, const std::optional<MesVerdict>& verdict) {
   Json moves = Json::array();
   for (const auto& s : r.moves) {
-    Json parts = Json{{"startup", round2(s.startup)}, {"active", round2(s.active)}, {"recovery", round2(s.recovery)}, {"range", round2(s.range)},
+    Json parts = Json{{"startup", round2(s.startup)}, {"active", round2(s.active)}, {"recovery", round2(s.recovery)}, {"block", round2(s.block)}, {"hit", round2(s.hit)}, {"range", round2(s.range)},
                       {"propulsion", round2(s.propulsion)}, {"damage", round2(s.damage)}, {"guard", round2(s.guard)}, {"mechanic", round2(s.mechanic)},
                       {"conditional", round2(s.conditional)}, {"effects", round2(s.effects)}};
     moves.push_back(Json{{"input", s.input}, {"name", s.name}, {"kind", s.kind}, {"tier", s.tier}, {"airborne", s.airborne}, {"mes", round2(s.total)},
-                         {"inAverage", s.inAverage}, {"categories", s.categories}, {"parts", parts}, {"outlier", s.outlier}, {"missing", s.missing}});
+                         {"inAverage", s.inAverage}, {"parts", parts}, {"outlier", s.outlier}, {"missing", s.missing}});
   }
-  return Json{{"character", r.character}, {"tier", r.tier}, {"average", round2(r.average)}, {"spread", round2(r.spread)}, {"sum", round2(r.sum)},
-              {"averaged", r.averaged}, {"moves", moves}, {"unscored", r.unscored}};
+  Json o = Json{{"character", r.character}, {"tier", r.tier}, {"average", round2(r.average)}, {"spread", round2(r.spread)}, {"sum", round2(r.sum)},
+                {"averaged", r.averaged}, {"systems", r.systems}, {"allowance", round2(r.allowance)}};
+  if (verdict)
+    o["band"] = Json{{"reference", round2(verdict->reference)}, {"low", round2(verdict->low)}, {"high", round2(verdict->high)}, {"verdict", verdict->verdict}};
+  o["moves"] = moves;
+  o["unscored"] = r.unscored;
+  return o;
 }
 
 }  // namespace ub

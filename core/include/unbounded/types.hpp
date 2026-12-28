@@ -197,6 +197,10 @@ struct Kit {
   // The intended playstyle archetypes from Notion's System Archetype Context, primary first
   // (e.g. "whiff-punisher", "fundamentalist"). Archetype testing checks the kit plays best as these.
   std::vector<std::string> archetypes;
+  // Systems the player has to manage that the other fields can't show (Demeter's seasons and seeds),
+  // with the tier each arrives at. Only MES reads them, for its complexity allowance.
+  struct System { std::string name; Int tier = 0; };
+  std::vector<System> systems;
 };
 
 // ---------- rules ----------

@@ -339,13 +339,16 @@ A written teleport is timed for the read by default. `delay` (frames after he co
 
 ## 3i. MES: Move Effectiveness Score (2026-12-28)
 
-`fight-mes [<kit>:<tier> …] [--roster fixtures/roster.json] [--json] [--root <repo>]` scores every move a kit has at a tier, with the formulas in Notion's Move List Creation Guide (Step 4). It prints Markdown for a character's MES Evaluation page. `fight-batch` shows the same score next to each move's simulated damage (text output only, so `--json` totals don't change). The engine and the AI never read it.
+`fight-mes [<kit>:<tier> …] [--roster fixtures/roster.json] [--json] [--root <repo>]` scores every move a kit has at a tier. It prints Markdown for a character's MES Evaluation page. `fight-batch` shows the same score next to each move's simulated damage (text output only, so `--json` totals don't change). The engine and the AI never read it.
+
+The base is Notion's Move List Creation Guide (Step 4). Startup, recovery and frame advantage were reweighted from simulated fights (RETURN.md).
 
 | Part | Formula | From the kit |
 | --- | --- | --- |
-| Startup | 20 / frames | `startup` |
+| Startup | 2.25 · (30 − frames) | `startup` |
 | Active | 5 · ln(1 + frames) | `rules.clock.activeFrames`; `catchWindow` for a parry |
-| Recovery | 15 / frames | `whiffRecovery`, else `recovery`, else `landing`, else the clock default |
+| Recovery | 0.13 · (40 − frames) | `whiffRecovery`, else `recovery`, else `landing`, else the clock default |
+| Block, hit | 0.14 · `onBlock`, 0.07 · `onHit` | Strikes. A move with a hit state scores under propulsion, not hit |
 | Range | 10 · ln(1 + widths) | the move's reach at that tier |
 | Propulsion | 8 · ln(1 + widths) | a value per hit state, else the character's pushback; plus `carry` |
 | Damage | 6 · √damage | `damage` (base value; resource bonuses aren't counted) |
@@ -354,12 +357,16 @@ A written teleport is timed for the read by default. `delay` (frames after he co
 | Counter-hit | the extra propulsion of `counterHitState` × skill | |
 | Effects | a value each | `armour`, `wall`, `evasive`, `drain`, `appliesOnHit`, `inflicts`, crumple, stagger |
 
-The total is the sum divided by 1 + 5% per category after the first. Coefficients and every provisional value are in `fixtures/rules/mes.json`.
+A move's MES is the sum. Every weight and provisional value is in `fixtures/rules/mes.json`.
 
 - The average covers strikes and throws. Parries are scored but left out. Stances, movement and respawns aren't scored.
 - An outlier is 1.5 standard deviations from its own kit's average.
 - Kit values a formula wanted and didn't get are named in the Notes column and score 0. Default recovery is counted under the table.
 - Limb damage, punish bonuses and side/back-hit bonuses are in the guide but not in the kits.
+
+**Band and complexity (Jacob, 2026-12-28).** A kit's average should sit within ±5 of the other roster kits at the same tier. A more complex kit may be stronger: each system past three raises its ceiling by 2, up to 10. Systems are counted from the kit at that tier: resources, stances, zones, inflicts, conditions, Citation, passives, Mimesis, teleport, dash-cancel, Sky Step. Respawn doesn't count.
+
+**Kit:** `systems` (optional) declares what those fields can't show, with the tier each arrives at: `"systems": [{ "name": "seasons", "tier": 1 }]`. Demeter needs it.
 
 ## 4. Report
 

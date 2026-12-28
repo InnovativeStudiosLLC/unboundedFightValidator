@@ -21,27 +21,45 @@ Json withMove(Json k, const std::string& input, const std::string& key, const Js
 }
 }  // namespace
 
-TEST_CASE("MES follows the guide's formulas on Zeus's jab") {
+TEST_CASE("MES scores Zeus's jab by the formulas") {
   const MesReport r = score(zeus(), 0);
-  const MesScore s = move(r, "1");  // 9f, 2f active and 16f recovery by default, 5 damage, 4 guard
-  CHECK(s.startup == Approx(20.0 / 9));
+  const MesScore s = move(r, "1");  // 9f, −2/+5, 2f active and 16f recovery by default, 5 damage, 4 guard
+  CHECK(s.startup == Approx(2.25 * 21));
   CHECK(s.active == Approx(5 * std::log(3.0)));
-  CHECK(s.recovery == Approx(15.0 / 16));
+  CHECK(s.recovery == Approx(0.13 * 24));
+  CHECK(s.block == Approx(-0.28));
+  CHECK(s.hit == Approx(0.35));
   CHECK(s.damage == Approx(6 * std::sqrt(5.0)));
   CHECK(s.guard == Approx(2.0));
-  CHECK(s.categories == 7);
-  const double sum = s.startup + s.active + s.recovery + s.range + s.propulsion + s.damage + s.guard;
-  CHECK(s.total == Approx(sum / 1.3));  // six extra categories at 5% each
+  CHECK(s.total == Approx(s.startup + s.active + s.recovery + s.block + s.hit + s.range + s.propulsion + s.damage + s.guard));
   CHECK(s.missing == std::vector<std::string>{"recovery"});
 }
 
 TEST_CASE("MES moves with the kit") {
   const double base = move(score(zeus(), 0), "2").total;
-  CHECK(move(score(withMove(zeus(), "2", "startup", 12), 0), "2").total > base);
+  CHECK(move(score(withMove(zeus(), "2", "startup", 12), 0), "2").total == Approx(base + 4 * 2.25));
   CHECK(move(score(withMove(zeus(), "2", "damage", 20), 0), "2").total > base);
   CHECK(move(score(withMove(zeus(), "2", "whiffRecovery", 40), 0), "2").total < base);
-  // Known gap: the guide has no term for frame advantage.
-  CHECK(move(score(withMove(zeus(), "2", "onBlock", 5), 0), "2").total == Approx(base));
+  CHECK(move(score(withMove(zeus(), "2", "onBlock", 5), 0), "2").total == Approx(base + 16 * 0.14));
+  CHECK(move(score(withMove(zeus(), "f+1", "onHit", 8), 0), "f+1").total > move(score(zeus(), 0), "f+1").total);
+}
+
+TEST_CASE("A complex kit is allowed a higher average") {
+  const MesRules mes = parseMesRules(fixture("fixtures/rules/mes.json"));
+  for (const char* k : {"aspasia", "bia", "hermes", "kronus", "leonidas", "momus", "penia", "ponos", "zelus", "zeus"})
+    CHECK(score(kit(k), 2).allowance == 0);  // simple since strings went (Jacob, 2026-12-28)
+  CHECK(score(kit("kronus"), 2).systems.size() == 3);
+  CHECK(score(kit("zelus"), 0).systems.empty());
+
+  Json k = zeus();  // Sky Step, plus four declared systems, one of them out of tier
+  k["systems"] = j(R"([{"name": "a", "tier": 1}, {"name": "b", "tier": 1}, {"name": "c"}, {"name": "d", "tier": 2}])");
+  const MesReport t1 = score(k, 1), t2 = score(k, 2);
+  CHECK(t1.systems.size() == 4);
+  CHECK(t1.allowance == Approx(2.0));
+  CHECK(t2.allowance == Approx(4.0));
+  CHECK(judge(t1, t1.average - 6, mes).verdict == "in band");     // 6 over: past ±5, inside +2
+  CHECK(judge(score(zeus(), 1), score(zeus(), 1).average - 6, mes).verdict == "above band");
+  CHECK(judge(t1, t1.average + 6, mes).verdict == "below band");  // the allowance only raises the ceiling
 }
 
 TEST_CASE("MES respects tier, and leaves parries and stances out of the average") {
@@ -70,7 +88,7 @@ TEST_CASE("MES scores counter-hit states, mechanics and conditions") {
 }
 
 TEST_CASE("Every kit scores at every tier") {
-  for (const char* k : {"aspasia", "bia", "kronus", "leonidas", "momus", "penia", "ponos", "wraith", "zelus", "zeus"})
+  for (const char* k : {"aspasia", "bia", "hermes", "kronus", "leonidas", "momus", "penia", "ponos", "wraith", "zelus", "zeus"})
     for (Int t = 0; t <= 10; ++t) {
       const MesReport r = score(kit(k), t);
       CHECK(r.averaged > 0);
