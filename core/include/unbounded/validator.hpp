@@ -46,6 +46,15 @@ struct MoveOption {
   std::vector<std::string> catchLimbs, catchHeights;
 };
 
+// A teleport the fighter can use right now (Fleet Revision). `startup` includes stage modifiers.
+struct TeleportOption {
+  std::string input;
+  Int startup = 0;
+  Move::Teleport tp;
+  // The gap after it, from `gap`.
+  Int gapAfter(Int gap, Int minGap) const { return tp.behindWithin ? (gap <= *tp.behindWithin ? minGap : std::max(minGap, gap - tp.distance)) : gap + tp.distance; }
+};
+
 // A move's roles when the kit gives none, from its data alone:
 //   throw, parry                        — its kind
 //   poke (startup ≤ 12) or heavy (≥ 16) — speed
@@ -53,6 +62,11 @@ struct MoveOption {
 //   safe (≥ −2 on block), plus (> 0 on block), unsafe (≤ −10 on block)
 //   long (reach ≥ 1.5 m), armour (armour frames: Power Crush), evasive (evasive frames)
 std::vector<std::string> deriveRoles(const MoveOption& o);
+
+// A move's reach (mm, centre to centre): its own, else the body's light (button 1), heavy or throw reach.
+Int moveReach(const Move& m, const std::string& token, const MovementProfile& body);
+// A kit's movement at a tier, with the tier rewrites of its lever ratings applied.
+MovementProfile movementAtTier(const Kit& kit, const MovementBaseline& baseline, Int tier);
 
 // Does a parry's `catches` filter cover a strike? Untagged strikes are caught, with `why` saying
 // which tag is missing; a miss sets caught false and `why` to the reason.
@@ -104,6 +118,7 @@ class Session {
   Int backDashFrameToCover(const std::string& id, Int mm);
   // State moves that enter a stance the fighter isn't in (kind "state:<id>").
   std::vector<MoveOption> stances(const std::string& id);
+  std::vector<TeleportOption> teleports(const std::string& id);
   Int frame() const;
   std::size_t errorCount() const;
   const Rules& rules() const;

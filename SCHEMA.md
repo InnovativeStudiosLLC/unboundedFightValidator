@@ -314,6 +314,76 @@ An untagged strike against a filtered parry is caught, with a RULE_UNDEFINED war
 
 Parries that miss on the window, range or filter count in the provisional list (`ai.parry: …`).
 
+## 3h. Teleport, dash-cancel and dodge crumple (Hermes, 2026-12-28)
+
+All opt-in kit data. A kit without these fields plays exactly as before.
+
+| Field | Where | Meaning |
+| --- | --- | --- |
+| `teleport` | a `movement` move with a numeric `startup` | `gone`, `arrival`, `arrivalRead` (frames), `distance` (mm), `behindWithin` (mm; unset = it moves away), `exhaustion`. Grounded only |
+| `onContact` | strike | `forward` (mm) and `exhaustion`, applied on hit, block or Perfect Guard, never on whiff. The cancelled variant is its own input (`1~dash`), and its `onBlock`/`onHit` already include the cancel |
+| `hitStateIfEvaded` | strike with `evasive` | The hit state if those frames dodged an attack; otherwise `onHit` |
+| `endsBehind` | any attack | Noted in the ledger on hit |
+
+**Writing a teleport.** To go through an attack, the attacker's step has no outcome, and the teleport resolves it:
+
+```json
+{ "n": 1, "actor": "zeus", "input": "f+2" },
+{ "n": 2, "actor": "hermes", "input": "f+R1", "resolves": "whiff" },
+{ "n": 3, "actor": "hermes", "input": "f+2", "at": 30, "outcome": "hit" }
+```
+
+A written teleport is timed for the read by default. `delay` (frames after he could first act) fixes the start instead. If the attack lands during the startup, the step is illegal. If it lands after the gone frames, it whiffs (every attack is linear) but isn't a read. The advantage left is the frames the attacker still has to recover once he can act. With nothing to evade, a teleport after the opponent's whiff is also a read.
+
+**AI.** Intent `teleport` (the `moves` table weights which one). It's chosen at the same moment as the other fighter's move: a strike landing in the startup hits it, one landing later whiffs, and one slower than reaction time + startup is timed for the read. A waiting fighter punishes the arrival if they react in time. A punish that nothing else reaches can use a teleport first (`f+R1, f+2`).
+
+## 3i. MES: Move Effectiveness Score (2026-12-28)
+
+`fight-mes [<kit>:<tier> …] [--roster fixtures/roster.json] [--json] [--root <repo>]` scores every move a kit has at a tier. It prints Markdown for a character's MES Evaluation page. `fight-batch` shows the same score next to each move's simulated damage (text output only, so `--json` totals don't change). The engine and the AI never read it.
+
+The base is Notion's Move List Creation Guide (Step 4). Startup, recovery and frame advantage were reweighted from simulated fights (RETURN.md).
+
+| Part | Formula | From the kit |
+| --- | --- | --- |
+| Startup | 2.25 · (30 − frames) | `startup` |
+| Active | 5 · ln(1 + frames) | `rules.clock.activeFrames`; `catchWindow` for a parry |
+| Recovery | 0.13 · (40 − frames) | `whiffRecovery`, else `recovery`, else `landing`, else the clock default |
+| Block, hit | 0.14 · `onBlock`, 0.07 · `onHit` | Strikes. A move with a hit state scores under propulsion, not hit |
+| Range | 10 · ln(1 + widths) | the move's reach at that tier |
+| Propulsion | 8 · ln(1 + widths) | a value per hit state, else the character's pushback; plus `carry` |
+| Damage | 6 · √damage | `damage` (base value; resource bonuses aren't counted) |
+| Guard | 0.5 · guard damage | `guardDamage` |
+| Mechanic | 2 · pips | `onHitGain`, else the resource's `hit` event |
+| Counter-hit | the extra propulsion of `counterHitState` × skill | |
+| Effects | a value each | `armour`, `wall`, `evasive`, `drain`, `appliesOnHit`, `inflicts`, crumple, stagger |
+
+A move's MES is the sum. Every weight and provisional value is in `fixtures/rules/mes.json`.
+
+- The average covers strikes and throws. Parries are scored but left out. Stances, movement and respawns aren't scored.
+- An outlier is 1.5 standard deviations from its own kit's average.
+- Kit values a formula wanted and didn't get are named in the Notes column and score 0. Default recovery is counted under the table.
+- Limb damage, punish bonuses and side/back-hit bonuses are in the guide but not in the kits.
+
+**Band and complexity (Jacob, 2026-12-28).** A kit's average should sit within ±5 of the other roster kits at the same tier. A more complex kit may be stronger: each system past three raises its ceiling by 2, up to 10. Systems are counted from the kit at that tier: resources, stances, zones, inflicts, conditions, Citation, passives, Mimesis, teleport, dash-cancel, Sky Step. Respawn doesn't count.
+
+**Kit:** `systems` (optional) declares what those fields can't show, with the tier each arrives at: `"systems": [{ "name": "seasons", "tier": 1 }]`. Demeter uses it.
+
+A variant the engine can never pick at a tier (same input and requirements as an earlier move) isn't scored. Seed bonuses, like other resource bonuses, aren't either.
+
+## 3j. Seasons and seeds (Demeter, 2026-12-28)
+
+Tiers 0–6 only, as on her approved Move Grid.
+
+**Kit: `cycle`.** `seasons[]` (`id` = one of the kit's `states`, `minTier`, `burst`), `guardCost`, `exhaustion`, `seeds` (`cap`, `armFrames`, `floorFrames`, `bodyFrames`, `dormantIn`, `persistTier`). A match starts in the first season. A `burst` has `damage` and `guardDamage` (thorns), or `heal` and `guardHeal` (bloom, no allegiance check).
+
+**Moves.** Effects: `turnSeason`, `plantSeed`. Hit effects: `floorSeed`, `bodySeed`, `lastingSeed` (a body seed that survives a season turn), `pin`, `burstBodySeeds`. Flags: `downedOnly`, `behindOnly`, `seedBonus`, `witheredBonus`.
+
+**States** gain `blocksFree` (Hold). **Steps** gain `wait` (frames, clock only) and the event `stepOnSeed`. **Claims** gain `seeds` and `pinned`.
+
+**`rules.states.<name>.followUpFrames`** (optional, unset): frames of the window left once the attacker has recovered. At 20 for `launch` it catches a 28f follow-up; every other fight in `fixtures/fights` still gives the same result.
+
+Not modelled: positions (any grounded move by the fighter a seed was planted under finds it; Θερισμός's arc covers every seed), low profile, Cycle Step's sides. The movement token `fall` ends an unconverted launch: the fighter is downed (soft KD).
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:
@@ -337,17 +407,3 @@ Parries that miss on the window, range or filter count in the provisional list (
 | `RULE_UNDEFINED` | warning | The rules don't define what's needed (null damage, armour damage, etc.) |
 | `UNTIMED` | warning | A time-based rule (decay, rest) can't be checked because steps have no timing |
 | `PROVISIONAL` | warning | A check was computed, but with provisional numbers (listed separately in Markdown reports) |
-
-## 3g. Seasons and seeds (Demeter, 2026-12-28)
-
-Tiers 0–6 only, as on her approved Move Grid.
-
-**Kit: `cycle`.** `seasons[]` (`id` = one of the kit's `states`, `minTier`, `burst`), `guardCost`, `exhaustion`, `seeds` (`cap`, `armFrames`, `floorFrames`, `bodyFrames`, `dormantIn`, `persistTier`). A match starts in the first season. A `burst` has `damage` and `guardDamage` (thorns), or `heal` and `guardHeal` (bloom, no allegiance check).
-
-**Moves.** Effects: `turnSeason`, `plantSeed`. Hit effects: `floorSeed`, `bodySeed`, `lastingSeed` (a body seed that survives a season turn), `pin`, `burstBodySeeds`. Flags: `downedOnly`, `behindOnly`, `seedBonus`, `witheredBonus`.
-
-**States** gain `blocksFree` (Hold). **Steps** gain `wait` (frames, clock only) and the event `stepOnSeed`. **Claims** gain `seeds` and `pinned`.
-
-**`rules.states.<name>.followUpFrames`** (optional, unset): frames of the window left once the attacker has recovered. At 20 for `launch` it catches a 28f follow-up; every other fight in `fixtures/fights` still gives the same result.
-
-Not modelled: positions (any grounded move by the fighter a seed was planted under finds it; Θερισμός's arc covers every seed), low profile, Cycle Step's sides. The movement token `fall` ends an unconverted launch: the fighter is downed (soft KD).

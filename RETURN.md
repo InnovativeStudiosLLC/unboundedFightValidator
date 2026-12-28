@@ -262,6 +262,57 @@ What it changed (`fight-archetypes --seeds 3000`): parries are a gamble now. In 
 
 **Still needed from the Move Grids:** which strikes are punches or kicks and which hit high, mid or low. Every parry catches everything until they say. Zeus's R1→b+1 has no window in its notes, so it uses the rules default (3f).
 
+## MES: reweighted for a game without strings (2026-12-28)
+
+MES computes from the kits (`fight-mes`, SCHEMA.md §3i). The Move List Creation Guide's formulas were written for strings. On today's kits they were nearly a damage score (0.93 correlation with the damage part): startup was 3% of the points and frame advantage wasn't scored. Jacob asked for both, and for complexity to be judged on the kit.
+
+**How the weights were set.** Six roster kits on the baseline profile, 1,200 seeds a matchup. One property was changed on every strike and throw of one kit at a time, both ways. Average change in win rate:
+
+| Change | Win points per unit |
+| --- | --- |
+| Startup, 1 frame | 6.2 |
+| Damage, 1 point | 2.4 |
+| On block, 1 frame | 0.4 |
+| Whiff recovery, 1 frame | 0.4 |
+| On hit, 1 frame | 0.2 |
+| Guard damage, 1 point | 0 (these fights never turn on a guard break) |
+
+**Independent check.** Each move was removed in turn, and the kit's drop in win rate taken as the move's worth. Rank correlation with MES over 64 moves: 0.00 with the guide's formulas, 0.33 with the new ones. Better, and still modest. Zelus's 1+2 was left out: removing it raises his win rate by 22 points, which looks like the AI's throw choices and not the move.
+
+| Kit | Average MES | Systems | Win rate, baseline profile |
+| --- | --- | --- | --- |
+| Kronus T2 | 86.6 | 3 | 69.9% |
+| Bia T2 | 84.5 | 1 | 18.2% |
+| Leonidas T2 | 83.9 | 1 | 29.5% |
+| Zeus T1 | 81.4 | 1 | 46.6% |
+| Zelus T2 | 79.5 | 1 | 47.9% |
+| Hermes T2 | 79.1 | 2 | 73.9% |
+
+1. **All six are in band and none earns a complexity allowance.**
+2. **A kit's average MES still doesn't predict its win rate.** Hermes is lowest on MES and highest on wins. Movement and R1 aren't scored. Use MES to compare moves, and `fight-batch` to compare kits.
+3. **Limits.** The weights come from the baseline AI, which never uses air moves or breaks guard. Re-measure them when it does.
+4. **The per-move complexity tax is gone.** It was there to hold down overstuffed moves, and its Notion formula had lost its denominator. Complexity is now an allowance on the kit: +2 average MES per system past three, up to +10.
+5. **Demeter** declares her seasons and seeds in `systems`, because MES can't read them from the other fields. She's the only kit with an allowance: +2 at Tier 2, +8 at Tier 6. She averages 83.8 at Tier 6 and doesn't use it.
+
+## Demeter, Tiers 0–6 (2026-12-28)
+
+Kit from her Notion Move Grid, with Jacob's Dec 28 changes: floor seeds last 600f, Θερισμός hits downed targets, "KD" means soft KD, and Harvest Claim's seed survives a season turn. Rules are in SCHEMA.md §3j. Zeus, Leonidas & Aspasia vs. Demeter passes on the clock. It's a DRAFT until Jacob approves it, so it isn't pinned.
+
+Win rate against Zeus Tier 1 (AI, 2,000 seeds):
+
+| Tier | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Demeter wins | 48.6% | 71.0% | 73.6% | 75.0% | 75.5% | 74.3% | 77.7% |
+
+1. **Her base grid is fair. Πάχνη (Hoarfrost) is what makes her strong.** It's 55% of her damage at Tier 1. At 24f startup (grid: 18f) she wins 51% at Tier 1 and 64% at Tier 6. With no stagger, 47% and 63%. Cutting its reach to 3 m or making it −10 on block changes nothing.
+2. **Turning the season costs her wins.** If the AI never leaves Winter she wins 97%, because Winter is the only season with Hoarfrost.
+3. **She already has a keep-out tool in Winter.** The proposed 4 m u+1 vine whip isn't in the kit.
+4. Caveat: the AI rarely sidesteps, and a sidestep beats Hoarfrost. A person would do better against it.
+
+**Guesses, missing from Notion:** recovery on every attack (12f + frames minus on block, +4 on whiff), landing frames, movement ratings, Σπορά's 16f recovery, guard damage on Summer thorns.
+
+**Not in Demeter's own rules:** blocking in Leonidas's Hold no longer costs him guard (his Move Grid), and Aspasia has her R1 glyph, with no armed attack yet.
+
 ## How Notion maps to the schema
 
 | Notion | Schema |
@@ -302,6 +353,24 @@ What it changed (`fight-archetypes --seeds 3000`): parries are a gamble now. In 
 14. **Rebuild budgets have no numbers.** The Wraiths fight sets Zeus to 30; the Kronus prose gives none, so the fixture sets 100 and says so.
 15. **Kronus:** the Seal entry cost, gauge from damage taken, Meter on block, and whether Ἅρπαγος keeps meter on a whiff are all unwritten. Strikes have no damage values.
 16. **Χρόνος and chain grabs.** The prose's stack count only works if Ἅρπαγος isn't a grab and Δεσμός follow-ups don't add stacks. The kit encodes it that way; confirm.
+
+## Hermes (2026-12-28)
+
+Kit from his Notion Move Grid, Tiers 0–2, with an AI profile. **Zeus (T1) vs. Hermes (T2), 10,000 seeds: Hermes wins 94%**, 0 illegal, 0 stalled. The ledger wants Zeus to win No. 9, but that fight is choreographed, so this is a balance finding, not a blocker.
+
+| Change (4,000 seeds) | Hermes wins |
+| --- | --- |
+| As approved (sidestep 7) | 94% |
+| Sidestep 5 / 4 / 3 / 2 | 90 / 83 / 75 / 65% |
+| Never sidesteps | 86% |
+| …and never back dashes | 75% |
+| …and never teleports | 59% |
+
+- **Why:** sidestep 7 clears a linear attack on frame 7, before any 9f jab can land, and no move tracks yet (`rules.tracking.roles` is empty). His back dash leaves jab range on frame 6. Each dodge is a guaranteed launcher punish. At sidestep 4 he clears on frame 12, so jabs catch him again.
+- **Read the size of it loosely.** The AI guesses at the moment of attack, and there are no tracking moves, get-up attacks or 2D positions. The direction is clear, the exact percentage isn't.
+- **The teleport beats a 9f jab thrown at the same moment** (it lands on his first gone frame). Jabs catch it only when he's minus or already late.
+- **Best launcher route is 42**, not 37: f+2 converts into f+2 (13 + 29).
+- Not modelled: side teleports, low-crush, b+1's step back.
 
 ## Not done (next, here)
 

@@ -59,7 +59,7 @@ Int Rng::weighted(const std::vector<Int>& weights) {
 
 namespace {
 
-enum class Intent { Attack, Throw, Block, Sidestep, Parry, Walk, Backdash, Stance };
+enum class Intent { Attack, Throw, Block, Sidestep, Parry, Walk, Backdash, Stance, Teleport };
 const char* intentKey(Intent i) {
   switch (i) {
     case Intent::Attack: return "attack";
@@ -70,25 +70,27 @@ const char* intentKey(Intent i) {
     case Intent::Walk: return "walk";
     case Intent::Backdash: return "backdash";
     case Intent::Stance: return "stance";
+    case Intent::Teleport: return "teleport";
   }
   return "walk";
 }
-constexpr Intent kIntents[] = {Intent::Attack, Intent::Throw, Intent::Block, Intent::Sidestep, Intent::Parry, Intent::Walk, Intent::Backdash, Intent::Stance};
-constexpr std::size_t kIntentCount = 8;
+constexpr Intent kIntents[] = {Intent::Attack, Intent::Throw, Intent::Block, Intent::Sidestep, Intent::Parry, Intent::Walk, Intent::Backdash, Intent::Stance, Intent::Teleport};
+constexpr std::size_t kIntentCount = 9;
 
 // Reads (Phase 4, provisional): what my intent (row) is worth against theirs (column), from the
 // exchange resolver's rules. +2 wins the exchange outright (a hit, a whiff punish), +1 gains a little
 // (advantage, a free approach), 0 nothing, −1 and −2 the reverse. A guarding stance scores as a
-// block. Columns in kIntents order: attack, throw, block, sidestep, parry, walk, backdash, stance.
+// block. Columns in kIntents order: attack, throw, block, sidestep, parry, walk, backdash, stance, teleport.
 constexpr int kPayoff[kIntentCount][kIntentCount] = {
-    /* attack   */ {0, 1, -2, -1, -2, 2, -1, -2},
-    /* throw    */ {-1, 0, 2, -1, 2, 2, -1, 2},
-    /* block    */ {1, -2, 0, 0, 1, 0, 0, 0},
-    /* sidestep */ {2, 1, 0, 0, 1, 0, 0, 0},
-    /* parry    */ {2, -2, -1, -1, 0, -1, -1, -1},
-    /* walk     */ {-2, -2, 0, 0, 1, 0, 1, 0},
-    /* backdash */ {1, 1, 0, 0, 1, -1, 0, 0},
-    /* stance   */ {1, -2, 0, 0, 1, 0, 0, 0},
+    /* attack   */ {0, 1, -2, -1, -2, 2, -1, -2, -2},
+    /* throw    */ {-1, 0, 2, -1, 2, 2, -1, 2, -2},
+    /* block    */ {1, -2, 0, 0, 1, 0, 0, 0, 1},
+    /* sidestep */ {2, 1, 0, 0, 1, 0, 0, 0, 0},
+    /* parry    */ {2, -2, -1, -1, 0, -1, -1, -1, -1},
+    /* walk     */ {-2, -2, 0, 0, 1, 0, 1, 0, 1},
+    /* backdash */ {1, 1, 0, 0, 1, -1, 0, 0, 0},
+    /* stance   */ {1, -2, 0, 0, 1, 0, 0, 0, 1},
+    /* teleport */ {2, 2, -1, 0, 1, -1, 0, -1, 0},
 };
 std::size_t intentIndex(Intent i) {
   for (std::size_t k = 0; k < kIntentCount; ++k) if (kIntents[k] == i) return k;
@@ -102,6 +104,7 @@ struct Choice {
   Intent intent = Intent::Walk;
   const MoveOption* move = nullptr;  // for attack, throw, parry
   std::optional<MoveOption> stance;  // for stance: the entry
+  std::optional<TeleportOption> teleport;
 };
 
 Int weightOf(const OrderedMap<Int>& m, std::string_view k) {
@@ -271,10 +274,12 @@ class Player {
     const int situation = held && !p->inStance.empty() ? 3 : !advFresh_ || adv == 0 ? 0 : adv > 0 ? 1 : 2;
     const OrderedMap<Int>& table = situation == 3 ? p->inStance : situation == 0 ? p->neutral : situation == 1 ? p->plus : p->minus;
     const std::vector<MoveOption> stances = session_.stances(me);
+    const std::vector<TeleportOption> ports = session_.teleports(me);
     std::vector<Int> w;
     for (Intent i : kIntents) {
       Int wi = weightOf(table, intentKey(i));
       if (i == Intent::Stance && stances.empty()) wi = 0;
+      if (i == Intent::Teleport && ports.empty()) wi = 0;
       if (i == Intent::Attack || i == Intent::Throw || i == Intent::Parry) {
         const std::string kind = i == Intent::Attack ? "strike" : i == Intent::Throw ? "throw" : "parry";
         bool any = false;
@@ -289,6 +294,12 @@ class Player {
     const Int pick = rng_.weighted(w);
     c.intent = pick < 0 ? Intent::Block : kIntents[pick];
     if (c.intent == Intent::Stance) c.stance = stances[static_cast<std::size_t>(rng_.below(static_cast<Int>(stances.size())))];
+    if (c.intent == Intent::Teleport) {
+      std::vector<Int> tw;
+      for (const auto& t : ports) tw.push_back(weightOf(p->moves, t.input));
+      const Int t = rng_.weighted(tw);
+      c.teleport = ports[t < 0 ? 0 : static_cast<std::size_t>(t)];
+    }
     if (c.intent == Intent::Attack || c.intent == Intent::Throw || c.intent == Intent::Parry) {
       const std::string kind = c.intent == Intent::Attack ? "strike" : c.intent == Intent::Throw ? "throw" : "parry";
       std::vector<const MoveOption*> cands;
@@ -359,6 +370,14 @@ class Player {
       const Int cancel = 0;  // all movement cancels at any frame (Jacob, 2026-12-19)
       m = bestFitting(opts, window - cancel, convertible, dv.airborne, throwsOk, after, grounded);
       if (m) prefix = "dash, ";
+      // Still out of reach: teleport in. The target is stuck, so it arrives on a read.
+      if (!m && !grounded)
+        for (const auto& t : session_.teleports(att)) {
+          if (!t.tp.behindWithin) continue;
+          m = bestFitting(opts, window - t.startup - t.tp.gone - t.tp.arrivalRead, convertible, dv.airborne, throwsOk,
+                          t.gapAfter(g, 2 * rules_.movementBaseline.bodyRadius));
+          if (m) { prefix = t.input + ", "; break; }
+        }
     }
     if (!m) return false;
     Step s = stepFor(att, prefix + m->input, def);
@@ -534,10 +553,75 @@ class Player {
     advFresh_ = false;
   }
 
+  // Fleet Revision against whatever the other fighter chose at the same moment.
+  void teleports(const std::string& me, const TeleportOption& t, Int adv, const std::string& them, const Choice& c, Int theirAdv) {
+    const Int offset = std::max<Int>(0, -adv), from = offset + t.startup, gone = from + t.tp.gone;
+    const bool parry = c.intent == Intent::Parry && c.move;
+    if (attacks(c)) {
+      const MoveOption& m = *c.move;
+      const Int lands = landing(m, theirAdv);
+      const bool reaches = inReach(m, them, me);
+      const Profile* p = profile(me);
+      const Int react = p ? p->reactionFrames + rng_.below(std::max<Int>(1, p->reactionSpread)) : 12;
+      const bool timed = lands >= from + react && reaches;  // slow enough to see coming, as for parries
+      if (reaches && ((lands <= from && !timed) || (m.tracks && lands > gone))) {
+        hit("ai.teleport: a strike landing in the startup catches it");
+        Step s = stepFor(them, m.input, me);
+        s.note = "catches the teleport's startup";
+        if (m.kind == "throw") { throwLands(them, m, me, s); return; }
+        s.outcome = Outcome::Hit;
+        floorFor(s, m);
+        emit(std::move(s));
+        advFresh_ = true;
+        advGuarantees_ = !knockedDown();
+        return;
+      }
+      hit(timed ? "ai.teleport: an attack slower than reaction time + startup is timed for the read (reactionFrames)"
+                : "ai.teleport: every attack is linear; one landing after he has gone whiffs");
+      emit(stepFor(them, m.input, me));  // pending
+      Step s = stepFor(me, t.input, them);
+      s.resolves = Outcome::Whiff;
+      if (!timed) s.delay = 0;
+      emit(std::move(s));
+      const Int left = session_.advOn(me, them);  // the engine worked out who recovers first
+      advFresh_ = left != 0;
+      advGuarantees_ = false;
+      if (left > 0) whiffPunish_ = std::make_pair(me, left);
+      return;
+    }
+    if (parry) {  // nothing to catch: the parry whiffs and he arrives while it recovers
+      whiffs(them, c, me, false);
+      const Int left = landing(*c.move, theirAdv) + c.move->whiffRecovery - gone - t.tp.arrivalRead;
+      move(me, t.input, them);
+      if (left > 0) whiffPunish_ = std::make_pair(me, left);
+      return;
+    }
+    move(me, t.input, them);
+    advFresh_ = false;
+    if (c.intent == Intent::Sidestep) { move(them, "sidestep", me); return; }
+    if (c.intent == Intent::Backdash) { move(them, "back dash", me); return; }
+    if (c.intent == Intent::Stance) { enterStance(them, c, me); return; }
+    // Blocking or walking: they can see it. They punish the arrival if they react inside it.
+    const Profile* p = profile(them);
+    const Int react = std::max<Int>(0, -theirAdv) + (p ? p->reactionFrames + rng_.below(std::max<Int>(1, p->reactionSpread)) : 12);
+    const Int window = gone + t.tp.arrival - react;
+    hit("ai.teleport: a waiting fighter reacts at reactionFrames and punishes the arrival if a move fits");
+    if (window > 0 && rng_.below(100) < (p ? p->punishRate : 100)) freeHit(them, me, window, session_.view(me), "punishes the arrival");
+  }
+
   static bool attacks(const Choice& c) { return c.move && (c.intent == Intent::Attack || c.intent == Intent::Throw); }
 
   void resolve(const std::string& a, const Choice& ca, Int advA, const FighterView& va, const std::string& b, const Choice& cb, Int advB,
                const FighterView& vb) {
+    if (ca.teleport || cb.teleport) {
+      if (ca.teleport && cb.teleport) {
+        move(a, ca.teleport->input, b);
+        move(b, cb.teleport->input, a);
+        advFresh_ = false;
+      } else if (ca.teleport) teleports(a, *ca.teleport, advA, b, cb, advB);
+      else teleports(b, *cb.teleport, advB, a, ca, advA);
+      return;
+    }
     const bool atkA = attacks(ca), atkB = attacks(cb);
     const bool parA = ca.intent == Intent::Parry && ca.move, parB = cb.intent == Intent::Parry && cb.move;
 

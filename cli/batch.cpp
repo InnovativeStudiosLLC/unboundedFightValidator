@@ -22,6 +22,7 @@
 
 #include "unbounded/batch.hpp"
 #include "unbounded/io.hpp"
+#include "unbounded/mes.hpp"
 
 namespace {
 
@@ -295,18 +296,25 @@ int main(int argc, char** argv) {
         }
         std::cout << "\n";
       }
+      const ub::MesRules mesRules = ub::loadMesRules(root);
       for (const auto& [id, t] : r.fighters) {
         if (t.damageBy.empty()) continue;
+        Int tier = 0;
+        for (const auto& e : m.loaded.fight.fighters) if (e.id == id) tier = e.tier;
+        const ub::MesReport mes = ub::scoreKit(*m.loaded.kits.find(id), tier, m.loaded.rules, mesRules);
         std::cout << "\n  " << id << " damage by move (" << t.damageDealt << " in all):\n";
-        std::snprintf(buf, sizeof buf, "    %-16s %7s %6s %8s %7s %9s\n", "input", "share", "hits", "per hit", "uses", "hit rate");
+        std::snprintf(buf, sizeof buf, "    %-16s %7s %6s %8s %7s %9s %6s\n", "input", "share", "hits", "per hit", "uses", "hit rate", "MES");
         std::cout << buf;
         int shown = 0;
         for (const auto& [k, d] : byDamage(t.damageBy)) {
           if (shown++ == 10) { std::cout << "    …\n"; break; }
           const Int* uses = t.inputs.find(k);
           const std::string rate = uses ? pct(d.hits, *uses) : std::string("—");
-          std::snprintf(buf, sizeof buf, "    %-16s %7s %6lld %8.1f %7s %9s\n", k.c_str(), pct(d.damage, t.damageDealt).c_str(), static_cast<long long>(d.hits),
-                        avg(d.damage, d.hits), uses ? std::to_string(*uses).c_str() : "—", rate.c_str());
+          const auto scored = std::find_if(mes.moves.begin(), mes.moves.end(), [&](const ub::MesScore& s) { return s.input == k; });
+          char score[16] = "—";
+          if (scored != mes.moves.end()) std::snprintf(score, sizeof score, "%.1f", scored->total);
+          std::snprintf(buf, sizeof buf, "    %-16s %7s %6lld %8.1f %7s %9s %6s\n", k.c_str(), pct(d.damage, t.damageDealt).c_str(), static_cast<long long>(d.hits),
+                        avg(d.damage, d.hits), uses ? std::to_string(*uses).c_str() : "—", rate.c_str(), score);
           std::cout << buf;
         }
       }

@@ -95,6 +95,17 @@ struct Move {
   bool behindOnly = false;   // only from behind (Harvest Claim)
   Int seedBonus = 0;         // Θερισμός: consumes every seed in the arc, + this much damage for each
   Int witheredBonus = 0;     // extra damage against a Withered target
+  // Hermes (2026-12-28). Teleport: Fleet Revision. `startup` frames can be hit, then `gone` frames
+  // can't, then `arrival` frames of recovery (`arrivalRead` on a read). Distances in mm; no
+  // `behindWithin` means it moves away.
+  struct Teleport { Int gone = 0, arrival = 0, arrivalRead = 0, distance = 0, exhaustion = 0; std::optional<Int> behindWithin; };
+  std::optional<Teleport> teleport;
+  // A cancel into a dash on contact (hit, block or Perfect Guard, never on whiff): closes `forward`
+  // mm and costs `exhaustion`. The variant's onBlock and onHit already include the cancel.
+  struct OnContact { Int forward = 0, exhaustion = 0; };
+  std::optional<OnContact> onContact;
+  std::optional<std::string> hitStateIfEvaded;  // this state if the move's evasive frames dodged an attack (Hermes b+2)
+  bool endsBehind = false;                      // on hit, the attacker finishes behind the target
 
   bool hasEffect(std::string_view e) const {
     for (const auto& x : effects) if (x == e) return true;
@@ -209,6 +220,10 @@ struct Kit {
   // The intended playstyle archetypes from Notion's System Archetype Context, primary first
   // (e.g. "whiff-punisher", "fundamentalist"). Archetype testing checks the kit plays best as these.
   std::vector<std::string> archetypes;
+  // Systems the player has to manage that the other fields can't show (Demeter's seasons and seeds),
+  // with the tier each arrives at. Only MES reads them, for its complexity allowance.
+  struct System { std::string name; Int tier = 0; };
+  std::vector<System> systems;
 };
 
 // ---------- rules ----------
@@ -380,6 +395,7 @@ struct Step {
   std::optional<Int> breakFrame;         // outcome "broken": the frame the throw was broken on
   std::optional<std::string> breakInput; // and the button used (default: the right one)
   std::optional<Int> wait;               // the actor holds for this many frames (clock)
+  std::optional<Int> delay;  // a teleport: frames after the evaded attack starts (default: timed for the read)
 };
 
 struct Round {

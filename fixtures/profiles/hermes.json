@@ -1,0 +1,68 @@
+{
+  "id": "hermes",
+  "style": "Read engine. Stays mobile, touches with cancelled lights, and holds the teleport for a committed attack. Backs off or sidesteps when minus, and punishes nearly every whiff.",
+  "provisional": true,
+  "neutral": {
+    "attack": 30,
+    "throw": 10,
+    "block": 15,
+    "sidestep": 15,
+    "walk": 12,
+    "backdash": 8,
+    "teleport": 10
+  },
+  "plus": {
+    "attack": 55,
+    "throw": 20,
+    "block": 10,
+    "sidestep": 5,
+    "teleport": 10
+  },
+  "minus": {
+    "attack": 8,
+    "block": 42,
+    "sidestep": 25,
+    "backdash": 17,
+    "teleport": 8
+  },
+  "moves": {
+    "1": 8,
+    "1~dash": 25,
+    "f+1": 4,
+    "f+1~dash": 14,
+    "d+1": 4,
+    "u+1": 3,
+    "d+1~dash": 3,
+    "u+1~dash": 3,
+    "b+1": 5,
+    "2": 8,
+    "f+2": 4,
+    "d+2": 4,
+    "u+2": 4,
+    "b+2": 10,
+    "1+2": 10,
+    "f+R1": 80,
+    "b+R1": 20
+  },
+  "punishRate": 95,
+  "perfectGuardRate": 8,
+  "quickRiseRate": 75,
+  "oki": {
+    "stayDown": 10,
+    "backRoll": 25,
+    "sideRoll": 30,
+    "rise": 15,
+    "quickRise": 20
+  },
+  "okiAttack": {
+    "groundHit": 30,
+    "meaty": 20,
+    "throw": 30,
+    "wait": 20
+  },
+  "breakRate": 60,
+  "breakRead": 45,
+  "reactionFrames": 13,
+  "reactionSpread": 6,
+  "notes": "Provisional. Same reactions as Zeus, so the matchup tests the kits. Teleport weights are a guess; reads (adapt) move them toward opponents who attack a lot."
+}
