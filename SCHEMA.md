@@ -314,6 +314,29 @@ An untagged strike against a filtered parry is caught, with a RULE_UNDEFINED war
 
 Parries that miss on the window, range or filter count in the provisional list (`ai.parry: …`).
 
+## 3h. Teleport, dash-cancel and dodge crumple (Hermes, 2026-12-28)
+
+All opt-in kit data. A kit without these fields plays exactly as before.
+
+| Field | Where | Meaning |
+| --- | --- | --- |
+| `teleport` | a `movement` move with a numeric `startup` | `gone`, `arrival`, `arrivalRead` (frames), `distance` (mm), `behindWithin` (mm; unset = it moves away), `exhaustion`. Grounded only |
+| `onContact` | strike | `forward` (mm) and `exhaustion`, applied on hit, block or Perfect Guard, never on whiff. The cancelled variant is its own input (`1~dash`), and its `onBlock`/`onHit` already include the cancel |
+| `hitStateIfEvaded` | strike with `evasive` | The hit state if those frames dodged an attack; otherwise `onHit` |
+| `endsBehind` | any attack | Noted in the ledger on hit |
+
+**Writing a teleport.** To go through an attack, the attacker's step has no outcome, and the teleport resolves it:
+
+```json
+{ "n": 1, "actor": "zeus", "input": "f+2" },
+{ "n": 2, "actor": "hermes", "input": "f+R1", "resolves": "whiff" },
+{ "n": 3, "actor": "hermes", "input": "f+2", "at": 30, "outcome": "hit" }
+```
+
+A written teleport is timed for the read by default. `delay` (frames after he could first act) fixes the start instead. If the attack lands during the startup, the step is illegal. If it lands after the gone frames, it whiffs (every attack is linear) but isn't a read. The advantage left is the frames the attacker still has to recover once he can act. With nothing to evade, a teleport after the opponent's whiff is also a read.
+
+**AI.** Intent `teleport` (the `moves` table weights which one). It's chosen at the same moment as the other fighter's move: a strike landing in the startup hits it, one landing later whiffs, and one slower than reaction time + startup is timed for the read. A waiting fighter punishes the arrival if they react in time. A punish that nothing else reaches can use a teleport first (`f+R1, f+2`).
+
 ## 4. Report
 
 `node src/cli.ts <fight.json>` prints, and `--json` returns:

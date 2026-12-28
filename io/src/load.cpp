@@ -218,6 +218,28 @@ Move parseMove(const Json& j, const std::string& ctx0) {
     m.damagePerResource = DamagePerResource{reqStr(d, "resource", ctx + ".damagePerResource"), *per};
   }
   m.hitStateIfConditioned = optStr(j, "hitStateIfConditioned", ctx);
+  m.hitStateIfEvaded = optStr(j, "hitStateIfEvaded", ctx);
+  m.endsBehind = flag(j, "endsBehind");
+  if (has(j, "teleport")) {
+    const Json& t = j.at("teleport");
+    const std::string tctx = ctx + ".teleport";
+    if (m.kind != "movement") bad(tctx + ": only a movement move can teleport.");
+    if (m.startup.kind != Startup::Kind::Number) bad(tctx + ": needs a startup.");
+    Move::Teleport tp;
+    tp.gone = reqInt(t, "gone", tctx);
+    tp.arrival = reqInt(t, "arrival", tctx);
+    tp.arrivalRead = optInt(t, "arrivalRead", tctx).value_or(tp.arrival);
+    tp.distance = reqInt(t, "distance", tctx);
+    tp.exhaustion = optInt(t, "exhaustion", tctx).value_or(0);
+    tp.behindWithin = optInt(t, "behindWithin", tctx);
+    if (tp.gone < 1 || tp.arrival < 0 || tp.arrivalRead < 0 || tp.distance < 0) bad(tctx + ": gone must be at least 1, the rest 0 or more.");
+    m.teleport = tp;
+  }
+  if (has(j, "onContact")) {
+    const Json& c = j.at("onContact");
+    m.onContact = Move::OnContact{optInt(c, "forward", ctx + ".onContact").value_or(0), optInt(c, "exhaustion", ctx + ".onContact").value_or(0)};
+  }
+  if (m.hitStateIfEvaded && !has(j, "evasive")) bad(ctx + ".hitStateIfEvaded needs evasive frames.");
   if (has(j, "drain")) m.drain = parseDrain(j.at("drain"), ctx + ".drain");
   if (has(j, "stackBonus")) {
     const Json& b = j.at("stackBonus");
@@ -424,6 +446,8 @@ Step parseStep(const Json& j, const std::string& ctx0) {
   s.fromBehind = flag(j, "fromBehind");
   s.bodyBlock = flag(j, "bodyBlock");
   s.breakFrame = optInt(j, "breakFrame", ctx);
+  s.delay = optInt(j, "delay", ctx);
+  if (s.delay && *s.delay < 0) bad(ctx + ".delay: 0 or more.");
   s.breakInput = optStr(j, "breakInput", ctx);
   if (has(j, "advVs")) for (const auto& [fid, m] : obj(j.at("advVs"), ctx + ".advVs").items()) {
     OrderedMap<std::optional<Int>> row;
@@ -962,6 +986,7 @@ Json stepToJson(const Step& s) {
   }
   if (s.conversion) o["conversion"] = true;
   if (s.breakFrame) o["breakFrame"] = *s.breakFrame;
+  if (s.delay) o["delay"] = *s.delay;
   if (s.breakInput) o["breakInput"] = *s.breakInput;
   if (s.env && s.env->section) o["env"] = Json{{"section", *s.env->section}};
   if (s.note) o["note"] = *s.note;

@@ -45,6 +45,15 @@ struct MoveOption {
   std::vector<std::string> catchLimbs, catchHeights;
 };
 
+// A teleport the fighter can use right now (Fleet Revision). `startup` includes stage modifiers.
+struct TeleportOption {
+  std::string input;
+  Int startup = 0;
+  Move::Teleport tp;
+  // The gap after it, from `gap`.
+  Int gapAfter(Int gap, Int minGap) const { return tp.behindWithin ? (gap <= *tp.behindWithin ? minGap : std::max(minGap, gap - tp.distance)) : gap + tp.distance; }
+};
+
 // A move's roles when the kit gives none, from its data alone:
 //   throw, parry                        — its kind
 //   poke (startup ≤ 12) or heavy (≥ 16) — speed
@@ -102,6 +111,7 @@ class Session {
   Int backDashFrameToCover(const std::string& id, Int mm);
   // State moves that enter a stance the fighter isn't in (kind "state:<id>").
   std::vector<MoveOption> stances(const std::string& id);
+  std::vector<TeleportOption> teleports(const std::string& id);
   Int frame() const;
   std::size_t errorCount() const;
   const Rules& rules() const;
