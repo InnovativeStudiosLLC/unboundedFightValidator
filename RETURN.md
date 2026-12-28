@@ -264,7 +264,7 @@ What it changed (`fight-archetypes --seeds 3000`): parries are a gamble now. In 
 
 ## MES: what the scores showed (2026-12-28)
 
-MES now computes from the kits (`fight-mes`, SCHEMA.md §3h). Strikes and throws at roster tiers:
+MES now computes from the kits (`fight-mes`, SCHEMA.md §3i). Strikes and throws at roster tiers:
 
 | Kit | Average MES | Spread | Win rate, all kits on the baseline profile (4,000 seeds a matchup) |
 | --- | --- | --- | --- |
@@ -322,6 +322,24 @@ MES now computes from the kits (`fight-mes`, SCHEMA.md §3h). Strikes and throws
 14. **Rebuild budgets have no numbers.** The Wraiths fight sets Zeus to 30; the Kronus prose gives none, so the fixture sets 100 and says so.
 15. **Kronus:** the Seal entry cost, gauge from damage taken, Meter on block, and whether Ἅρπαγος keeps meter on a whiff are all unwritten. Strikes have no damage values.
 16. **Χρόνος and chain grabs.** The prose's stack count only works if Ἅρπαγος isn't a grab and Δεσμός follow-ups don't add stacks. The kit encodes it that way; confirm.
+
+## Hermes (2026-12-28)
+
+Kit from his Notion Move Grid, Tiers 0–2, with an AI profile. **Zeus (T1) vs. Hermes (T2), 10,000 seeds: Hermes wins 94%**, 0 illegal, 0 stalled. The ledger wants Zeus to win No. 9, but that fight is choreographed, so this is a balance finding, not a blocker.
+
+| Change (4,000 seeds) | Hermes wins |
+| --- | --- |
+| As approved (sidestep 7) | 94% |
+| Sidestep 5 / 4 / 3 / 2 | 90 / 83 / 75 / 65% |
+| Never sidesteps | 86% |
+| …and never back dashes | 75% |
+| …and never teleports | 59% |
+
+- **Why:** sidestep 7 clears a linear attack on frame 7, before any 9f jab can land, and no move tracks yet (`rules.tracking.roles` is empty). His back dash leaves jab range on frame 6. Each dodge is a guaranteed launcher punish. At sidestep 4 he clears on frame 12, so jabs catch him again.
+- **Read the size of it loosely.** The AI guesses at the moment of attack, and there are no tracking moves, get-up attacks or 2D positions. The direction is clear, the exact percentage isn't.
+- **The teleport beats a 9f jab thrown at the same moment** (it lands on his first gone frame). Jabs catch it only when he's minus or already late.
+- **Best launcher route is 42**, not 37: f+2 converts into f+2 (13 + 29).
+- Not modelled: side teleports, low-crush, b+1's step back.
 
 ## Not done (next, here)
 
