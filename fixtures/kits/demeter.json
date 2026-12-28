@@ -6,7 +6,7 @@
     "zoner",
     "brawler"
   ],
-  "status": "DRAFT",
+  "status": "from-notion",
   "source": {
     "page": "Demeter / Move Grid and Tiered Evolution Table",
     "url": "https://app.notion.com/p/4390596e1aaa81578634c8438a280e47",
@@ -164,6 +164,22 @@
         1,
         6
       ],
+      "estimate": "recovery guessed 2026-12-28: 12 + frames minus on block, +4 on whiff"
+    },
+    {
+      "input": "u+1",
+      "name": "Vine Lash",
+      "tier": 0,
+      "kind": "strike",
+      "startup": 20,
+      "onBlock": -6,
+      "damage": 8,
+      "guardDamage": 5,
+      "recovery": 18,
+      "whiffRecovery": 22,
+      "onHit": 3,
+      "reach": 4000,
+      "notes": "Keep-out poke, any season (Jacob, 2026-12-28). Name, on hit and guard damage are provisional.",
       "estimate": "recovery guessed 2026-12-28: 12 + frames minus on block, +4 on whiff"
     },
     {
@@ -476,7 +492,7 @@
       "name": "Πάχνη (Hoarfrost)",
       "tier": 1,
       "kind": "strike",
-      "startup": 18,
+      "startup": 24,
       "onBlock": -2,
       "damage": 8,
       "guardDamage": 6,

@@ -115,12 +115,14 @@ if(BUILD_TESTING)
   # neutral beats (both Jacob, 2026-12-19). Zeus vs. Zelus added (Μίμησις); damage rounds down.
   # 2026-12-20 (Phase 3, Jacob): moving no longer wipes advantage; it shrinks by the frames the movement
   # takes. Only the adv column changed from the pinned reports; every fight still passes.
+  # 2026-12-28: Zeus, Leonidas & Aspasia vs. Demeter added, approved by Jacob (pinned on the clock: her seeds and pin are timed).
   foreach(golden
       "zeus-vs-bia:0:d943389f2cdd833fa2ca7d69cf1e1924ebe5cb4135a9fcd914417162df3105d2"
       "zeus-vs-kronus:0:bb4229c8d9dc7864f43cef1b0018b3597495ddd4827fba90edb85bcf98e61521:--clock"
       "zeus-vs-leonidas:0:db9dbc93d22c9126f997e77172fb622ee9c719c11b696d19381d1855705ce05d"
       "zeus-vs-wraiths:0:22eb3156f30d59f1c3a630e2e5379195b164d3901d3f848e1b38bb312ec9c550"
-      "zeus-vs-zelus:0:9b454eb58577745a6196400860332fc8f3808b3068a64faa1da7d071672e2221")
+      "zeus-vs-zelus:0:9b454eb58577745a6196400860332fc8f3808b3068a64faa1da7d071672e2221"
+      "zeus-leonidas-aspasia-vs-demeter:0:b48b29807f8f6782ba2234db569c61735c14787b9910fa54a1f017d8eef3861c:--clock")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
@@ -142,7 +144,8 @@ if(BUILD_TESTING)
       "zeus-vs-wraiths:0:6befe1037aefbc4b113b21be8bb963d391e0249502f6e176be8391dde5ee3d9f"
       "zeus-vs-kronus:0:bb4229c8d9dc7864f43cef1b0018b3597495ddd4827fba90edb85bcf98e61521"
       "zeus-vs-leonidas:0:3601b8d372d3e2ef065a7168e84734a3452547573c540b29beba9361efdebc80"
-      "zeus-vs-zelus:0:cad3d6115edff90c2ef1dfaac1e3f86464703fe3dec903bc7242a82c427c992e")
+      "zeus-vs-zelus:0:cad3d6115edff90c2ef1dfaac1e3f86464703fe3dec903bc7242a82c427c992e"
+      "zeus-leonidas-aspasia-vs-demeter:0:b48b29807f8f6782ba2234db569c61735c14787b9910fa54a1f017d8eef3861c")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
