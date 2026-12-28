@@ -305,8 +305,8 @@ Win rate against Zeus Tier 1 (AI):
 | 18f Hoarfrost, no u+1 | 48.6% | 71.0% | 73.6% | 75.0% | 75.5% | 74.3% | 77.7% |
 | **24f Hoarfrost and u+1 (now)** | 50.2% | 46.2% | 46.0% | 44.5% | 41.9% | 47.0% | 52.4% |
 
-1. **Πάχνη (Hoarfrost) was what made her strong,** at 55% of her damage at Tier 1. Slowing it to 24f and adding the u+1 poke puts her about even with Zeus at every tier.
-2. **Hermes beats her badly** (she wins 9% at Tier 2). He beats everyone: see his section.
+1. **Πάχνη (Hoarfrost) was what made her strong,** at 55% of her damage at Tier 1. Slowing it to 24f and adding the u+1 poke puts her at 42–52% against Zeus, by tier.
+2. **Hermes beats her badly** (she wins 9% at Tier 2). He also beats Zeus 94% of the time: see his section.
 3. Caveat: the AI rarely sidesteps, and a sidestep beats Hoarfrost. A person would do better against it.
 
 **Guesses, missing from Notion:** recovery on every attack (12f + frames minus on block, +4 on whiff), landing frames, movement ratings, Σπορά's 16f recovery, guard damage on Summer thorns, and u+1's name, hit advantage and guard damage.
