@@ -635,10 +635,7 @@ class Validator {
   }
   // Light (button 1), heavy (2, 3, 4) or throw reach from the character's movement profile, unless the move sets its own.
   Int reachOf(const F& f, const Move& m, const std::string& token) const {
-    if (m.reach) return *m.reach;
-    if (m.kind == "throw") return f.move.throwReach;
-    const std::size_t last = token.find_last_of("1234");
-    return last != std::string::npos && token[last] == '1' ? f.move.lightReach : f.move.heavyReach;
+    return moveReach(m, token, f.move);
   }
   bool hitsGrounded(const Move& m, const std::string& token) const {
     if (m.hitsGrounded) return true;
@@ -1766,10 +1763,7 @@ void Validator::begin() {
       f.name = entry.count && *entry.count != 0 ? id : entry.name.value_or(kit->character);
       f.group = entry.group.value_or(id);
       f.kit = kit;
-      MovementRatings ratings = kit->movement;
-      for (const auto& [minTier, vals] : kit->movementTiers)
-        if (entry.tier >= minTier) for (const auto& [lever, v] : vals) ratings.values.set(lever, v);
-      f.move = deriveMovement(rules_.movementBaseline, ratings);
+      f.move = movementAtTier(*kit, rules_.movementBaseline, entry.tier);
       f.resDefs = kit->resources;
       for (const auto& [rid, def] : entry.resources) f.resDefs.set(rid, def);
       for (const auto& [rid, def] : f.resDefs) {
@@ -2498,6 +2492,18 @@ ParryCatch parryCatches(const std::vector<std::string>& limbs, const std::vector
 }
 ParryCatch parryCatches(const Move& parry, const Move& strike) { return parryCatches(parry.catchLimbs, parry.catchHeights, strike.limb, strike.height); }
 
+Int moveReach(const Move& m, const std::string& token, const MovementProfile& body) {
+  if (m.reach) return *m.reach;
+  if (m.kind == "throw") return body.throwReach;
+  const std::size_t last = token.find_last_of("1234");
+  return last != std::string::npos && token[last] == '1' ? body.lightReach : body.heavyReach;
+}
+MovementProfile movementAtTier(const Kit& kit, const MovementBaseline& baseline, Int tier) {
+  MovementRatings ratings = kit.movement;
+  for (const auto& [minTier, vals] : kit.movementTiers)
+    if (tier >= minTier) for (const auto& [lever, v] : vals) ratings.values.set(lever, v);
+  return deriveMovement(baseline, ratings);
+}
 std::vector<std::string> deriveRoles(const MoveOption& o) {
   std::vector<std::string> r;
   if (o.kind == "throw" || o.kind == "parry") { r.push_back(o.kind); return r; }

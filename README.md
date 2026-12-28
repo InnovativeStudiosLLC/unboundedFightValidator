@@ -15,6 +15,7 @@ build/fight-sim fixtures/fights/zeus-vs-bia.json                      # ignore c
 build/fight-sim fixtures/fights/zeus-vs-bia.json --untimed            # ignore claims, no clock
 build/movement-report fixtures/rules/universal.json fixtures/kits/*.json  # derived movement per character
 build/fight-play --matchup zeus:1 bia:2 --seed 42                     # Phase 3: one AI fight, with its ledger
+build/fight-mes                                                       # MES score per move for the roster (or name kits: zeus:1 bia:2)
 ```
 
 For balance runs, use a Release build (no sanitizers, about 0.14 ms a fight, roughly 1000× faster than Debug):
@@ -39,7 +40,7 @@ The C++ engine replaced a TypeScript validator in December 2026. It was proven b
 | --- | --- |
 | `core/` | The rules library: typed structs in, report out. No JSON, no I/O, no `float`/`double` (a CMake test enforces this). Fractions such as 2.25× or 1.5 widths are fixed-point at 1/10000. `movement` derives each character's movement from baselines × lever ratings (two accelerations: burst and sustained). `space` holds maps, positions and the per-cell floor |
 | `io/` | The JSON boundary (nlohmann/json): loading fights, kits and rules, and writing the JSON, text and Markdown reports |
-| `cli/` | `fight-validate`, `fight-sim` (the same program, claims off and clock on by default), `fight-play` (one AI fight), `fight-batch` (many seeds, threaded), `movement-report` |
+| `cli/` | `fight-validate`, `fight-sim` (the same program, claims off and clock on by default), `fight-play` (one AI fight), `fight-batch` (many seeds, threaded), `fight-mes` (MES per move), `movement-report` |
 | `tests/` | Catch2. Ports of the original TypeScript tests, plus fixed-point, determinism and rule-decision tests |
 | `tools/` | Golden-report and no-floats checks (run by ctest) |
 | `fixtures/` | AI profiles (`profiles/`); universal rules (including the provisional `space` baselines); ten character kits plus the Wraith (Hermes is the newest); four map drafts (Greek Arena, the labour site, the ruined Parthenon, the Ashen Valley); five fights from Notion (Zeus vs. Kronus is choreographed in the sim and pinned on `--clock`; the crown fight and Zeus vs. Zelus are encoded from their approved tables) |

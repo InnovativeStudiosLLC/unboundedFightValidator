@@ -62,6 +62,11 @@ struct TeleportOption {
 //   long (reach ≥ 1.5 m), armour (armour frames: Power Crush), evasive (evasive frames)
 std::vector<std::string> deriveRoles(const MoveOption& o);
 
+// A move's reach (mm, centre to centre): its own, else the body's light (button 1), heavy or throw reach.
+Int moveReach(const Move& m, const std::string& token, const MovementProfile& body);
+// A kit's movement at a tier, with the tier rewrites of its lever ratings applied.
+MovementProfile movementAtTier(const Kit& kit, const MovementBaseline& baseline, Int tier);
+
 // Does a parry's `catches` filter cover a strike? Untagged strikes are caught, with `why` saying
 // which tag is missing; a miss sets caught false and `why` to the reason.
 struct ParryCatch {

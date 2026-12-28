@@ -262,6 +262,38 @@ What it changed (`fight-archetypes --seeds 3000`): parries are a gamble now. In 
 
 **Still needed from the Move Grids:** which strikes are punches or kicks and which hit high, mid or low. Every parry catches everything until they say. Zeus's R1→b+1 has no window in its notes, so it uses the rules default (3f).
 
+## MES: reweighted for a game without strings (2026-12-28)
+
+MES computes from the kits (`fight-mes`, SCHEMA.md §3i). The Move List Creation Guide's formulas were written for strings. On today's kits they were nearly a damage score (0.93 correlation with the damage part): startup was 3% of the points and frame advantage wasn't scored. Jacob asked for both, and for complexity to be judged on the kit.
+
+**How the weights were set.** Six roster kits on the baseline profile, 1,200 seeds a matchup. One property was changed on every strike and throw of one kit at a time, both ways. Average change in win rate:
+
+| Change | Win points per unit |
+| --- | --- |
+| Startup, 1 frame | 6.2 |
+| Damage, 1 point | 2.4 |
+| On block, 1 frame | 0.4 |
+| Whiff recovery, 1 frame | 0.4 |
+| On hit, 1 frame | 0.2 |
+| Guard damage, 1 point | 0 (these fights never turn on a guard break) |
+
+**Independent check.** Each move was removed in turn, and the kit's drop in win rate taken as the move's worth. Rank correlation with MES over 64 moves: 0.00 with the guide's formulas, 0.33 with the new ones. Better, and still modest. Zelus's 1+2 was left out: removing it raises his win rate by 22 points, which looks like the AI's throw choices and not the move.
+
+| Kit | Average MES | Systems | Win rate, baseline profile |
+| --- | --- | --- | --- |
+| Kronus T2 | 86.6 | 3 | 69.9% |
+| Bia T2 | 84.5 | 1 | 18.2% |
+| Leonidas T2 | 83.9 | 1 | 29.5% |
+| Zeus T1 | 81.4 | 1 | 46.6% |
+| Zelus T2 | 79.5 | 1 | 47.9% |
+| Hermes T2 | 79.1 | 2 | 73.9% |
+
+1. **All six are in band and none earns a complexity allowance.**
+2. **A kit's average MES still doesn't predict its win rate.** Hermes is lowest on MES and highest on wins. Movement and R1 aren't scored. Use MES to compare moves, and `fight-batch` to compare kits.
+3. **Limits.** The weights come from the baseline AI, which never uses air moves or breaks guard. Re-measure them when it does.
+4. **The per-move complexity tax is gone.** It was there to hold down overstuffed moves, and its Notion formula had lost its denominator. Complexity is now an allowance on the kit: +2 average MES per system past three, up to +10.
+5. **Demeter** isn't in the repo yet. Her kit needs a `systems` list, because seasons and seeds aren't fields MES can read.
+
 ## How Notion maps to the schema
 
 | Notion | Schema |

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "page": "Move List Creation Guide, Step 4 (Quantify with MES)",
+    "url": "https://app.notion.com/p/2730596e1aaa80408ae0e47bd1ad1a18",
+    "edited": "2026-03-13"
+  },
+  "formula": {
+    "note": "startup: value * (cap - frames), never below 0. recovery: the same, on whiff recovery. block and hit: value * frame advantage (block can go negative; a move with a hit state scores under propulsion instead of hit). active: value * ln(1 + frames). range and propulsion: value * ln(1 + widths). damage: value * sqrt(damage). guard: value * guard damage. mechanic: value * pips. Startup, recovery, block and hit were weighted on 2026-12-28 from the simulator (see calibration). The rest are the guide's.",
+    "startup": 2.25,
+    "startupCap": 30,
+    "active": 5,
+    "recovery": 0.13,
+    "recoveryCap": 40,
+    "block": 0.14,
+    "hit": 0.07,
+    "range": 10,
+    "propulsion": 8,
+    "damage": 6,
+    "guard": 0.5,
+    "mechanic": 2
+  },
+  "calibration": {
+    "date": "2026-12-28",
+    "method": "Six roster kits on the baseline profile, 1,200 seeds a matchup. One property was changed on every strike and throw of one kit at a time, both ways, and the win rate compared.",
+    "winPointsPerUnit": {
+      "startupFrame": 6.2,
+      "damage": 2.4,
+      "onBlockFrame": 0.4,
+      "onHitFrame": 0.2,
+      "whiffRecoveryFrame": 0.4,
+      "guardDamage": 0
+    },
+    "weights": "Each win value over damage's, times the damage formula's slope at 12 damage (0.87).",
+    "limits": "Baseline AI only. Its fights never turned on a guard break, so guard damage couldn't be measured and keeps the guide's weight. It never uses air moves."
+  },
+  "complexity": {
+    "provisional": true,
+    "note": "Jacob, 2026-12-28: a kit may be stronger if it's more complex. A kit with more systems than `simple` is allowed `perSystem` extra points of average MES for each one over it, up to `cap`. With strings gone most kits are simple, and `simple` is set so Demeter is the only exception. `band` is how far any kit's average may sit from the rest of the roster at the same tier.",
+    "simple": 3,
+    "perSystem": 2,
+    "cap": 10,
+    "band": 5
+  },
+  "propulsion": {
+    "provisional": true,
+    "note": "The guide wants a normalized force and gives no table. In widths, by hit state; a move's carry is added. A move with no hit state uses its character's pushback.",
+    "launch": 3,
+    "groundBounce": 2.5,
+    "hardKD": 2,
+    "softKD": 1,
+    "crumple": 0.5,
+    "stagger": 0.5,
+    "latch": 0
+  },
+  "mechanicPip": {
+    "provisional": true,
+    "note": "How much of a resource counts as one pip. Unlisted resources: 1.",
+    "gauge": 5
+  },
+  "counterHitSkill": {
+    "value": 0.5,
+    "provisional": true,
+    "note": "The guide's skill modifier runs 0.5 to 1.0, lower when harder to trigger. Kits give a counter-hit state, not extra damage or frames, so the score is (propulsion of the counter-hit state - propulsion of the normal one) * this."
+  },
+  "effects": {
+    "note": "armour and wall are the guide's example values. The rest are provisional.",
+    "armour": 4,
+    "wall": 5,
+    "evasive": 4,
+    "crumple": 3,
+    "stagger": 2,
+    "condition": 3,
+    "drain": 3,
+    "provisional": [
+      "evasive",
+      "crumple",
+      "stagger",
+      "condition",
+      "drain"
+    ]
+  },
+  "outlierStdDevs": 1.5
+}

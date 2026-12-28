@@ -665,6 +665,13 @@ Kit parseKit(const Json& j) {
   k.character = reqStr(j, "character", ctx);
   k.status = optStr(j, "status", ctx).value_or("");
   k.archetypes = strList(j, "archetypes", ctx);
+  if (has(j, "systems")) {
+    if (!j.at("systems").is_array()) bad(ctx + ".systems: expected a list.");
+    for (const auto& s : j.at("systems")) {
+      if (!s.is_object() || !has(s, "name") || !s.at("name").is_string()) bad(ctx + ".systems: each needs a name.");
+      k.systems.push_back({s.at("name").get<std::string>(), optInt(s, "tier", ctx + ".systems").value_or(0)});
+    }
+  }
   if (has(j, "health")) k.healthMax = optInt(j.at("health"), "max", ctx + ".health").value_or(0);
   if (has(j, "guard")) k.guardMax = optInt(j.at("guard"), "max", ctx + ".guard").value_or(0);
   k.resources = parseResources(j, "resources", ctx);
