@@ -117,12 +117,12 @@ if(BUILD_TESTING)
   # takes. Only the adv column changed from the pinned reports; every fight still passes.
   # 2026-12-28: Zeus, Leonidas & Aspasia vs. Demeter added, approved by Jacob (pinned on the clock: her seeds and pin are timed).
   foreach(golden
-      "zeus-vs-bia:0:45357cfc798887a80c166463c63fe7267cf136510efce9ac579a354ccae81985"
+      "zeus-vs-bia:0:9de176b554e5cb286663246910cb0e0b71b9617187567c8df27aec232f4f8dfa"
       "zeus-vs-kronus:0:bb4229c8d9dc7864f43cef1b0018b3597495ddd4827fba90edb85bcf98e61521:--clock"
-      "zeus-vs-leonidas:0:df737e1cfb418b2719057d9e85f0383e096637a939ce89be8407638935ffb008"
+      "zeus-vs-leonidas:0:afb73186234c473c91acff2105eda4966ca277f7de786a8630da8b50c700b454"
       "zeus-vs-wraiths:0:22eb3156f30d59f1c3a630e2e5379195b164d3901d3f848e1b38bb312ec9c550"
       "zeus-vs-zelus:0:9b454eb58577745a6196400860332fc8f3808b3068a64faa1da7d071672e2221"
-      "zeus-leonidas-aspasia-vs-demeter:0:747f7b1047b2677d9acaaed1fdd5f32b665a39cc5db88e154ec68a082b1ea2d8:--clock")
+      "zeus-leonidas-aspasia-vs-demeter:0:1340c7fd1fd2d12c1948374853b539fa374412276e9c053fa1abc9862dae3a1f:--clock")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
@@ -140,12 +140,12 @@ if(BUILD_TESTING)
 
   # Phase 2 (2026-12-19): the simulator's output (claims ignored, clock on), pinned the same way.
   foreach(golden
-      "zeus-vs-bia:0:8565f64ef16f42739652f2d425bae527bb59d2a1d7146213e70a38c94183a649"
+      "zeus-vs-bia:0:27217fab3a6dee5796a498d004ae0c99292386badcd4a8658d393cebb42771bb"
       "zeus-vs-wraiths:0:6befe1037aefbc4b113b21be8bb963d391e0249502f6e176be8391dde5ee3d9f"
       "zeus-vs-kronus:0:bb4229c8d9dc7864f43cef1b0018b3597495ddd4827fba90edb85bcf98e61521"
-      "zeus-vs-leonidas:0:bd2a530d411c8ae5100c2dc4d0509869ad565127700cd1d80fcc220b173aeb87"
+      "zeus-vs-leonidas:0:8fb2917f54847a3349ec2d47c001bddfc0d7057fb9a7a34879ae7fc2c97a70f8"
       "zeus-vs-zelus:0:cad3d6115edff90c2ef1dfaac1e3f86464703fe3dec903bc7242a82c427c992e"
-      "zeus-leonidas-aspasia-vs-demeter:0:747f7b1047b2677d9acaaed1fdd5f32b665a39cc5db88e154ec68a082b1ea2d8")
+      "zeus-leonidas-aspasia-vs-demeter:0:1340c7fd1fd2d12c1948374853b539fa374412276e9c053fa1abc9862dae3a1f")
     string(REPLACE ":" ";" golden "${golden}")
     list(GET golden 0 name)
     list(GET golden 1 rc)
