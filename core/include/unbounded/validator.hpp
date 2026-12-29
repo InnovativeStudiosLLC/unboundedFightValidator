@@ -91,6 +91,7 @@ struct FighterView {
   Int seedsUnderfoot = 0;                 // floor seeds they're standing on
   std::optional<std::pair<std::string, Int>> stepOff;  // the quickest movement off them, and the frame it's clear
   Int seedFuse = 0;                       // a planter's own seeds: frames from set off to burst
+  Int grabEscape = 0;                     // free frames they need to get out of a grab's way, or hit first
   bool pinned = false, canTurn = false;   // a body seed holds them down; the season can turn
   std::optional<std::string> quickRise;   // "quick-rise" if the last knockdown allows it
   Int forwardDash = 0, backDash = 0;      // mm a dash covers

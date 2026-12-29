@@ -53,6 +53,12 @@ struct Profile {
   OrderedMap<Int> roles;
   Int punishRate = 100;       // % of guaranteed punishes taken
   Int perfectGuardRate = 0;   // % of blocks that are Perfect Guards
+  // Only with rules.presses: % of strikes met with a frame-perfect press, and % of staggers mashed
+  // when they don't go for the timed block (provisional).
+  Int timedPressRate = 10, mashRate = 100;
+  // How they mash: frames between presses (2 is an expert drumming every other frame), and % of the
+  // time they're still pressing when they recover.
+  Int mashGap = 4, overpressRate = 25;
   Int quickRiseRate = 100;    // % of quick-rises when the knockdown allows one
   // Oki (Tekken): the downed fighter's wake-up (stayDown, backRoll, sideRoll, rise, quickRise) and
   // the attacker's pressure (groundHit, meaty, throw, wait).

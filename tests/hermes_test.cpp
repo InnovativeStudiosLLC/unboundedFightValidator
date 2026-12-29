@@ -146,7 +146,7 @@ TEST_CASE("Hermes: AI fights are legal, and an emitted fight replays to the same
     CHECK(r.illegal == 0);
     CHECK(r.how != "stalled");
     for (const auto& s : r.steps) teleports += contains(s.input, "R1") ? 1 : 0;
-    if (seed > 10) continue;
+    if (seed > 30) continue;
     Json fight = m.fight;
     Json steps = Json::array();
     for (const auto& s : r.steps) steps.push_back(stepToJson(s));

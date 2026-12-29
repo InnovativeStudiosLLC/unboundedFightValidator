@@ -133,3 +133,51 @@ TEST_CASE("Arena edge: nobody backs away forever") {
   CHECK(*s.view("demeter").room == 0);
   CHECK(*s.view("zeus").room == 1000);
 }
+
+// ---------- 2026-12-28: presses ----------
+
+namespace {
+Report presses(const char* steps) { return runWith(Json::array({fighter("leonidas", 2), fighter("zeus", 1)}), j(steps)); }
+const char* kStagger = R"({ "n": 1, "actor": "zeus", "input": "1" }, { "n": 2, "actor": "leonidas", "input": "3", "interrupts": true, "outcome": "hit" })";
+Report afterStagger(const std::string& step) { return presses((std::string("[") + kStagger + ", " + step + "]").c_str()); }
+}  // namespace
+
+TEST_CASE("Presses: a press on the frame any strike lands gets back a quarter of its damage") {
+  CHECK(presses(R"([{ "n": 1, "actor": "leonidas", "input": "2", "outcome": "hit" }])").final.find("zeus")->health == 88);
+  CHECK(presses(R"([{ "n": 1, "actor": "leonidas", "input": "2", "outcome": "hit", "hitPress": true }])").final.find("zeus")->health == 91);
+}
+
+TEST_CASE("Presses: a frame with a press takes 2f off a stagger, and one press a frame counts") {
+  CHECK(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "hit", "mash": 3 })").errors.empty());         // 14f in 14f
+  CHECK_FALSE(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "hit", "mash": 4 })").errors.empty());   // free on 12: he can block
+  CHECK(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "block", "mash": 4 })").errors.empty());
+  CHECK_FALSE(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "hit", "mash": 15 })").errors.empty());  // 15 presses can't fit in 14f
+}
+
+TEST_CASE("Presses: still pressing on the way out leaves the masher open") {
+  CHECK(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "hit", "mash": 5, "overpress": true, "counterHit": true })").errors.empty());
+  CHECK_FALSE(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "block", "mash": 5, "overpress": true })").errors.empty());
+}
+
+TEST_CASE("Presses: Kronus's 18f grab still lands on a masher, who can only break it once they're out") {
+  auto grab = [](const char* target, const std::string& extra) {
+    Json x = fighter(target, 2);
+    x["id"] = "x";
+    return runWith(Json::array({fighter("kronus", 2), x}), j((R"([{ "n": 1, "actor": "kronus", "input": "f+2", "outcome": "hit" },
+      { "n": 2, "actor": "kronus", "input": "3", )" + extra + " }]").c_str())).errors.empty();
+  };
+  CHECK(grab("zeus", R"("outcome": "hit")"));
+  CHECK(grab("zeus", R"("outcome": "hit", "mash": 5)"));          // free on 10, but 8f isn't enough to step or jab
+  CHECK_FALSE(grab("hermes", R"("outcome": "hit", "mash": 5)"));  // his sidestep is clear in 7f
+  CHECK(grab("hermes", R"("outcome": "hit", "mash": 3)"));
+}
+
+TEST_CASE("Presses: a timed block stops a strike on a stagger, never a throw, and a masher can't use it") {
+  const Report r = afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "block", "timedBlock": true })");
+  CHECK(r.errors.empty());
+  CHECK(r.final.find("zeus")->health == 100);
+  CHECK_FALSE(r.final.find("zeus")->state.has_value());
+  CHECK_FALSE(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "1+2", "outcome": "block", "timedBlock": true })").errors.empty());
+  CHECK_FALSE(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "block", "timedBlock": true, "mash": 1 })").errors.empty());
+  CHECK_FALSE(presses(R"([{ "n": 1, "actor": "leonidas", "input": "2", "outcome": "block", "timedBlock": true }])").errors.empty());
+}

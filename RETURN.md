@@ -337,13 +337,40 @@ Win rate against Zeus Tier 1 (AI):
 **A skilled Demeter** (AI tuned to win, Tier 1, against three Zeus styles that weren't tuned back): 76.5 / 70.5 / 66.1% at 24f, and 80.9 / 74.7 / 69.0% at 18f. Before these changes she won 98.9 / 96.0 / 90.3%. One search per setup, so read these as rough.
 
 **A Zeus tuned against that Demeter** holds her to 22.2% (24f) and 20.6% (18f). A skilled zoner beats players who haven't learned the matchup and loses to one who has, so there's no case for a nerf yet. Hermes and Zelus are the opposite problem: they beat her heavily.
-**Approved fights that change.** Three fights have a strike landing on a stagger. Winners and every health total stay the same; the fixtures carry the edits marked "Proposed 2026-12-28", and Notion is untouched until Jacob approves:
+**Approved fights that change.** Three fights have a strike landing on a stagger. Winners and every health total stay the same. Jacob merged the edits (#18), and the Notion ledgers match:
 
 - **Zeus vs. Bia**, The Pit #30: Bia's u+1 is now a soft KD (+3, was +1). Zeus quick-rises.
 - **Crown fight**, Life 1 #8 and Life 2 #11: Leonidas's Δόρύ is now a soft KD (+3, was +6). Zeus quick-rises.
 - **Week 3**, #17: Leonidas's Δόρύ knocks Demeter down, so she quick-rises before f+R1. Her guard runs 3-4 higher after that.
 
 **Still open:** 1 illegal fight in 10,000 for Demeter vs. Kronus with spacing on. The default AI still ignores distance.
+
+## Presses (2026-12-28)
+
+Jacob's rules. Mashing takes 2f off a stagger for each **frame** with a press, so slapping every button at once is worth 2f, not 16f. Still pressing on the way out throws an attack and leaves the masher open. A block on the exact frame also stops a strike. On any hit, a frame-perfect press gets some health back.
+
+| Masher | Free on frame | What's still guaranteed off a 20f stagger |
+| --- | --- | --- |
+| One press every 4f (typical) | 14 | Strikes up to 14f, and grabs |
+| One press every 2f, 5 presses (expert) | 10 | Strikes up to 10f, and grabs |
+
+**Kronus's f+2 into his 18f grab still lands.** Free on frame 10 leaves 8f: too short for a 9f jab, and only Hermes sidesteps clear in time (7f). Anyone who's out can try to break the throw.
+
+Win rates over 8,000 seeds, both sides alike ("expert" over-presses 5% of the time, "wild" 80%):
+
+| Matchup | No presses | Typical | Expert | Wild |
+| --- | --- | --- | --- | --- |
+| Kronus vs. Zeus (T2) | 63.0% | 62.7% | 64.0% | 63.3% |
+| Kronus vs. Bia (T2) | 86.1% | 85.2% | 87.0% | 86.6% |
+| Kronus vs. Leonidas (T2) | 86.0% | 85.8% | 86.8% | 84.7% |
+| Kronus vs. Hermes (T2) | 33.8% | 32.9% | 35.1% | 34.3% |
+| Leonidas vs. Zeus (T2) | 39.6% | 39.5% | 37.0% | 42.1% |
+| Demeter vs. Zeus (T1) | 38.1% | 39.5% | 38.0% | 37.4% |
+| Zeus (T1) vs. Bia (T2) | 76.6% | 76.5% | 76.5% | 76.5% |
+
+**Provisional:** 25% of the damage back, and a masher can't also time a press.
+
+**Fixed on the way:** emitted AI fights left out `resolves` and `counterHit`, so some replays lost a delayed hit.
 
 ## How Notion maps to the schema
 

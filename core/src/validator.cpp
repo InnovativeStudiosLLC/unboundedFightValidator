@@ -266,6 +266,7 @@ class Validator {
     if (const StateRule* sr = f->vulnerable ? rules_.states.find(f->vulnerable->state) : nullptr; sr && sr->followUpFrames && v.window)
       v.window = std::min(*v.window, *sr->followUpFrames);
     if (const Season* s = seasonOf(*f)) v.canTurn = canTurn(*f) && s;
+    v.grabEscape = grabEscape(*f);
     v.sidestepEvade = f->move.sidestep.clearFrame.value_or(f->move.sidestep.frames);
     v.forwardDash = f->conditions.has("Spent") ? f->move.spentForwardDash.distance : f->move.forwardDash.distance;
     // A dash that tips the fighter into Spent covers the Spent distance (the condition lands first).
@@ -1521,6 +1522,13 @@ class Validator {
       }
     }
   }
+  // Free frames a fighter needs before a grab lands: a sidestep that's clear in time, or a jab that lands first.
+  Int grabEscape(const F& f) const {
+    Int best = f.move.sidestep.clearFrame.value_or(99);
+    const Int slow = stageOf(f).startup.value_or(0);
+    for (const Move& m : f.kit->moves) if (m.input == "1" && m.kind == "strike" && m.tier <= f.tier && m.startup.kind == Startup::Kind::Number) best = std::min(best, m.startup.value + slow + 1);
+    return best;
+  }
   // Frames for a movement to carry the body off the spot it stood on (`clearance` mm). Unset: it never does.
   std::optional<Int> clearFrames(const Movement& mv, const F& f, Int frames) const {
     const Int need = rules_.movementBaseline.clearance;
@@ -1569,6 +1577,7 @@ class Validator {
 
   static Int behindOf(const Attack& a) { return std::max<Int>(0, -a.advAtStart.value_or(0)); }
   Int teleport(F& actor, const Move& move, Int startup, const std::string& token, const Step& step, const Loc& loc, std::vector<std::string>& result);
+  void checkPresses(const Step& step, Attack& a, const F& target, const Loc& loc);
   void applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, std::vector<std::string>& result, bool fromDefender = false);
 
   void setVulnerableFromState(F& def, const std::string& state) {
@@ -1593,6 +1602,35 @@ class Validator {
     return nullptr;
   }
 };
+
+// Mashing takes frames off a stagger. A timed block or press is one or the other: a masher can't also land it.
+void Validator::checkPresses(const Step& step, Attack& a, const F& target, const Loc& loc) {
+  if (!step.mash && !step.overpress && !step.timedBlock && !step.hitPress) return;
+  auto no = [&](const std::string& why) { err(IssueCode::REQUIREMENT_UNMET, loc, why); };
+  if (!rules_.presses) return no("Mashing and timed presses need rules.presses.");
+  const bool staggered = target.vulnerable && target.vulnerable->state == "stagger";
+  if (step.mash) {
+    if (!staggered) return no(target.name + " can only mash out of a stagger.");
+    if (step.timedBlock || step.hitPress) no("A masher can't also time a press.");
+    if (a.startup && step.mash > *a.startup) no(std::to_string(step.mash) + " presses don't fit in " + std::to_string(*a.startup) + "f (one a frame counts).");
+    if (!a.wasVulnerable->window) return;
+    const Int free = std::max<Int>(0, *a.wasVulnerable->window - step.mash * rules_.presses->mashFrames);
+    const bool grab = a.move->kind == "throw" || a.move->grab.value_or(false);
+    if (step.overpress) {
+      if (step.outcome != Outcome::Hit) no(target.name + " is still pressing: they can't block or break this.");
+    } else if (grab && a.startup && *a.startup > free) {
+      // Out of the stagger, but a grab can't be blocked: it lands unless they had time to move or hit first.
+      if (*a.startup - free >= grabEscape(target))
+        no(target.name + " recovers with " + std::to_string(*a.startup - free) + "f to spare and gets clear of " + a.token + ".");
+    } else a.wasVulnerable->window = free;
+    if (grab && step.outcome == Outcome::Broken && a.startup && *a.startup <= free) no(target.name + " is still staggered and can't break " + a.token + ".");
+  } else if (step.overpress) no("overpress needs mash.");
+  if (step.timedBlock) {
+    if (!staggered) no("A timed block only applies to a staggered fighter; use an ordinary block or a Perfect Guard.");
+    if (step.outcome != Outcome::Block) no("timedBlock needs the outcome \"block\".");
+    if (a.move->kind != "strike") no("A throw can't be blocked, however well it's timed.");
+  }
+}
 
 void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, std::vector<std::string>& result, bool fromDefender) {
   F& att = *a.attacker;
@@ -1758,6 +1796,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       // Στέρηση: hitting this fighter costs the attacker, checked at contact before the hit's own effects.
       if (hit && def.kit->whenHit) applyDrain(att, def.kit->whenHit->drain, 1, def.kit->whenHit->name, result);
       bool stackBonus = false;
+      std::string pressNote;
       if (move.stackBonus) {
         const Stack* st = def.stacks.find(move.stackBonus->inflict);
         stackBonus = hit && st && st->n - st->dormant >= move.stackBonus->active;
@@ -1821,6 +1860,12 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
       const bool wasDown = def.ko;
       const Int healthBefore = def.health;
       if (!def.kit->koByHits) def.health = std::max<Int>(0, def.health - total);
+      // A press timed to the hit takes some of the damage back. It can't save anyone from a killing blow.
+      if (hit && a.step->hitPress && rules_.presses && move.kind == "strike" && !def.kit->koByHits && def.health > 0) {
+        const Int back = total * rules_.presses->hitPressPercent / 100;
+        def.health = std::min(healthBefore, def.health + back);
+        if (back > 0) pressNote = def.name + " times it: +" + std::to_string(back) + " health";
+      }
       // Resources fed by taking damage (Kronus: +1 gauge per 3 health lost), remainder carried over.
       for (const auto& [rid, rd] : def.resDefs) {
         if (!rd.damageTakenPer || healthBefore <= def.health) continue;
@@ -1878,6 +1923,7 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
         const std::string dmgText = std::to_string(total) + (converting ? " (conversion ×" + formatFixed(rules_.conversionMultiplier) + " on " + v->state + ")" : "");
         result.push_back(a.token + " " + (hit ? "hits" : "absorbed") + " for " + dmgText);
       }
+      if (!pressNote.empty()) result.push_back(pressNote);
       result.insert(result.end(), later.begin(), later.end());
 
       // KO
@@ -2526,6 +2572,7 @@ void Validator::step(const Step& step) {
         if (rules_.recoveryPenaltyAffectsAdvantage) a.recoveryPenalty += *n * cr->recoveryPerStack;
       }
       a.wasVulnerable = target->vulnerable;
+      checkPresses(step, a, *target, loc);
       for (const auto& sid : statesAtStart)
         if (const KitState* st = actor.kit->states.find(sid)) if (const auto* en = st->enhances.find(token)) { a.enhanced = *en; break; }
       a.step = &step;

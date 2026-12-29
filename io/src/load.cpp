@@ -435,6 +435,10 @@ Step parseStep(const Json& j, const std::string& ctx0) {
   s.interrupts = flag(j, "interrupts");
   s.conversion = flag(j, "conversion");
   s.counterHit = flag(j, "counterHit");
+  s.mash = optInt(j, "mash", "step").value_or(0);
+  s.overpress = flag(j, "overpress");
+  s.timedBlock = flag(j, "timedBlock");
+  s.hitPress = flag(j, "hitPress");
   if (has(j, "env")) {
     obj(j.at("env"), ctx + ".env");
     const Json& e = j.at("env");
@@ -844,6 +848,13 @@ Rules parseRules(const Json& j) {
   if (has(j, "terminal")) for (const auto& [id, t] : j.at("terminal").items()) r.terminal.set(id, Terminal{reqInt(t, "advantage", "rules.terminal." + id), flag(t, "quickRise")});
   if (!has(j, "perfectGuard")) bad("rules.perfectGuard is required.");
   r.perfectGuardDamage = reqInt(j.at("perfectGuard"), "guardDamage", "rules.perfectGuard");
+  if (has(j, "presses")) {
+    const Json& rj = j.at("presses");
+    Rules::Presses rec;
+    rec.hitPressPercent = reqInt(rj, "hitPressPercent", "rules.presses");
+    rec.mashFrames = reqInt(rj, "mashFrames", "rules.presses");
+    r.presses = rec;
+  }
   if (!has(j, "guardBreak")) bad("rules.guardBreak is required.");
   r.guardBreakState = reqStr(j.at("guardBreak"), "state", "rules.guardBreak");
   r.guardBreakRefill = reqInt(j.at("guardBreak"), "refill", "rules.guardBreak");
@@ -1012,6 +1023,10 @@ Profile parseProfile(const Json& j) {
   p.roles = weights("roles");
   p.punishRate = optInt(j, "punishRate", ctx).value_or(100);
   p.perfectGuardRate = optInt(j, "perfectGuardRate", ctx).value_or(0);
+  p.timedPressRate = std::clamp<Int>(optInt(j, "timedPressRate", ctx).value_or(10), 0, 100);
+  p.mashGap = std::max<Int>(1, optInt(j, "mashGap", ctx).value_or(4));
+  p.overpressRate = std::clamp<Int>(optInt(j, "overpressRate", ctx).value_or(25), 0, 100);
+  p.mashRate = std::clamp<Int>(optInt(j, "mashRate", ctx).value_or(100), 0, 100);
   p.quickRiseRate = optInt(j, "quickRiseRate", ctx).value_or(100);
   p.oki = weights("oki");
   p.okiAttack = weights("okiAttack");
@@ -1032,11 +1047,16 @@ Json stepToJson(const Step& s) {
   o["input"] = s.input;
   if (s.target) o["target"] = *s.target;
   if (s.interrupts) o["interrupts"] = true;
-  if (s.outcome) {
-    static const char* names[] = {"hit", "block", "perfect-guard", "whiff", "absorbed", "interrupted", "clash", "broken"};
-    o["outcome"] = names[static_cast<int>(*s.outcome)];
-  }
+  static const char* names[] = {"hit", "block", "perfect-guard", "whiff", "absorbed", "interrupted", "clash", "broken"};
+  if (s.outcome) o["outcome"] = names[static_cast<int>(*s.outcome)];
+  if (s.resolves) o["resolves"] = names[static_cast<int>(*s.resolves)];
+  if (s.resolvesFor) o["resolvesFor"] = *s.resolvesFor;
   if (s.conversion) o["conversion"] = true;
+  if (s.counterHit) o["counterHit"] = true;
+  if (s.mash) o["mash"] = s.mash;
+  if (s.overpress) o["overpress"] = true;
+  if (s.timedBlock) o["timedBlock"] = true;
+  if (s.hitPress) o["hitPress"] = true;
   if (s.breakFrame) o["breakFrame"] = *s.breakFrame;
   if (s.wait) o["wait"] = *s.wait;
   if (s.delay) o["delay"] = *s.delay;
