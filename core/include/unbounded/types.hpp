@@ -295,8 +295,7 @@ struct Rules {
   // Playing the defence with timed and repeated presses (Jacob, 2026-12-28).
   struct Presses {
     Int hitPressPercent = 0;       // any fighter: a press timed to the frame a strike lands gets back this % of its damage
-    Int mashFrames = 0;            // frames each press takes off a stagger
-    Int mashGap = 1;               // a person can't press faster than once per this many frames
+    Int mashFrames = 0;            // frames a press takes off a stagger. Buttons pressed on the same frame count once
   };
   std::optional<Presses> presses;
   std::string guardBreakState;
@@ -389,7 +388,8 @@ struct Step {
   std::optional<Int> startup, at;
   std::optional<Outcome> outcome, resolves;
   bool interrupts = false, conversion = false, counterHit = false;
-  Int mash = 0;             // presses the staggered target got in before this attack landed
+  Int mash = 0;             // frames with a press, before this attack landed (several buttons on one frame count once)
+  bool overpress = false;   // the masher was still pressing when they recovered: an attack comes out and leaves them open
   bool timedBlock = false;  // the staggered target blocked on the exact frame
   bool hitPress = false;    // the target pressed on the exact frame this strike landed
   std::optional<Env> env;

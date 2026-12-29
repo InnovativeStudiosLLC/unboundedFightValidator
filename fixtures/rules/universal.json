@@ -58,10 +58,9 @@
     }
   },
   "presses": {
-    "note": "Jacob, 2026-12-28. Any strike: a press on the exact frame it lands gets back part of its damage (percent provisional). Stagger: each press takes 2f off, or a block on the exact frame stops a strike. mashGap is how fast a person can press (provisional).",
+    "note": "Jacob, 2026-12-28. Any strike: a press on the exact frame it lands gets back part of its damage (percent provisional). Stagger: each frame with a press takes 2f off, however many buttons go down on that frame, or a block on the exact frame stops a strike. Still pressing on the way out throws an attack and leaves the masher open.",
     "hitPressPercent": 25,
-    "mashFrames": 2,
-    "mashGap": 6
+    "mashFrames": 2
   },
   "perfectGuard": {
     "windowFrames": 4,

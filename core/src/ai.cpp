@@ -169,6 +169,8 @@ class Player {
  private:
   enum class StaggerPress { None, Mash, Block };
   StaggerPress staggerPress_ = StaggerPress::None;
+  Int mashFree_ = 0, grabExtra_ = 0;  // the frame a masher is free, and how much later a grab still lands on them
+  bool overpress_ = false;
   Session session_;
   const OrderedMap<Profile>& profiles_;
   const OrderedMap<Kit>& kits_;
@@ -273,7 +275,7 @@ class Player {
       if (o.airTargetOnly && !targetAirborne) continue;
       if (grounded && !o.hitsGrounded) continue;
       if (!grounded && o.downedOnly) continue;
-      if (o.startup > window) continue;
+      if (o.startup > (o.kind == "throw" ? window + grabExtra_ : window)) continue;
       if (gapAfter > 0 && gapAfter > o.reach) continue;
       Int score = o.damage.value_or(0) * 100;
       if (convertible && o.kind != "throw") score = score * rules_.conversionMultiplier.raw / Fixed::kScale;
@@ -422,7 +424,18 @@ class Player {
     // A punish throw can still be broken (Tekken). On a stagger or Collapse it can't: that grab is guaranteed.
     if (m->kind == "throw" && !dv.vulnerable && !dv.halted) { throwLands(att, *m, def, s); return true; }
     if (dv.vulnerable == std::optional<std::string>("stagger")) {
-      if (staggerPress_ == StaggerPress::Mash) s.mash = m->startup / rules_.presses->mashGap;
+      if (staggerPress_ == StaggerPress::Mash) {
+        const Profile* p = profile(def);
+        // Presses up to the frame they recover, or the frame the attack lands if that's sooner.
+        s.mash = std::min(m->startup, mashFree_) / (p ? p->mashGap : 1);
+        if (overpress_) { s.overpress = true; s.counterHit = m->kind == "strike"; }
+        else if (m->kind == "throw" && m->startup > window) {  // out in time to break it
+          staggerPress_ = StaggerPress::None;
+          grabExtra_ = 0;
+          throwLands(att, *m, def, s);
+          return true;
+        }
+      }
       if (staggerPress_ == StaggerPress::Block && m->kind == "strike") { s.outcome = Outcome::Block; s.timedBlock = true; }
       staggerPress_ = StaggerPress::None;
     }
@@ -473,6 +486,7 @@ class Player {
       if (!dv.vulnerable || *dv.vulnerable == "downed") continue;
       Int window = dv.window.value_or(20);
       staggerPress_ = StaggerPress::None;
+      grabExtra_ = 0;
       if (rules_.presses && *dv.vulnerable == "stagger") {
         // They go for the frame-perfect block, or mash. Mashing leaves the longest startup that still lands.
         const Profile* p = profile(def);
@@ -480,7 +494,13 @@ class Player {
         else if (p && rng_.below(100) < p->mashRate) {
           staggerPress_ = StaggerPress::Mash;
           const Int full = window;
-          while (window > 0 && window > full - window / rules_.presses->mashGap * rules_.presses->mashFrames) --window;
+          Int at = 1;  // the frame their presses have eaten the rest of the stagger
+          while (at < full - at / p->mashGap * rules_.presses->mashFrames) ++at;
+          const Int free = full - at / p->mashGap * rules_.presses->mashFrames;
+          mashFree_ = at;
+          overpress_ = rng_.below(100) < p->overpressRate;
+          // A grab still lands on someone who's out but has no time to move or hit first.
+          if (!overpress_) { window = free; grabExtra_ = std::min(full, free + dv.grabEscape - 1) - free; }
           hit("ai.stagger: mashing shortens the window a follow-up has to fit");
         }
       }
@@ -488,6 +508,7 @@ class Player {
         emit(stepFor(def, "recover", att));  // nothing fits: the window passes
         advFresh_ = false;
       }
+      grabExtra_ = 0;
       whiffPunish_.reset();
       return;
     }

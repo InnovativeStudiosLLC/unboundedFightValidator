@@ -436,6 +436,7 @@ Step parseStep(const Json& j, const std::string& ctx0) {
   s.conversion = flag(j, "conversion");
   s.counterHit = flag(j, "counterHit");
   s.mash = optInt(j, "mash", "step").value_or(0);
+  s.overpress = flag(j, "overpress");
   s.timedBlock = flag(j, "timedBlock");
   s.hitPress = flag(j, "hitPress");
   if (has(j, "env")) {
@@ -852,7 +853,6 @@ Rules parseRules(const Json& j) {
     Rules::Presses rec;
     rec.hitPressPercent = reqInt(rj, "hitPressPercent", "rules.presses");
     rec.mashFrames = reqInt(rj, "mashFrames", "rules.presses");
-    rec.mashGap = std::max<Int>(1, reqInt(rj, "mashGap", "rules.presses"));
     r.presses = rec;
   }
   if (!has(j, "guardBreak")) bad("rules.guardBreak is required.");
@@ -1024,6 +1024,8 @@ Profile parseProfile(const Json& j) {
   p.punishRate = optInt(j, "punishRate", ctx).value_or(100);
   p.perfectGuardRate = optInt(j, "perfectGuardRate", ctx).value_or(0);
   p.timedPressRate = std::clamp<Int>(optInt(j, "timedPressRate", ctx).value_or(10), 0, 100);
+  p.mashGap = std::max<Int>(1, optInt(j, "mashGap", ctx).value_or(4));
+  p.overpressRate = std::clamp<Int>(optInt(j, "overpressRate", ctx).value_or(25), 0, 100);
   p.mashRate = std::clamp<Int>(optInt(j, "mashRate", ctx).value_or(100), 0, 100);
   p.quickRiseRate = optInt(j, "quickRiseRate", ctx).value_or(100);
   p.oki = weights("oki");
@@ -1050,7 +1052,9 @@ Json stepToJson(const Step& s) {
   if (s.resolves) o["resolves"] = names[static_cast<int>(*s.resolves)];
   if (s.resolvesFor) o["resolvesFor"] = *s.resolvesFor;
   if (s.conversion) o["conversion"] = true;
+  if (s.counterHit) o["counterHit"] = true;
   if (s.mash) o["mash"] = s.mash;
+  if (s.overpress) o["overpress"] = true;
   if (s.timedBlock) o["timedBlock"] = true;
   if (s.hitPress) o["hitPress"] = true;
   if (s.breakFrame) o["breakFrame"] = *s.breakFrame;

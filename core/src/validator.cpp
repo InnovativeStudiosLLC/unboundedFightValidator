@@ -266,6 +266,7 @@ class Validator {
     if (const StateRule* sr = f->vulnerable ? rules_.states.find(f->vulnerable->state) : nullptr; sr && sr->followUpFrames && v.window)
       v.window = std::min(*v.window, *sr->followUpFrames);
     if (const Season* s = seasonOf(*f)) v.canTurn = canTurn(*f) && s;
+    v.grabEscape = grabEscape(*f);
     v.sidestepEvade = f->move.sidestep.clearFrame.value_or(f->move.sidestep.frames);
     v.forwardDash = f->conditions.has("Spent") ? f->move.spentForwardDash.distance : f->move.forwardDash.distance;
     // A dash that tips the fighter into Spent covers the Spent distance (the condition lands first).
@@ -1521,6 +1522,13 @@ class Validator {
       }
     }
   }
+  // Free frames a fighter needs before a grab lands: a sidestep that's clear in time, or a jab that lands first.
+  Int grabEscape(const F& f) const {
+    Int best = f.move.sidestep.clearFrame.value_or(99);
+    const Int slow = stageOf(f).startup.value_or(0);
+    for (const Move& m : f.kit->moves) if (m.input == "1" && m.kind == "strike" && m.tier <= f.tier && m.startup.kind == Startup::Kind::Number) best = std::min(best, m.startup.value + slow + 1);
+    return best;
+  }
   // Frames for a movement to carry the body off the spot it stood on (`clearance` mm). Unset: it never does.
   std::optional<Int> clearFrames(const Movement& mv, const F& f, Int frames) const {
     const Int need = rules_.movementBaseline.clearance;
@@ -1597,17 +1605,26 @@ class Validator {
 
 // Mashing takes frames off a stagger. A timed block or press is one or the other: a masher can't also land it.
 void Validator::checkPresses(const Step& step, Attack& a, const F& target, const Loc& loc) {
-  if (!step.mash && !step.timedBlock && !step.hitPress) return;
+  if (!step.mash && !step.overpress && !step.timedBlock && !step.hitPress) return;
   auto no = [&](const std::string& why) { err(IssueCode::REQUIREMENT_UNMET, loc, why); };
   if (!rules_.presses) return no("Mashing and timed presses need rules.presses.");
   const bool staggered = target.vulnerable && target.vulnerable->state == "stagger";
   if (step.mash) {
     if (!staggered) return no(target.name + " can only mash out of a stagger.");
     if (step.timedBlock || step.hitPress) no("A masher can't also time a press.");
-    if (a.startup && step.mash > *a.startup / rules_.presses->mashGap)
-      no(std::to_string(step.mash) + " presses don't fit in " + std::to_string(*a.startup) + "f (one per " + std::to_string(rules_.presses->mashGap) + "f).");
-    if (a.wasVulnerable->window) a.wasVulnerable->window = std::max<Int>(0, *a.wasVulnerable->window - step.mash * rules_.presses->mashFrames);
-  }
+    if (a.startup && step.mash > *a.startup) no(std::to_string(step.mash) + " presses don't fit in " + std::to_string(*a.startup) + "f (one a frame counts).");
+    if (!a.wasVulnerable->window) return;
+    const Int free = std::max<Int>(0, *a.wasVulnerable->window - step.mash * rules_.presses->mashFrames);
+    const bool grab = a.move->kind == "throw" || a.move->grab.value_or(false);
+    if (step.overpress) {
+      if (step.outcome != Outcome::Hit) no(target.name + " is still pressing: they can't block or break this.");
+    } else if (grab && a.startup && *a.startup > free) {
+      // Out of the stagger, but a grab can't be blocked: it lands unless they had time to move or hit first.
+      if (*a.startup - free >= grabEscape(target))
+        no(target.name + " recovers with " + std::to_string(*a.startup - free) + "f to spare and gets clear of " + a.token + ".");
+    } else a.wasVulnerable->window = free;
+    if (grab && step.outcome == Outcome::Broken && a.startup && *a.startup <= free) no(target.name + " is still staggered and can't break " + a.token + ".");
+  } else if (step.overpress) no("overpress needs mash.");
   if (step.timedBlock) {
     if (!staggered) no("A timed block only applies to a staggered fighter; use an ordinary block or a Perfect Guard.");
     if (step.outcome != Outcome::Block) no("timedBlock needs the outcome \"block\".");
