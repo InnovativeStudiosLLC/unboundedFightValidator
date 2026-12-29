@@ -265,6 +265,21 @@ class Player {
     return best;
   }
 
+  // The longest strike a fighter would actually use.
+  Int threat(const std::vector<MoveOption>& opts, const Profile& p) const {
+    Int far = 0;
+    for (const auto& o : opts) if (o.kind == "strike" && !o.airTargetOnly && !o.downedOnly && moveWeight(p, o) > 0) far = std::max(far, o.reach);
+    return far;
+  }
+  const OrderedMap<Int>& neutralTable(const std::string& me, const std::string& them, const Profile& p, const std::vector<MoveOption>& opts) {
+    if (p.outranged.empty() && p.outranging.empty()) return p.neutral;
+    const Profile* o = profile(them);
+    const Int g = gap(me, them), mine = threat(opts, p), theirs = o ? threat(session_.options(them), *o) : 0;
+    if (g > mine && g <= theirs && !p.outranged.empty()) return p.outranged;
+    if (g <= mine && g > theirs && !p.outranging.empty()) return p.outranging;
+    return p.neutral;
+  }
+
   Choice choose(const std::string& me, const std::string& them, const std::vector<MoveOption>& opts, Int adv) {
     const Profile* p = profile(me);
     Choice c;
@@ -272,7 +287,7 @@ class Player {
     const bool held = inGuardingStance(me);
     // neutral, plus, minus, or in a guarding stance (its own table)
     const int situation = held && !p->inStance.empty() ? 3 : !advFresh_ || adv == 0 ? 0 : adv > 0 ? 1 : 2;
-    const OrderedMap<Int>& table = situation == 3 ? p->inStance : situation == 0 ? p->neutral : situation == 1 ? p->plus : p->minus;
+    const OrderedMap<Int>& table = situation == 3 ? p->inStance : situation == 0 ? neutralTable(me, them, *p, opts) : situation == 1 ? p->plus : p->minus;
     const std::vector<MoveOption> stances = session_.stances(me);
     const std::vector<TeleportOption> ports = session_.teleports(me);
     std::vector<Int> w;
@@ -364,11 +379,11 @@ class Player {
     const MoveOption* m = bestFitting(opts, window, convertible, dv.airborne, throwsOk, g, grounded);
     if (!m && g > 0) {
       const FighterView av = session_.view(att);
-      const Kit* k = kits_.find(att);
-      (void)k;
       const Int after = std::max<Int>(g - av.forwardDash, 2 * rules_.movementBaseline.bodyRadius);
       const Int cancel = 0;  // all movement cancels at any frame (Jacob, 2026-12-19)
-      m = bestFitting(opts, window - cancel, convertible, dv.airborne, throwsOk, after, grounded);
+      // The dash's own Exhaustion can tip the attacker into Spent, which slows the attack that follows.
+      const Int tired = stageStartup(av.snap.exhaustion + rules_.exhaustion.dash) - stageStartup(av.snap.exhaustion);
+      m = bestFitting(opts, window - cancel - tired, convertible, dv.airborne, throwsOk, after, grounded);
       if (m) prefix = "dash, ";
       // Still out of reach: teleport in. The target is stuck, so it arrives on a read.
       if (!m && !grounded)
@@ -393,6 +408,11 @@ class Player {
     return true;
   }
 
+  Int stageStartup(Int exhaustion) const {
+    Int extra = 0;
+    for (const Stage& st : rules_.exhaustion.stages) if (exhaustion >= st.min) extra = st.startup.value_or(0);
+    return extra;
+  }
   Int landing(const MoveOption& m, Int adv) const { return m.startup + std::max<Int>(0, -adv); }
   bool knockedDown() {
     for (const auto& id : ids_) if (session_.view(id).vulnerable == std::optional<std::string>("downed")) return true;
@@ -411,7 +431,14 @@ class Player {
       if (!freeHit(att, def, rules_.clock.haltedFrames, hv, "Collapse: can't act or block", downed)) approach(att, def);
       return;
     }
-    if (va.halted && vb.halted) { approach(a, b); return; }
+    if (va.halted && vb.halted) {  // both on one knee: nobody can act until it passes
+      Step w = stepFor(a, "—", b);
+      w.target.reset();
+      w.wait = 10;
+      emit(std::move(w));
+      advFresh_ = false;
+      return;
+    }
 
     // 2. A vulnerable state (launch, crumple, stagger, bounce, splat): a guaranteed follow-up that fits the window.
     for (int i = 0; i < 2; ++i) {
@@ -445,6 +472,14 @@ class Player {
       const std::string& victim = punisher == a ? b : a;
       const Profile* p = profile(punisher);
       if (rng_.below(100) < (p ? p->punishRate : 100) && freeHit(punisher, victim, window, session_.view(victim), "whiff punish")) return;
+      if (p && p->reactRate > 0) {  // too far to punish: take the ground instead
+        const Int g = gap(punisher, victim), dash = session_.view(punisher).forwardDash;
+        if (g - dash >= 2 * rules_.movementBaseline.bodyRadius) {
+          hit("ai.close: a whiff too far away to punish is a free dash in");
+          approach(punisher, victim);
+          return;
+        }
+      }
     }
 
     // 5. Block or hit advantage that guarantees a punish.
@@ -784,6 +819,26 @@ class Player {
       return;
     }
     const MoveOption& m = *catt.move;
+    if (const Profile* rp = profile(def); rp && rp->reactRate > 0 && m.kind == "strike" && inReach(m, att, def) && cdef.intent != Intent::Stance &&
+                                          rng_.below(100) < rp->reactRate) {
+      const Int sees = rp->reactionFrames + rng_.below(std::max<Int>(1, rp->reactionSpread)) + std::max<Int>(0, -defAdv);
+      const Int lands = landing(m, attAdv);
+      if (!m.tracks && lands > sees + dv.sidestepEvade) {
+        hit("ai.react: a strike slower than reaction time + the sidestep is sidestepped on sight");
+        move(def, "sidestep", att);
+        whiffs(att, catt, def, true);
+        return;
+      }
+      if (cdef.intent == Intent::Walk && lands > sees) {
+        hit("ai.react: a strike slower than reaction time is blocked on sight");
+        Step s = stepFor(att, m.input, def);
+        s.outcome = Outcome::Block;
+        emit(std::move(s));
+        advFresh_ = true;
+        advGuarantees_ = true;
+        return;
+      }
+    }
     if (cdef.intent == Intent::Stance) {
       if (!inReach(m, att, def)) { enterStance(def, cdef, att); whiffs(att, catt, def, true); return; }
       if (m.kind == "throw") { enterStance(def, cdef, att); Step s = stepFor(att, m.input, def); throwLands(att, m, def, s); return; }  // throws beat it

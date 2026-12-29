@@ -165,12 +165,13 @@ int main(int argc, char** argv) {
     for (auto j = it + 1; j != args.end() && j->rfind("--", 0) != 0; ++j) matchup.push_back(*j);
   if (matchup.size() != 2 || has("--help")) {
     std::cout << "Usage: fight-batch --matchup <kit>:<tier> <kit>:<tier> [--seeds 1000] [--first 1] [--threads N] [--frames N]\n"
-                 "                   [--set <path>=<value> …] [--sweep <path>=<a>,<b>,…] [--json] [--root <repo>]\n\n"
+                 "                   [--set <path>=<value> …] [--sweep <path>=<a>,<b>,…] [--spacing N] [--json] [--root <repo>]\n\n"
                  "Plays the matchup once per seed (seeds first .. first+seeds-1) with the ledger off and reports win\n"
                  "rates, endings, fight length, damage by move and input usage. Same seeds, same totals, any thread count.\n\n"
                  "--set changes one value before loading (repeatable). --sweep plays the whole batch once per value.\n"
                  "Paths: <fighter>.profile.<key…> (AI profile), <fighter>.kit.<key…> or <fighter>.movement.<key…> (kit),\n"
                  "rules.<key…>. For example: bia.profile.neutral.walk=30, bia.movement.ratings.sidestep=5.\n\n"
+                 "--spacing N makes both fighters play the range and react to N% of slow strikes (try 60).\n\n"
                  "Exit code 0 = done, 1 = an illegal AI step or a stalled fight, 2 = bad input.\n";
     return matchup.size() == 2 ? 0 : 2;
   }
@@ -185,6 +186,19 @@ int main(int argc, char** argv) {
       const ub::Override s = ub::parseOverride(arg(args, "--sweep"));
       sweepPath = s.path;
       sweepValues = splitCommas(arg(args, "--sweep").substr(sweepPath.size() + 1));
+    }
+    // --spacing N: both fighters play the range. Whoever is out-ranged closes in or steps, whoever
+    // out-ranges keeps them out, and each reacts to N% of slow strikes. Tables are provisional.
+    if (has("--spacing")) {
+      const Int rate = std::stoll(arg(args, "--spacing", "60"));
+      if (rate < 0 || rate > 100) throw std::runtime_error("--spacing takes a reaction rate from 0 to 100.");
+      std::vector<ub::Override> spaced;
+      for (const auto& id : ub::loadMatchup(root, matchup).ids) {
+        spaced.push_back({id + ".profile.outranged", Json{{"walk", 40}, {"sidestep", 30}, {"block", 25}}});
+        spaced.push_back({id + ".profile.outranging", Json{{"attack", 50}, {"stance", 20}, {"backdash", 15}, {"block", 10}, {"walk", 5}}});
+        spaced.push_back({id + ".profile.reactRate", Json(rate)});
+      }
+      sets.insert(sets.begin(), spaced.begin(), spaced.end());  // an explicit --set still wins
     }
     const ub::Matchup m = ub::loadMatchup(root, matchup, sets);
     Run run;

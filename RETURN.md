@@ -313,6 +313,30 @@ Win rate against Zeus Tier 1 (AI):
 
 **Not in Demeter's own rules:** blocking in Leonidas's Hold no longer costs him guard (his Move Grid), and Aspasia has her R1 glyph, with no armed attack yet.
 
+## What the AI is really doing with Demeter (2026-12-28)
+
+Jacob asked whether the AI plays the range well enough to judge a zoner. It doesn't, and two simulator problems were hiding in her numbers.
+
+1. **Hoarfrost at 18f was an infinite.** The stagger window is 20f and pushback never took Zeus out of its 6 m reach: 171 of 190 openings ran to 8 hits or more. That was the 71–78% win rate, not her zoning. Any startup of 20f or more ends it. `rules.states.stagger.noRepeat` (off until Jacob approves it) also ends it, whatever the startup. With it on, 18f and 24f are 3 points apart against Zeus.
+2. **Seeds can't be dodged in the simulator.** There are no positions, so a seed planted at someone's feet always hits them when the season turns. A tuned Demeter that only retreats, plants and turns beats three Zeus styles 98% or more, and seeds are 62% of her damage.
+3. **The default AI barely uses movement.** Against Hoarfrost, Zeus sidesteps 12–16% and gets hit 46%. Neither fighter changes plan with distance.
+4. **With both sides playing the range** (`fight-batch --spacing 60`), Demeter's win rates move like this (24f Hoarfrost, 20,000 seeds):
+
+| Against | Default AI | Spacing 60 |
+| --- | --- | --- |
+| Zeus T1 (Demeter T1) | 46.0% | 34.8% |
+| Zeus T1 (Demeter T6) | 52.7% | 37.4% |
+| Zelus T2 | 33.8% | 20.8% |
+| Kronus T2 | 39.2% | 54.2% |
+| Leonidas T2 | 63.2% | 38.3% |
+| Bia T2 | 69.2% | 81.5% |
+| Hermes T2 | 8.9% | 3.6% |
+
+**Reading it:** movement does beat her, as it should beat a zoner. Don't balance her further until seeds can be stepped off. Tuned play is also very swingy: a Zeus tuned against one Demeter plan wins it back.
+
+**Fixed on the way:** a dash that tipped the attacker into Spent could make the follow-up miss its window (an illegal AI step, about 1 fight in 5,000), and two fighters in Collapse at once now wait it out.
+**Still open:** 1 illegal fight in 20,000 for Demeter T6 vs. Zeus with spacing on.
+
 ## How Notion maps to the schema
 
 | Notion | Schema |

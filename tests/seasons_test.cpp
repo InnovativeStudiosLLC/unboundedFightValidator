@@ -57,3 +57,22 @@ TEST_CASE("Harvest Claim: its body seed survives a turn, so Θέρος can burst
   CHECK(r.rounds[0].rows[2].fighters.find("zeus")->health == 75);
   CHECK(r.final.find("zeus")->health == 43);  // 25, then 14 + 18
 }
+
+TEST_CASE("A state marked noRepeat can't be chained: Hoarfrost's second hit gives no new stagger") {
+  const Json steps = j(R"([{ "n": 1, "actor": "demeter", "input": "3", "outcome": "hit" }, { "n": 2, "actor": "demeter", "input": "3", "outcome": "hit" }])");
+  for (const bool noRepeat : {false, true}) {
+    Json k = kit("demeter");  // 18f, as it was when the loop was found
+    for (auto& m : k["moves"]) if (m["input"] == "3" && m["tier"] == 1 && m["kind"] == "strike") m["startup"] = 18;
+    Json ru = rules();
+    ru["states"]["stagger"]["noRepeat"] = noRepeat;
+    Json f = Json{{"schemaVersion", 1}, {"id", "t"}, {"title", "t"}, {"rules", ru}, {"roundMode", "phases"},
+                  {"fighters", Json::array({fighter("demeter", 1), fighter("zeus", 1)})}, {"arena", j(R"({ "strata": [], "sections": {}, "walls": {} })")},
+                  {"rounds", Json::array({Json{{"name", "R"}, {"steps", steps}}})}};
+    f["fighters"][0]["kit"] = k;
+    const Loaded l = resolveFight(f, UNBOUNDED_ROOT);
+    const Report r = validateFight(l.fight, l.rules, l.kits);
+    CHECK(r.errors.empty());
+    CHECK(r.final.find("zeus")->health == 84);
+    CHECK(r.final.find("zeus")->state.has_value() == !noRepeat);
+  }
+}
