@@ -120,8 +120,20 @@ MesReport scoreKit(const Kit& kit, Int tier, const Rules& rules, const MesRules&
   const double width = num(rules.movementBaseline.mmPerWidth);
   if (width <= 0) throw std::runtime_error("MES needs space.mmPerWidth in the rules.");
 
+  auto same = [](const Requirement& a, const Requirement& b) {
+    return a.type == b.type && a.input == b.input && a.resource == b.resource && a.amount == b.amount && a.state == b.state;
+  };
   for (const Move& m : kit.moves) {
     if (m.tier > tier) continue;
+    // The engine uses the first variant that passes, so a later one asking for the same things never comes up.
+    bool shadowed = false;
+    for (const Move& earlier : kit.moves) {
+      if (&earlier == &m) break;
+      if (earlier.tier <= tier && earlier.kind == m.kind && earlier.input == m.input &&
+          std::equal(earlier.requirements.begin(), earlier.requirements.end(), m.requirements.begin(), m.requirements.end(), same))
+        shadowed = true;
+    }
+    if (shadowed) continue;
     if (m.kind != "strike" && m.kind != "throw" && m.kind != "parry") {
       out.unscored.push_back(m.input);
       continue;

@@ -90,6 +90,11 @@ struct Move {
   // strike that reaches is (Jacob: the default). `catches` limits it to those limbs or heights.
   std::optional<Int> catchWindow, catchRange;
   std::vector<std::string> catchLimbs, catchHeights;
+  // Seasons and seeds (Demeter, 2026-12-28).
+  bool downedOnly = false;   // only against a downed fighter (Fallow Reap)
+  bool behindOnly = false;   // only from behind (Harvest Claim)
+  Int seedBonus = 0;         // Θερισμός: consumes every seed in the arc, + this much damage for each
+  Int witheredBonus = 0;     // extra damage against a Withered target
   // Hermes (2026-12-28). Teleport: Fleet Revision. `startup` frames can be hit, then `gone` frames
   // can't, then `arrival` frames of recovery (`arrivalRead` on a read). Distances in mm; no
   // `behindWithin` means it moves away.
@@ -155,6 +160,7 @@ struct KitState {
   bool reflectGuardOnBlock = false;          // a strike blocked in the stance deals its guard damage back to the attacker
   bool guarding = false;                     // the fighter blocks while in it
   std::optional<Int> exhaustionPerSecond;    // timed on the clock
+  bool blocksFree = false;       // blocking a strike in it costs no guard (Hold: Leonidas's Move Grid)
 };
 
 struct Inflict {
@@ -174,6 +180,22 @@ struct Zone { std::string name; Int frames = 0, guardPercentPerSecond = 0, width
 struct Citation { Int frames = 0; Int amount = 1; bool doubledIfConditioned = false; };
 struct NoRest { std::string name; Int exchanges = 0; };
 
+// Demeter's year. The current season is one of the kit's states, so moves ask for it with `inState`.
+// A seed bursts as the season it bursts in, not the one it was planted in.
+struct SeedBurst {
+  Int minTier = 0;                       // below this tier the season's burst does nothing
+  Int damage = 0, guardDamage = 0;       // thorns
+  Int heal = 0, guardHeal = 0;           // bloom: whoever it's in or under, friend or enemy
+};
+struct Season { std::string id; Int minTier = 0; SeedBurst burst; };
+struct Cycle {
+  std::vector<Season> seasons;           // in order; the first is where every match starts
+  Int guardCost = 0, exhaustion = 0;     // per turn
+  Int seedCap = 0, armFrames = 0, floorFrames = 0, bodyFrames = 0;
+  std::string dormantIn;                 // floor seeds don't burst on contact in this season (Spring)
+  Int persistTier = 0;                   // from here floor seeds survive a turn and go live (Σπορά)
+};
+
 struct Mimesis { std::string input; Int startupPenalty = 0; bool onWhiffPunish = true, onPerfectGuard = true; };
 
 struct Kit {
@@ -188,6 +210,7 @@ struct Kit {
   OrderedMap<Zone> zones;          // Penia: Κενό, placed by `zone:<id>`
   std::optional<Citation> citation;  // Momus: the Citation (`cite`) and Σφάλμα
   std::optional<NoRest> noRest;    // Ponos: Εξάντληση
+  std::optional<Cycle> cycle;      // Demeter: the Bloom Cycle and her seeds
   OrderedMap<KitState> states;
   std::vector<Inflict> inflicts;
   std::vector<Move> moves;
@@ -205,7 +228,9 @@ struct Kit {
 
 // ---------- rules ----------
 
-struct StateRule { std::optional<Int> window; bool convertible = false; std::optional<bool> rangeGated; std::optional<Fixed> carryRange; };
+struct StateRule { std::optional<Int> window; bool convertible = false; std::optional<bool> rangeGated; std::optional<Fixed> carryRange;
+  // Frames of the window left once the attacker has recovered. Unset: the whole window (the check so far).
+  std::optional<Int> followUpFrames; };
 struct Terminal { Int advantage = 0; bool quickRise = false; };
 struct Stage { std::string name; Int min = 0; std::optional<Int> recovery, startup; bool cannotAct = false; };
 struct Movement {
@@ -213,6 +238,7 @@ struct Movement {
   bool moves = false;  // the fighter changes position (walks, sidesteps, dashes): clears Εξάντληση
   std::string travel;  // "forward", "back" or "lateral": how the 1-D gap changes
   std::optional<Int> distance;  // mm travelled, overriding walk speed × frames or the dash's distance
+  bool falls = false;      // the end of an unconverted launch: downed (soft KD)
   bool keepsDown = false;  // a downed fighter stays down (oki)
   // Clock: how long the token takes. `framesFrom` names a derived burst move instead
   // (forwardDash, backDash, sidestep), so each character's dash length comes from its ratings.
@@ -244,6 +270,8 @@ struct ConditionRule {
   bool clearsAtRoundEnd = false;     // Indicted
   Int recoveryPerStack = 0;          // Indicted
   std::optional<Int> frames;         // Numb: 120f
+  Int healthPerSecond = 0;           // Wither: health lost per second, per stack
+  Int lastsFrames = 0;               // Wither: 180f from the last time it was placed
 };
 
 struct ThrowBreak { Int earliest = 6, latest = 20, neutral = 12; bool mustMatch = true; };
@@ -366,6 +394,7 @@ struct Step {
   OrderedMap<OrderedMap<std::optional<Int>>> advVs;  // per-pair advantage claims: fighter → opponent → value (null = none)
   std::optional<Int> breakFrame;         // outcome "broken": the frame the throw was broken on
   std::optional<std::string> breakInput; // and the button used (default: the right one)
+  std::optional<Int> wait;               // the actor holds for this many frames (clock)
   std::optional<Int> delay;  // a teleport: frames after the evaded attack starts (default: timed for the read)
 };
 

@@ -292,7 +292,26 @@ MES computes from the kits (`fight-mes`, SCHEMA.md §3i). The Move List Creation
 2. **A kit's average MES still doesn't predict its win rate.** Hermes is lowest on MES and highest on wins. Movement and R1 aren't scored. Use MES to compare moves, and `fight-batch` to compare kits.
 3. **Limits.** The weights come from the baseline AI, which never uses air moves or breaks guard. Re-measure them when it does.
 4. **The per-move complexity tax is gone.** It was there to hold down overstuffed moves, and its Notion formula had lost its denominator. Complexity is now an allowance on the kit: +2 average MES per system past three, up to +10.
-5. **Demeter** isn't in the repo yet. Her kit needs a `systems` list, because seasons and seeds aren't fields MES can read.
+5. **Demeter** declares her seasons and seeds in `systems`, because MES can't read them from the other fields. She's the only kit with an allowance: +2 at Tier 2, +8 at Tier 6. She averages 82.6 at Tier 6 and doesn't use it.
+
+## Demeter, Tiers 0–6 (2026-12-28)
+
+Kit from her Notion Move Grid, with Jacob's Dec 28 changes: floor seeds last 600f, Θερισμός hits downed targets, "KD" means soft KD, Harvest Claim's seed survives a season turn, Hoarfrost starts in 24f (was 18f), and a 4 m keep-out poke on u+1. Rules are in SCHEMA.md §3j. Zeus, Leonidas & Aspasia vs. Demeter passes on the clock. Jacob approved it on Dec 28 and it's pinned (`golden_` on `--clock`, and `sim_golden_`).
+
+Win rate against Zeus Tier 1 (AI):
+
+| Tier | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 18f Hoarfrost, no u+1 | 48.6% | 71.0% | 73.6% | 75.0% | 75.5% | 74.3% | 77.7% |
+| **24f Hoarfrost and u+1 (now)** | 50.2% | 46.2% | 46.0% | 44.5% | 41.9% | 47.0% | 52.4% |
+
+1. **Πάχνη (Hoarfrost) was what made her strong,** at 55% of her damage at Tier 1. Slowing it to 24f and adding the u+1 poke puts her at 42–52% against Zeus, by tier.
+2. **Hermes beats her badly** (she wins 9% at Tier 2). He also beats Zeus 94% of the time: see his section.
+3. Caveat: the AI rarely sidesteps, and a sidestep beats Hoarfrost. A person would do better against it.
+
+**Guesses, missing from Notion:** recovery on every attack (12f + frames minus on block, +4 on whiff), landing frames, movement ratings, Σπορά's 16f recovery, guard damage on Summer thorns, and u+1's name, hit advantage and guard damage.
+
+**Not in Demeter's own rules:** blocking in Leonidas's Hold no longer costs him guard (his Move Grid), and Aspasia has her R1 glyph, with no armed attack yet.
 
 ## How Notion maps to the schema
 

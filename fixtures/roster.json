@@ -24,6 +24,10 @@
     {
       "kit": "hermes",
       "tier": 2
+    },
+    {
+      "kit": "demeter",
+      "tier": 2
     }
   ]
 }

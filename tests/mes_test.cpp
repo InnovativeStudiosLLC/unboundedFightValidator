@@ -88,11 +88,26 @@ TEST_CASE("MES scores counter-hit states, mechanics and conditions") {
 }
 
 TEST_CASE("Every kit scores at every tier") {
-  for (const char* k : {"aspasia", "bia", "hermes", "kronus", "leonidas", "momus", "penia", "ponos", "wraith", "zelus", "zeus"})
+  for (const char* k : {"aspasia", "bia", "demeter", "hermes", "kronus", "leonidas", "momus", "penia", "ponos", "wraith", "zelus", "zeus"})
     for (Int t = 0; t <= 10; ++t) {
       const MesReport r = score(kit(k), t);
       CHECK(r.averaged > 0);
       CHECK(std::isfinite(r.average));
       CHECK_FALSE(formatMes(r).empty());
     }
+}
+
+TEST_CASE("Demeter is the complex kit, and her replaced throw isn't scored") {
+  const Json k = kit("demeter");
+  CHECK(score(k, 0).allowance == 0);
+  CHECK(score(k, 2).systems.size() == 4);
+  CHECK(score(k, 6).systems.size() == 7);  // six declared, plus Wither
+  CHECK(score(k, 6).allowance == Approx(8.0));
+  auto count = [&](Int tier, const std::string& name) {
+    Int n = 0;
+    for (const auto& s : score(k, tier).moves) if (s.name == name) ++n;
+    return n;
+  };
+  CHECK(count(1, "Root Bind (Spring)") == 1);
+  CHECK(count(2, "Root Bind (Spring)") == 0);  // Ῥίζωσις replaces it
 }

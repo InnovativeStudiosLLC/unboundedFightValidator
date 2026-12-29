@@ -34,6 +34,7 @@ struct MoveOption {
   bool airTargetOnly = false;
   Int reach = 0;               // centre-to-centre mm (1-D distance)
   bool hitsGrounded = false;   // reaches a downed fighter (oki)
+  bool downedOnly = false;     // only against a downed fighter
   std::string breakInput;      // throws: the button that breaks it; empty if unbreakable
   std::vector<std::string> roles;  // the kit's own roles, else deriveRoles
   std::optional<std::pair<Int, Int>> armour, evasive;  // the kit's frames (Power Crush, evasion)
@@ -86,6 +87,7 @@ struct FighterView {
   std::optional<Int> window;              // frames left to act on it
   bool convertible = false;
   Int sidestepEvade = 0;                  // frames for a sidestep to leave a linear attack's path
+  bool pinned = false, canTurn = false;   // a body seed holds them down; the season can turn
   std::optional<std::string> quickRise;   // "quick-rise" if the last knockdown allows it
   Int forwardDash = 0, backDash = 0;      // mm a dash covers
 };

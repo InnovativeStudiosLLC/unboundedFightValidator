@@ -1,0 +1,64 @@
+{
+  "id": "demeter",
+  "style": "Zoner who plants. Frost lines in Winter, seeds in Spring, close in Summer, collect with Θερισμός.",
+  "provisional": true,
+  "neutral": {
+    "attack": 34,
+    "throw": 7,
+    "block": 20,
+    "sidestep": 4,
+    "walk": 8,
+    "backdash": 9,
+    "stance": 18
+  },
+  "plus": {
+    "attack": 50,
+    "throw": 12,
+    "block": 8,
+    "stance": 30
+  },
+  "minus": {
+    "attack": 12,
+    "block": 60,
+    "sidestep": 6,
+    "backdash": 22
+  },
+  "moves": {
+    "1": 18,
+    "f+1": 14,
+    "d+1": 10,
+    "b+1": 8,
+    "u+1": 16,
+    "2": 10,
+    "f+2": 12,
+    "d+2": 8,
+    "u+2": 4,
+    "b+2": 8,
+    "SS+2": 4,
+    "1+2": 10,
+    "3": 26,
+    "d+3": 6,
+    "R1+3": 10
+  },
+  "punishRate": 90,
+  "perfectGuardRate": 8,
+  "quickRiseRate": 50,
+  "oki": {
+    "stayDown": 10,
+    "backRoll": 40,
+    "sideRoll": 20,
+    "rise": 20,
+    "quickRise": 10
+  },
+  "okiAttack": {
+    "groundHit": 35,
+    "meaty": 20,
+    "throw": 20,
+    "wait": 25
+  },
+  "breakRate": 55,
+  "breakRead": 40,
+  "reactionFrames": 14,
+  "reactionSpread": 7,
+  "notes": "Provisional. \"stance\" is her setup intent: plant or turn."
+}

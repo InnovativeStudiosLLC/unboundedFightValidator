@@ -104,7 +104,7 @@ TEST_CASE("Hold: a strike blocked in Hold returns its guard damage to the attack
   ])"));
   CHECK(r.errors.empty());
   CHECK(r.final.find("zeus")->guard == 90);       // Zeus's 2: 10 guard damage, returned
-  CHECK(r.final.find("leonidas")->guard == 90);   // and Leonidas still takes it
+  CHECK(r.final.find("leonidas")->guard == 100);  // blocking in Hold costs him no guard (Move Grid, 2026-12-15)   // and Leonidas still takes it
   CHECK(rowSays(r, 1, "returns 10 guard damage to Zeus"));
   CHECK(rowSays(r, 2, "ends (moved)"));
   CHECK(r.final.find("leonidas")->inStates.empty());

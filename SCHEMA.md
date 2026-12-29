@@ -366,7 +366,23 @@ A move's MES is the sum. Every weight and provisional value is in `fixtures/rule
 
 **Band and complexity (Jacob, 2026-12-28).** A kit's average should sit within ±5 of the other roster kits at the same tier. A more complex kit may be stronger: each system past three raises its ceiling by 2, up to 10. Systems are counted from the kit at that tier: resources, stances, zones, inflicts, conditions, Citation, passives, Mimesis, teleport, dash-cancel, Sky Step. Respawn doesn't count.
 
-**Kit:** `systems` (optional) declares what those fields can't show, with the tier each arrives at: `"systems": [{ "name": "seasons", "tier": 1 }]`. Demeter needs it.
+**Kit:** `systems` (optional) declares what those fields can't show, with the tier each arrives at: `"systems": [{ "name": "seasons", "tier": 1 }]`. Demeter uses it.
+
+A variant the engine can never pick at a tier (same input and requirements as an earlier move) isn't scored. Seed bonuses, like other resource bonuses, aren't either.
+
+## 3j. Seasons and seeds (Demeter, 2026-12-28)
+
+Tiers 0–6 only, as on her approved Move Grid.
+
+**Kit: `cycle`.** `seasons[]` (`id` = one of the kit's `states`, `minTier`, `burst`), `guardCost`, `exhaustion`, `seeds` (`cap`, `armFrames`, `floorFrames`, `bodyFrames`, `dormantIn`, `persistTier`). A match starts in the first season. A `burst` has `damage` and `guardDamage` (thorns), or `heal` and `guardHeal` (bloom, no allegiance check).
+
+**Moves.** Effects: `turnSeason`, `plantSeed`. Hit effects: `floorSeed`, `bodySeed`, `lastingSeed` (a body seed that survives a season turn), `pin`, `burstBodySeeds`. Flags: `downedOnly`, `behindOnly`, `seedBonus`, `witheredBonus`.
+
+**States** gain `blocksFree` (Hold). **Steps** gain `wait` (frames, clock only) and the event `stepOnSeed`. **Claims** gain `seeds` and `pinned`.
+
+**`rules.states.<name>.followUpFrames`** (optional, unset): frames of the window left once the attacker has recovered. At 20 for `launch` it catches a 28f follow-up; every other fight in `fixtures/fights` still gives the same result.
+
+Not modelled: positions (any grounded move by the fighter a seed was planted under finds it; Θερισμός's arc covers every seed), low profile, Cycle Step's sides. The movement token `fall` ends an unconverted launch: the fighter is downed (soft KD).
 
 ## 4. Report
 
