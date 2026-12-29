@@ -230,7 +230,9 @@ struct Kit {
 
 struct StateRule { std::optional<Int> window; bool convertible = false; std::optional<bool> rangeGated; std::optional<Fixed> carryRange;
   // Frames of the window left once the attacker has recovered. Unset: the whole window (the check so far).
-  std::optional<Int> followUpFrames; };
+  std::optional<Int> followUpFrames;
+  // A hit on someone already in this state doesn't grant it again (stops stagger loops). Unset: it does.
+  bool noRepeat = false; };
 struct Terminal { Int advantage = 0; bool quickRise = false; };
 struct Stage { std::string name; Int min = 0; std::optional<Int> recovery, startup; bool cannotAct = false; };
 struct Movement {

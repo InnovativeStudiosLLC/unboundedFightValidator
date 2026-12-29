@@ -1888,6 +1888,11 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
           }
         }
       }
+      if (const StateRule* sr = truthy(state) ? rules_.states.find(*state) : nullptr; sr && sr->noRepeat && a.wasVulnerable && a.wasVulnerable->state == *state) {
+        result.push_back("already in " + *state + ": no second one");
+        state.reset();
+        resetAdv(att, def);
+      }
       const bool hasSection = env && truthy(env->section);
       if ((state && *state == "groundBounce") || (hasSection && state != std::optional<std::string>("wallSplat") && state != std::optional<std::string>("wallBreak"))) {
         const CrackResult c = crack(env ? env->section : std::nullopt, loc, a.token + "'s ground bounce");
@@ -2193,7 +2198,7 @@ void Validator::step(const Step& step) {
     err(IssueCode::REQUIREMENT_UNMET, loc,
         actor.name + " is " + (kb && kb->label ? *kb->label : "down") + " (since " + actor.koAt.value_or("null") + ") and can't act. Reported once per round; the ledger continues as written.");
   }
-  if (stageOf(actor).cannotAct) err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is in Collapse (Exhaustion 100) and can't act.");
+  if (stageOf(actor).cannotAct && step.input != "—") err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is in Collapse (Exhaustion 100) and can't act.");  // "—" is waiting
 
   actor.guarding = false;
   const bool wasDowned = actor.vulnerable && actor.vulnerable->state == "downed";

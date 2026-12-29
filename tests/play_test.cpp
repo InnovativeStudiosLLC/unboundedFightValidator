@@ -269,3 +269,26 @@ TEST_CASE("Phase 3 AI: clashes, throw breaks and every wake-up option happen acr
   CHECK(breaks > 0);
   CHECK(wake.size() == 5);
 }
+
+TEST_CASE("Spacing: off unless a profile asks, and legal when both fighters use it") {
+  const Matchup plain = loadMatchup(UNBOUNDED_ROOT, {"demeter:1", "zeus:1"});
+  CHECK(plain.profiles.find("zeus")->reactRate == 0);
+  CHECK(plain.profiles.find("zeus")->outranged.empty());
+  std::vector<Override> o;
+  for (const char* id : {"demeter", "zeus"}) {
+    o.push_back({std::string(id) + ".profile.outranged", j(R"({ "walk": 40, "sidestep": 30, "block": 25 })")});
+    o.push_back({std::string(id) + ".profile.outranging", j(R"({ "attack": 50, "stance": 20, "backdash": 15 })")});
+    o.push_back({std::string(id) + ".profile.reactRate", Json(60)});
+  }
+  const Matchup m = loadMatchup(UNBOUNDED_ROOT, {"demeter:1", "zeus:1"}, o);
+  bool reacted = false;
+  for (std::uint64_t seed = 1; seed <= 40; ++seed) {
+    PlayOptions po;
+    po.seed = seed;
+    const PlayResult r = play(m.loaded.fight, m.loaded.rules, m.loaded.kits, m.profiles, po);
+    CHECK(r.illegal == 0);
+    CHECK(r.how != "stalled");
+    for (const auto& [k, n] : r.provisional) if (k.rfind("ai.react", 0) == 0) reacted = true;
+  }
+  CHECK(reacted);
+}

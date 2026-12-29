@@ -837,6 +837,7 @@ Rules parseRules(const Json& j) {
     st.rangeGated = optBool(s, "rangeGated");
     st.carryRange = optFixed(s, "carryRange", "rules.states." + id);
     st.followUpFrames = optInt(s, "followUpFrames", "rules.states." + id);
+    st.noRepeat = flag(s, "noRepeat");
     r.states.set(id, st);
   }
   if (has(j, "terminal")) for (const auto& [id, t] : j.at("terminal").items()) r.terminal.set(id, Terminal{reqInt(t, "advantage", "rules.terminal." + id), flag(t, "quickRise")});
@@ -1003,6 +1004,9 @@ Profile parseProfile(const Json& j) {
   p.plus = weights("plus");
   p.minus = weights("minus");
   p.inStance = weights("inStance");
+  p.outranged = weights("outranged");
+  p.outranging = weights("outranging");
+  p.reactRate = std::clamp<Int>(optInt(j, "reactRate", ctx).value_or(0), 0, 100);
   p.moves = weights("moves");
   p.roles = weights("roles");
   p.punishRate = optInt(j, "punishRate", ctx).value_or(100);

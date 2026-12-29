@@ -232,6 +232,16 @@ Each exchange becomes ordinary steps, so the engine checks every AI fight. RNG: 
 
 **CLI:** `fight-play --matchup zeus:1 bia:2 --seed 42 [--json] [--no-ledger] [--emit out.json] [--frames N]`. `--emit` writes the AI's steps as a fight file. `fight-sim` replays it to the same ledger.
 
+### Spacing (2026-12-28, optional)
+
+| Profile key | Meaning |
+| --- | --- |
+| `outranged` | Replaces `neutral` while they can hit me and I can't hit them |
+| `outranging` | Replaces `neutral` while I can hit them and they can't hit me |
+| `reactRate` | % of slow strikes answered on sight: a sidestep if there's time to react and clear it, else a block if walking. Also dashes in on a whiff too far away to punish |
+
+Range is the longest strike each fighter would use. No profile sets these yet, so nothing changes by default. `fight-batch --spacing N` turns them on for both fighters with reaction rate N.
+
 ## 3e. Phase 4: batch balance runs (2026-12-21)
 
 **No-report path.** `RunOptions.ledger` (and `PlayOptions.ledger`) defaults to `true`. When it's `false`, each round keeps only its latest row, which is the one `Session::step` returns. Issues, start and final snapshots and the arena are still collected, so a fight ends exactly as it does with the ledger on (tested).
@@ -379,6 +389,8 @@ Tiers 0–6 only, as on her approved Move Grid.
 **Moves.** Effects: `turnSeason`, `plantSeed`. Hit effects: `floorSeed`, `bodySeed`, `lastingSeed` (a body seed that survives a season turn), `pin`, `burstBodySeeds`. Flags: `downedOnly`, `behindOnly`, `seedBonus`, `witheredBonus`.
 
 **States** gain `blocksFree` (Hold). **Steps** gain `wait` (frames, clock only) and the event `stepOnSeed`. **Claims** gain `seeds` and `pinned`.
+
+**`rules.states.<name>.noRepeat`** (optional, off): a hit on someone already in this state doesn't grant it again. Stops stagger loops.
 
 **`rules.states.<name>.followUpFrames`** (optional, unset): frames of the window left once the attacker has recovered. At 20 for `launch` it catches a 28f follow-up; every other fight in `fixtures/fights` still gives the same result.
 

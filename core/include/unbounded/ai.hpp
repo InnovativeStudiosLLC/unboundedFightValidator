@@ -39,6 +39,14 @@ struct Profile {
   // Intents by situation: attack, throw, block, sidestep, parry, walk, backdash, stance (enter a
   // stance such as Hold). `inStance` replaces them while the fighter holds a guarding stance.
   OrderedMap<Int> neutral, plus, minus, inStance;
+  // Spacing (2026-12-28, optional). In neutral, `outranged` replaces the table while they can hit me
+  // and I can't hit them, and `outranging` while it's the other way round. Range = the longest strike
+  // each would use. Unset: distance only decides which moves reach.
+  OrderedMap<Int> outranged, outranging;
+  // % of strikes this fighter reacts to while not attacking: a sidestep if there's time for reaction +
+  // the sidestep to clear, else a block if there's time to react. Also closes the gap on a whiff that's
+  // too far away to punish. 0 = off.
+  Int reactRate = 0;
   OrderedMap<Int> moves;      // input → weight when picking an attack, throw or parry
   // Archetype profiles: role → weight, for any kit. A move the `moves` map doesn't name weighs the
   // sum of its roles' weights (see deriveRoles).
