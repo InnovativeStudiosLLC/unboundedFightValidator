@@ -239,9 +239,17 @@
           "outcome": "hit",
           "claims": {
             "demeter": {
-              "health": 59
+              "health": 59,
+              "state": "downed"
             }
-          }
+          },
+          "note": "Proposed 2026-12-28: a strike on a staggered fighter knocks them down"
+        },
+        {
+          "n": "17a",
+          "actor": "demeter",
+          "input": "quick-rise",
+          "note": "Proposed 2026-12-28: Leonidas +3"
         },
         {
           "n": 18,
@@ -250,7 +258,7 @@
           "note": "Through Leonidas, behind him. The seeds go live",
           "claims": {
             "demeter": {
-              "guard": 83,
+              "guard": 86,
               "exhaustion": 38,
               "inState": "summer"
             }
@@ -299,7 +307,7 @@
           "outcome": "block",
           "claims": {
             "demeter": {
-              "guard": 66,
+              "guard": 70,
               "exhaustion": 46
             },
             "leonidas": {
@@ -386,7 +394,7 @@
           "outcome": "block",
           "claims": {
             "demeter": {
-              "guard": 58,
+              "guard": 62,
               "exhaustion": 48
             },
             "leonidas": {
@@ -402,7 +410,7 @@
             "demeter": {
               "inState": "winter",
               "exhaustion": 51,
-              "guard": 48,
+              "guard": 52,
               "condition": "Winded"
             }
           }

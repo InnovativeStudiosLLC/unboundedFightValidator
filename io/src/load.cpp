@@ -526,6 +526,7 @@ Fight parseFight(const Json& j) {
   f.draftNote = optStr(j, "draftNote", "fight");
   f.roundMode = optStr(j, "roundMode", "fight").value_or("phases");
   f.distance = optInt(j, "distance", "fight");
+  f.arenaLength = optInt(j, "arenaLength", "fight");
   if (auto adv = optStr(j, "advantage", "fight")) {
     if (*adv != "perPair" && *adv != "single") bad("fight.advantage must be \"perPair\" or \"single\".");
     f.perPairAdvantage = *adv == "perPair";
@@ -803,6 +804,7 @@ Kit parseKit(const Json& j) {
     cy.armFrames = reqInt(sd, "armFrames", cctx + ".seeds");
     cy.floorFrames = reqInt(sd, "floorFrames", cctx + ".seeds");
     cy.bodyFrames = reqInt(sd, "bodyFrames", cctx + ".seeds");
+    cy.fuseFrames = optInt(sd, "fuseFrames", cctx + ".seeds").value_or(0);
     cy.dormantIn = optStr(sd, "dormantIn", cctx + ".seeds").value_or("");
     cy.persistTier = optInt(sd, "persistTier", cctx + ".seeds").value_or(0);
     k.cycle = std::move(cy);
@@ -837,7 +839,6 @@ Rules parseRules(const Json& j) {
     st.rangeGated = optBool(s, "rangeGated");
     st.carryRange = optFixed(s, "carryRange", "rules.states." + id);
     st.followUpFrames = optInt(s, "followUpFrames", "rules.states." + id);
-    st.noRepeat = flag(s, "noRepeat");
     r.states.set(id, st);
   }
   if (has(j, "terminal")) for (const auto& [id, t] : j.at("terminal").items()) r.terminal.set(id, Terminal{reqInt(t, "advantage", "rules.terminal." + id), flag(t, "quickRise")});

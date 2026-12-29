@@ -87,6 +87,10 @@ struct FighterView {
   std::optional<Int> window;              // frames left to act on it
   bool convertible = false;
   Int sidestepEvade = 0;                  // frames for a sidestep to leave a linear attack's path
+  std::optional<Int> room;                // mm behind them to the arena edge (unset: no edge)
+  Int seedsUnderfoot = 0;                 // floor seeds they're standing on
+  std::optional<std::pair<std::string, Int>> stepOff;  // the quickest movement off them, and the frame it's clear
+  Int seedFuse = 0;                       // a planter's own seeds: frames from set off to burst
   bool pinned = false, canTurn = false;   // a body seed holds them down; the season can turn
   std::optional<std::string> quickRise;   // "quick-rise" if the last knockdown allows it
   Int forwardDash = 0, backDash = 0;      // mm a dash covers

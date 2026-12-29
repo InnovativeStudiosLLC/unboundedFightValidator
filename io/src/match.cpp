@@ -82,6 +82,7 @@ Matchup loadMatchup(const std::filesystem::path& root, const std::vector<std::st
     // 1-D distance (Jacob, 2026-12-20): fighters start match.startDistance apart.
     const Json rules = readJson(fights / "../rules/universal.json");
     fight["distance"] = rules.contains("match") && rules["match"].contains("startDistance") ? rules["match"]["startDistance"].get<long long>() : 2000;
+    if (rules.contains("match") && rules["match"].contains("arenaLength")) fight["arenaLength"] = rules["match"]["arenaLength"];
   }
   fight["fighters"] = Json::array();
   std::vector<std::string> kits, profileFiles;

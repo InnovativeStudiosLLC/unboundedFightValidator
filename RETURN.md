@@ -313,29 +313,37 @@ Win rate against Zeus Tier 1 (AI):
 
 **Not in Demeter's own rules:** blocking in Leonidas's Hold no longer costs him guard (his Move Grid), and Aspasia has her R1 glyph, with no armed attack yet.
 
-## What the AI is really doing with Demeter (2026-12-28)
+## Demeter as a zoner (2026-12-28)
 
-Jacob asked whether the AI plays the range well enough to judge a zoner. It doesn't, and two simulator problems were hiding in her numbers.
+**Rule changes (Jacob, 2026-12-28).**
 
-1. **Hoarfrost at 18f was an infinite.** The stagger window is 20f and pushback never took Zeus out of its 6 m reach: 171 of 190 openings ran to 8 hits or more. That was the 71–78% win rate, not her zoning. Any startup of 20f or more ends it. `rules.states.stagger.noRepeat` (off until Jacob approves it) also ends it, whatever the startup. With it on, 18f and 24f are 3 points apart against Zeus.
-2. **Seeds can't be dodged in the simulator.** There are no positions, so a seed planted at someone's feet always hits them when the season turns. A tuned Demeter that only retreats, plants and turns beats three Zeus styles 98% or more, and seeds are 62% of her damage. **That's only part of it:** with seed damage on a turn set to 0 she still wins 66–79%. The rest is retreat plus long reach. The simulator has no arena edge, so she can back away forever.
-3. **The default AI barely uses movement.** Against Hoarfrost, Zeus sidesteps 12–16% and gets hit 46%. Neither fighter changes plan with distance.
-4. **With both sides playing the range** (`fight-batch --spacing 60`), Demeter's win rates move like this (24f Hoarfrost, 20,000 seeds):
+- **A strike on a staggered fighter knocks them down** (or into the wall). Hoarfrost at 18f had been an infinite: 171 of 190 openings ran to 8 hits or more. It can't loop at any startup now, and 18f and 24f are 2-3 points apart against Zeus.
+- **Floor seeds have a 20f fuse** (provisional). Sidestep clear times: Hermes 7f, Zelus 10f, Zeus 15f, Demeter 16f, Bia 20f. Kronus never clears one by sidestep (360 of the 400 mm needed). His armour is the compensation, and he can still walk clear.
+- **The arena is 20 m edge to edge** (the Greek Arena), so nobody backs away forever.
+
+**Demeter's win rate** (24f Hoarfrost, 10,000 seeds):
 
 | Against | Default AI | Spacing 60 |
 | --- | --- | --- |
-| Zeus T1 (Demeter T1) | 46.0% | 34.8% |
-| Zeus T1 (Demeter T6) | 52.7% | 37.4% |
-| Zelus T2 | 33.8% | 20.8% |
-| Kronus T2 | 39.2% | 54.2% |
-| Leonidas T2 | 63.2% | 38.3% |
-| Bia T2 | 69.2% | 81.5% |
-| Hermes T2 | 8.9% | 3.6% |
+| Zeus T0 (Demeter T0) | 49.6% | 32.3% |
+| Zeus T1 (Demeter T1) | 39.1% | 21.2% |
+| Zeus T1 (Demeter T6) | 50.5% | 32.1% |
+| Zelus T2 | 12.5% | 4.7% |
+| Kronus T2 | 33.6% | 43.2% |
+| Leonidas T2 | 55.4% | 23.5% |
+| Bia T2 | 63.7% | 70.8% |
+| Hermes T2 | 5.2% | 1.4% |
 
-**Reading it:** movement does beat her, as it should beat a zoner. But a skilled Demeter may be too strong, and the simulator can't settle it yet: it needs seeds that can be stepped off and an arena edge first. Tuned play is also very swingy. A Zeus tuned against one tuned Demeter held her to 20%, and she then re-tuned to 81% against him. (Tuning ran with `noRepeat` on, one search per setup.)
+**A skilled Demeter** (AI tuned to win, Tier 1, against three Zeus styles that weren't tuned back): 76.5 / 70.5 / 66.1% at 24f, and 80.9 / 74.7 / 69.0% at 18f. Before these changes she won 98.9 / 96.0 / 90.3%. One search per setup, so read these as rough.
 
-**Fixed on the way:** a dash that tipped the attacker into Spent could make the follow-up miss its window (an illegal AI step, about 1 fight in 5,000), and two fighters in Collapse at once now wait it out.
-**Still open:** 1 illegal fight in 20,000 for Demeter T6 vs. Zeus with spacing on.
+**A Zeus tuned against that Demeter** holds her to 22.2% (24f) and 20.6% (18f). A skilled zoner beats players who haven't learned the matchup and loses to one who has, so there's no case for a nerf yet. Hermes and Zelus are the opposite problem: they beat her heavily.
+**Approved fights that change.** Three fights have a strike landing on a stagger. Winners and every health total stay the same; the fixtures carry the edits marked "Proposed 2026-12-28", and Notion is untouched until Jacob approves:
+
+- **Zeus vs. Bia**, The Pit #30: Bia's u+1 is now a soft KD (+3, was +1). Zeus quick-rises.
+- **Crown fight**, Life 1 #8 and Life 2 #11: Leonidas's Δόρύ is now a soft KD (+3, was +6). Zeus quick-rises.
+- **Week 3**, #17: Leonidas's Δόρύ knocks Demeter down, so she quick-rises before f+R1. Her guard runs 3-4 higher after that.
+
+**Still open:** 1 illegal fight in 10,000 for Demeter vs. Kronus with spacing on. The default AI still ignores distance.
 
 ## How Notion maps to the schema
 

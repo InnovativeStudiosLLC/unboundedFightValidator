@@ -41,14 +41,14 @@ TEST_CASE("determinism: the same fight gives byte-identical reports") {
   CHECK(a == b);
 }
 
-TEST_CASE("decision 2026-12-19: with the penalty off, the corrected Bia claims fail at exactly #23, #25, #30, #31") {
+TEST_CASE("decision 2026-12-19: with the penalty off, the corrected Bia claims fail at exactly #23, #25, #31") {
   const Loaded l = loadFight(std::string(UNBOUNDED_ROOT) + "/fixtures/fights/zeus-vs-bia.json");
   Rules off = l.rules;
   off.recoveryPenaltyAffectsAdvantage = false;
   const Report r = validateFight(l.fight, off, l.kits);
   std::vector<std::string> got;
   for (const auto& e : r.errors) got.push_back(stepText(*e.step) + ":" + issueCodeName(e.code));
-  CHECK(got == std::vector<std::string>{"23:ADVANTAGE_MISMATCH", "25:ADVANTAGE_MISMATCH", "30:ADVANTAGE_MISMATCH", "31:ADVANTAGE_MISMATCH"});
+  CHECK(got == std::vector<std::string>{"23:ADVANTAGE_MISMATCH", "25:ADVANTAGE_MISMATCH", "31:ADVANTAGE_MISMATCH"});
 }
 
 TEST_CASE("rules 2026-12-19: recovery between rounds is capped at 50") {

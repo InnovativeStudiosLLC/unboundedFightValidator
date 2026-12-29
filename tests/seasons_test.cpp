@@ -20,7 +20,7 @@ TEST_CASE("Seasons: a turn costs 10 guard, and Summer joins at Tier 5") {
   CHECK(run(4, R"([{ "n": 1, "actor": "demeter", "input": "R1" }, { "n": 2, "actor": "demeter", "input": "R1" }])").final.find("demeter")->inStates == std::vector<std::string>{"winter"});  // no Summer before Tier 5
 }
 
-TEST_CASE("Seeds: dormant in Spring, live after the turn, and a grounded step bursts one") {
+TEST_CASE("Seeds: dormant in Spring, live after the turn, and stepping off in time is safe") {
   const Report r = run(6, R"([
     { "n": 1, "actor": "demeter", "input": "R1" },
     { "n": 2, "actor": "demeter", "input": "3" },
@@ -30,7 +30,7 @@ TEST_CASE("Seeds: dormant in Spring, live after the turn, and a grounded step bu
   ])");
   CHECK(r.errors.empty());
   CHECK(r.rounds[0].rows[2].fighters.find("zeus")->health == 100);
-  CHECK(r.final.find("zeus")->health == 82);  // Summer thorns: 18
+  CHECK(r.final.find("zeus")->health == 100);  // the 20f fuse: his sidestep is clear in 15f
 }
 
 TEST_CASE("Seeds: below Tier 3 a turn out of Spring bursts them, and the harvest adds 10 for each") {
@@ -58,21 +58,78 @@ TEST_CASE("Harvest Claim: its body seed survives a turn, so Θέρος can burst
   CHECK(r.final.find("zeus")->health == 43);  // 25, then 14 + 18
 }
 
-TEST_CASE("A state marked noRepeat can't be chained: Hoarfrost's second hit gives no new stagger") {
-  const Json steps = j(R"([{ "n": 1, "actor": "demeter", "input": "3", "outcome": "hit" }, { "n": 2, "actor": "demeter", "input": "3", "outcome": "hit" }])");
-  for (const bool noRepeat : {false, true}) {
-    Json k = kit("demeter");  // 18f, as it was when the loop was found
-    for (auto& m : k["moves"]) if (m["input"] == "3" && m["tier"] == 1 && m["kind"] == "strike") m["startup"] = 18;
-    Json ru = rules();
-    ru["states"]["stagger"]["noRepeat"] = noRepeat;
-    Json f = Json{{"schemaVersion", 1}, {"id", "t"}, {"title", "t"}, {"rules", ru}, {"roundMode", "phases"},
-                  {"fighters", Json::array({fighter("demeter", 1), fighter("zeus", 1)})}, {"arena", j(R"({ "strata": [], "sections": {}, "walls": {} })")},
-                  {"rounds", Json::array({Json{{"name", "R"}, {"steps", steps}}})}};
-    f["fighters"][0]["kit"] = k;
-    const Loaded l = resolveFight(f, UNBOUNDED_ROOT);
-    const Report r = validateFight(l.fight, l.rules, l.kits);
-    CHECK(r.errors.empty());
-    CHECK(r.final.find("zeus")->health == 84);
-    CHECK(r.final.find("zeus")->state.has_value() == !noRepeat);
-  }
+// ---------- 2026-12-28: a strike on a staggered fighter, the seed fuse, and the arena edge ----------
+
+namespace {
+// Demeter (Tier 1, Hoarfrost at `startup`) against a staggerable Zeus at 1.2 m, optionally by a wall.
+Report hoarfrost(Int startup, const char* steps, const char* arena = R"({ "strata": [], "sections": {}, "walls": {} })") {
+  Json k = kit("demeter");
+  for (auto& m : k["moves"]) if (m["input"] == "3" && m["tier"] == 1 && m["kind"] == "strike") m["startup"] = startup;
+  Json f = Json{{"schemaVersion", 1}, {"id", "t"}, {"title", "t"}, {"rules", rules()}, {"roundMode", "phases"},
+                {"fighters", Json::array({fighter("demeter", 1), fighter("zeus", 1)})}, {"arena", j(arena)},
+                {"rounds", Json::array({Json{{"name", "R"}, {"steps", j(steps)}}})}};
+  f["fighters"][0]["kit"] = k;
+  const Loaded l = resolveFight(f, UNBOUNDED_ROOT);
+  return validateFight(l.fight, l.rules, l.kits);
+}
+}  // namespace
+
+TEST_CASE("Stagger: a second strike knocks them down, so no startup can loop it") {
+  const Report r = hoarfrost(18, R"([
+    { "n": 1, "actor": "demeter", "input": "3", "outcome": "hit" },
+    { "n": 2, "actor": "demeter", "input": "3", "outcome": "hit" }
+  ])");
+  CHECK(r.errors.empty());
+  const auto& rows = r.rounds[0].rows;
+  CHECK(rows[0].fighters.find("zeus")->state == "stagger");
+  CHECK(rows[1].fighters.find("zeus")->state == "downed");
+  CHECK(r.final.find("zeus")->health == 84);  // normal damage, not a conversion
+  // A third can't touch him on the ground.
+  CHECK_FALSE(hoarfrost(18, R"([
+    { "n": 1, "actor": "demeter", "input": "3", "outcome": "hit" },
+    { "n": 2, "actor": "demeter", "input": "3", "outcome": "hit" },
+    { "n": 3, "actor": "demeter", "input": "3", "outcome": "hit" }
+  ])").errors.empty());
+}
+
+TEST_CASE("Seeds: the fuse lets a normal sidestep off, and catches only the slow") {
+  const char* steps = R"([
+    { "n": 1, "actor": "demeter", "input": "R1" },
+    { "n": 2, "actor": "demeter", "input": "3" },
+    { "n": 3, "actor": "x", "input": "sidestep" },
+    { "n": 4, "actor": "demeter", "input": "R1" },
+    { "n": 5, "actor": "x", "input": "sidestep" }
+  ])";
+  auto health = [&](const char* id) {
+    Json x = fighter(id, 1);
+    x["id"] = "x";
+    return runWith(Json::array({fighter("demeter", 6), x}), j(steps)).final.find("x")->health;
+  };
+  CHECK(health("zeus") == 100);    // clear in 15f of the 20f fuse
+  CHECK(health("kronus") == 82);   // his sidestep never clears the seed: Summer thorns, 18
+}
+
+TEST_CASE("Stagger: with a wall behind them, the second strike splats") {
+  const Report r = hoarfrost(18, R"([
+    { "n": 1, "actor": "demeter", "input": "3", "outcome": "hit" },
+    { "n": 2, "actor": "demeter", "input": "3", "outcome": "hit", "env": { "wall": "W" } }
+  ])", R"({ "strata": [], "sections": {}, "walls": { "W": { "state": "intact" } } })");
+  CHECK(r.errors.empty());
+  CHECK(r.final.find("zeus")->state == "wallSplat");
+}
+
+TEST_CASE("Arena edge: nobody backs away forever") {
+  // 4 m apart in a 6 m arena: 1 m of floor behind each. Back dashes stop at the edge.
+  Json ru = rules();
+  Json f = Json{{"schemaVersion", 1}, {"id", "t"}, {"title", "t"}, {"rules", ru}, {"roundMode", "phases"}, {"distance", 4000}, {"arenaLength", 6000},
+                {"fighters", Json::array({fighter("demeter", 1), fighter("zeus", 1)})}, {"arena", j(R"({ "strata": [], "sections": {}, "walls": {} })")},
+                {"rounds", Json::array({Json{{"name", "R"}, {"steps", j(R"([
+                  { "n": 1, "actor": "demeter", "input": "back dash" }, { "n": 2, "actor": "demeter", "input": "back dash" }, { "n": 3, "actor": "demeter", "input": "back dash" }
+                ])")}}})}};
+  const Loaded l = resolveFight(f, UNBOUNDED_ROOT);
+  Session s(l.fight, l.rules, l.kits);
+  s.beginRound("R");
+  for (const auto& st : l.fight.rounds[0].steps) s.step(st);
+  CHECK(*s.view("demeter").room == 0);
+  CHECK(*s.view("zeus").room == 1000);
 }

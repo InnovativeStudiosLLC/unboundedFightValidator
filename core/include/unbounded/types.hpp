@@ -192,6 +192,7 @@ struct Cycle {
   std::vector<Season> seasons;           // in order; the first is where every match starts
   Int guardCost = 0, exhaustion = 0;     // per turn
   Int seedCap = 0, armFrames = 0, floorFrames = 0, bodyFrames = 0;
+  Int fuseFrames = 0;                    // from being set off to bursting: a step that clears it sooner is safe
   std::string dormantIn;                 // floor seeds don't burst on contact in this season (Spring)
   Int persistTier = 0;                   // from here floor seeds survive a turn and go live (Σπορά)
 };
@@ -230,9 +231,7 @@ struct Kit {
 
 struct StateRule { std::optional<Int> window; bool convertible = false; std::optional<bool> rangeGated; std::optional<Fixed> carryRange;
   // Frames of the window left once the attacker has recovered. Unset: the whole window (the check so far).
-  std::optional<Int> followUpFrames;
-  // A hit on someone already in this state doesn't grant it again (stops stagger loops). Unset: it does.
-  bool noRepeat = false; };
+  std::optional<Int> followUpFrames; };
 struct Terminal { Int advantage = 0; bool quickRise = false; };
 struct Stage { std::string name; Int min = 0; std::optional<Int> recovery, startup; bool cannotAct = false; };
 struct Movement {
@@ -430,6 +429,7 @@ struct Fight {
   std::string roundMode = "phases";
   bool perPairAdvantage = false;  // "advantage": "perPair" — advantage is stored per (attacker, defender)
   std::optional<Int> distance;    // 1-D distance on: the starting gap between opponents, mm centre-to-centre
+  std::optional<Int> arenaLength; // 1v1 with distance: edge to edge, mm. Fighters start in the middle. Unset: no edge
   std::vector<FighterEntry> fighters;
   Arena arena;
   std::vector<Round> rounds;

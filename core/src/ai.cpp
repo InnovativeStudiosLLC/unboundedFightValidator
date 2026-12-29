@@ -202,6 +202,19 @@ class Player {
     return false;
   }
   void enterStance(const std::string& me, const Choice& c, const std::string& them) {
+    // A season turning sets off the seeds underfoot. Someone free to move steps off them if they can see
+    // the turn and be clear before the fuse burns down.
+    if (c.stance->kind == "state:turnSeason") {
+      const FighterView tv = session_.view(them);
+      const Profile* p = profile(them);
+      if (tv.seedsUnderfoot > 0 && tv.stepOff) {
+        const Int react = p ? p->reactionFrames + rng_.below(std::max<Int>(1, p->reactionSpread)) : 12;
+        if (react + tv.stepOff->second <= c.stance->startup + session_.view(me).seedFuse) {
+          hit("ai.seeds: a fighter who can react in time steps off a seed before it bursts");
+          move(them, tv.stepOff->first, me);
+        }
+      }
+    }
     hit("ai.stance: entering a stance takes its startup; a strike landing first hits, later it meets the stance");
     move(me, c.stance->input, them);
   }
@@ -285,6 +298,8 @@ class Player {
     Choice c;
     if (!p) { c.intent = Intent::Block; return c; }
     const bool held = inGuardingStance(me);
+    const FighterView mv = session_.view(me);
+    const bool cornered = mv.room && *mv.room < rules_.movementBaseline.clearance;  // no floor left to back into
     // neutral, plus, minus, or in a guarding stance (its own table)
     const int situation = held && !p->inStance.empty() ? 3 : !advFresh_ || adv == 0 ? 0 : adv > 0 ? 1 : 2;
     const OrderedMap<Int>& table = situation == 3 ? p->inStance : situation == 0 ? neutralTable(me, them, *p, opts) : situation == 1 ? p->plus : p->minus;
@@ -295,6 +310,7 @@ class Player {
       Int wi = weightOf(table, intentKey(i));
       if (i == Intent::Stance && stances.empty()) wi = 0;
       if (i == Intent::Teleport && ports.empty()) wi = 0;
+      if (i == Intent::Backdash && cornered) wi = 0;
       if (i == Intent::Attack || i == Intent::Throw || i == Intent::Parry) {
         const std::string kind = i == Intent::Attack ? "strike" : i == Intent::Throw ? "throw" : "parry";
         bool any = false;

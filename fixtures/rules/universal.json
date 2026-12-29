@@ -141,6 +141,8 @@
   "match": {
     "roundFrames": 3600,
     "startDistance": 2000,
+    "arenaLength": 20000,
+    "arenaNote": "2026-12-28: the Greek Arena is a 20 m circle. AI fights are 1-D, so a cornered fighter can only get out by going forward or trading places (provisional).",
     "provisional": true,
     "note": "Phase 3 (Jacob, 2026-12-20): one round to KO or time-out. 60 s at 60 fps; at time-out the higher share of health wins. Fighters start 2000 mm apart (2.5 widths; provisional): outside every light and heavy reach."
   },

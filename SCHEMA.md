@@ -390,7 +390,11 @@ Tiers 0–6 only, as on her approved Move Grid.
 
 **States** gain `blocksFree` (Hold). **Steps** gain `wait` (frames, clock only) and the event `stepOnSeed`. **Claims** gain `seeds` and `pinned`.
 
-**`rules.states.<name>.noRepeat`** (optional, off): a hit on someone already in this state doesn't grant it again. Stops stagger loops.
+**Seed fuse.** `cycle.seeds.fuseFrames` (default 0) is the time between a floor seed being set off (stepped on, or a season turn with someone on it) and it bursting. A step whose fighter is clear of the seed within the fuse uses it up harmlessly. How fast a fighter gets clear comes from their movement ratings.
+
+**Stagger.** A strike on a staggered fighter ragdolls them: into the wall if the step has one (`env.wall`), otherwise the move's own knockdown or launch, otherwise soft KD. Damage is normal, not a conversion. A grab still lands as a grab.
+
+**Arena edge.** Fight `arenaLength` (mm, set from `rules.match.arenaLength` in AI matchups; needs `distance` and two fighters) gives each fighter the floor behind them. Back dashes, walks and pushback stop at the edge. A teleport behind swaps the two sides.
 
 **`rules.states.<name>.followUpFrames`** (optional, unset): frames of the window left once the attacker has recovered. At 20 for `launch` it catches a 28f follow-up; every other fight in `fixtures/fights` still gives the same result.
 

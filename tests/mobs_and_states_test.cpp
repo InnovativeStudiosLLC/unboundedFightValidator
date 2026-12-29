@@ -179,7 +179,7 @@ TEST_CASE("Crown fight: passes as approved; a parried attack costs 4%; on the cl
   CHECK(r.rounds.at(0).rows.at(6).fighters.find("zeus")->exhaustion == 4);
   // Neutral-only rest and regen: the Collapse finish survives the clock.
   const Report c = runFixture("zeus-vs-leonidas", RunOptions{false, true});
-  const auto& l = *c.rounds.at(2).rows.at(34).fighters.find("leonidas");
+  const auto& l = *c.rounds.at(2).rows.at(35).fighters.find("leonidas");
   CHECK(l.exhaustion == 100);
 }
 
