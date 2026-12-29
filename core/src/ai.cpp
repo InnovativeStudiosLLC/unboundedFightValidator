@@ -167,6 +167,8 @@ class Player {
   }
 
  private:
+  enum class StaggerPress { None, Mash, Block };
+  StaggerPress staggerPress_ = StaggerPress::None;
   Session session_;
   const OrderedMap<Profile>& profiles_;
   const OrderedMap<Kit>& kits_;
@@ -223,6 +225,8 @@ class Player {
 
   void emit(Step s) {
     if (s.actor && s.input != "—" && gone(*s.actor)) return;  // a seed or Wither took them down first
+    if (rules_.presses && s.outcome == Outcome::Hit && s.target && !s.mash)
+      if (const Profile* p = profile(*s.target)) s.hitPress = rng_.below(100) < p->timedPressRate;
     s.n = static_cast<Int>(steps_.size() + 1);
     steps_.push_back(s);
     Int before[2];
@@ -417,7 +421,12 @@ class Player {
     s.note = why;
     // A punish throw can still be broken (Tekken). On a stagger or Collapse it can't: that grab is guaranteed.
     if (m->kind == "throw" && !dv.vulnerable && !dv.halted) { throwLands(att, *m, def, s); return true; }
-    floorFor(s, *m);
+    if (dv.vulnerable == std::optional<std::string>("stagger")) {
+      if (staggerPress_ == StaggerPress::Mash) s.mash = m->startup / rules_.presses->mashGap;
+      if (staggerPress_ == StaggerPress::Block && m->kind == "strike") { s.outcome = Outcome::Block; s.timedBlock = true; }
+      staggerPress_ = StaggerPress::None;
+    }
+    if (s.outcome == Outcome::Hit) floorFor(s, *m);
     emit(std::move(s));
     advFresh_ = true;
     advGuarantees_ = !knockedDown();
@@ -462,7 +471,19 @@ class Player {
       const std::string& def = i == 0 ? a : b;
       const std::string& att = i == 0 ? b : a;
       if (!dv.vulnerable || *dv.vulnerable == "downed") continue;
-      const Int window = dv.window.value_or(20);
+      Int window = dv.window.value_or(20);
+      staggerPress_ = StaggerPress::None;
+      if (rules_.presses && *dv.vulnerable == "stagger") {
+        // They go for the frame-perfect block, or mash. Mashing leaves the longest startup that still lands.
+        const Profile* p = profile(def);
+        if (p && rng_.below(100) < p->timedPressRate) staggerPress_ = StaggerPress::Block;
+        else if (p && rng_.below(100) < p->mashRate) {
+          staggerPress_ = StaggerPress::Mash;
+          const Int full = window;
+          while (window > 0 && window > full - window / rules_.presses->mashGap * rules_.presses->mashFrames) --window;
+          hit("ai.stagger: mashing shortens the window a follow-up has to fit");
+        }
+      }
       if (!freeHit(att, def, window, dv, std::string("follow-up inside the ") + std::to_string(window) + "f " + *dv.vulnerable)) {
         emit(stepFor(def, "recover", att));  // nothing fits: the window passes
         advFresh_ = false;

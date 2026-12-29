@@ -157,11 +157,11 @@ if(BUILD_TESTING)
   endforeach()
 
   # Phase 4 (2026-12-21): balance totals for 200 seeds of the Phase 3 matchup, pinned the same way.
-  # Pinned from a Release build; Debug must match it (the core is integer-only). Zeus wins 154/200.
+  # Pinned from a Release build; Debug must match it (the core is integer-only). Zeus wins 144/200.
   # 2026-12-21: re-pinned (with zeus-vs-bia above) after Bia's movement ratings (Jacob). #33 is out of range by 27f, not 26f.
   add_test(NAME batch_golden_zeus-vs-bia COMMAND ${CMAKE_COMMAND}
     -DEXE=$<TARGET_FILE:fight-batch> -DROOT=${CMAKE_CURRENT_SOURCE_DIR} -DA=zeus:1 -DB=bia:2 -DSEEDS=200
-    -DOUT=${CMAKE_CURRENT_BINARY_DIR}/batch-golden-zeus-vs-bia.json -DSHA=73c07e962108a6a844c2eef360254794f609835ad4f726ba6cc4d44cc9cfcd57
+    -DOUT=${CMAKE_CURRENT_BINARY_DIR}/batch-golden-zeus-vs-bia.json -DSHA=7032e26a0ff5dda18c6cfa5ad6fba00b6aa2e00cc0255c271c044925211ed9d4
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_batch_golden.cmake)
 
   # The core must stay free of floating point (determinism across CPUs).

@@ -133,3 +133,33 @@ TEST_CASE("Arena edge: nobody backs away forever") {
   CHECK(*s.view("demeter").room == 0);
   CHECK(*s.view("zeus").room == 1000);
 }
+
+// ---------- 2026-12-28: presses ----------
+
+namespace {
+Report presses(const char* steps) { return runWith(Json::array({fighter("leonidas", 2), fighter("zeus", 1)}), j(steps)); }
+const char* kStagger = R"({ "n": 1, "actor": "zeus", "input": "1" }, { "n": 2, "actor": "leonidas", "input": "3", "interrupts": true, "outcome": "hit" })";
+Report afterStagger(const std::string& step) { return presses((std::string("[") + kStagger + ", " + step + "]").c_str()); }
+}  // namespace
+
+TEST_CASE("Presses: a press on the frame any strike lands gets back a quarter of its damage") {
+  CHECK(presses(R"([{ "n": 1, "actor": "leonidas", "input": "2", "outcome": "hit" }])").final.find("zeus")->health == 88);
+  CHECK(presses(R"([{ "n": 1, "actor": "leonidas", "input": "2", "outcome": "hit", "hitPress": true }])").final.find("zeus")->health == 91);
+}
+
+TEST_CASE("Presses: mashing takes 2f off a stagger each, and only as many as fit") {
+  CHECK(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "hit", "mash": 2 })").errors.empty());        // 14f in 16f
+  CHECK_FALSE(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "f+2", "outcome": "hit", "mash": 2 })").errors.empty());  // 18f isn't
+  CHECK(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "f+2", "outcome": "hit" })").errors.empty());                   // unless they don't mash
+  CHECK_FALSE(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "hit", "mash": 3 })").errors.empty());  // 3 presses don't fit in 14f
+}
+
+TEST_CASE("Presses: a timed block stops a strike on a stagger, never a throw, and a masher can't use it") {
+  const Report r = afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "block", "timedBlock": true })");
+  CHECK(r.errors.empty());
+  CHECK(r.final.find("zeus")->health == 100);
+  CHECK_FALSE(r.final.find("zeus")->state.has_value());
+  CHECK_FALSE(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "1+2", "outcome": "block", "timedBlock": true })").errors.empty());
+  CHECK_FALSE(afterStagger(R"({ "n": 3, "actor": "leonidas", "input": "2", "outcome": "block", "timedBlock": true, "mash": 1 })").errors.empty());
+  CHECK_FALSE(presses(R"([{ "n": 1, "actor": "leonidas", "input": "2", "outcome": "block", "timedBlock": true }])").errors.empty());
+}

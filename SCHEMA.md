@@ -394,6 +394,14 @@ Tiers 0–6 only, as on her approved Move Grid.
 
 **Stagger.** A strike on a staggered fighter ragdolls them: into the wall if the step has one (`env.wall`), otherwise the move's own knockdown or launch, otherwise soft KD. Damage is normal, not a conversion. A grab still lands as a grab.
 
+**Presses** (`rules.presses`, Jacob 2026-12-28; numbers provisional). Step flags on the attack that lands:
+
+- `hitPress`: the target pressed on the exact frame the strike landed and gets `hitPressPercent` (25) of its damage back, rounded down. Any strike on anyone, but it can't save them from a killing blow.
+- `mash` (count): a staggered target's presses. Each takes `mashFrames` (2) off the window, at most one press per `mashGap` (6) frames of the follow-up's startup. In practice 20f becomes about 16f.
+- `timedBlock`: a staggered target blocked on the exact frame. Strikes only. A masher can't also use this or `hitPress`.
+
+Profiles: `timedPressRate` (default 10%) and `mashRate` (default 100%).
+
 **Arena edge.** Fight `arenaLength` (mm, set from `rules.match.arenaLength` in AI matchups; needs `distance` and two fighters) gives each fighter the floor behind them. Back dashes, walks and pushback stop at the edge. A teleport behind swaps the two sides.
 
 **`rules.states.<name>.followUpFrames`** (optional, unset): frames of the window left once the attacker has recovered. At 20 for `launch` it catches a 28f follow-up; every other fight in `fixtures/fights` still gives the same result.

@@ -345,6 +345,23 @@ Win rate against Zeus Tier 1 (AI):
 
 **Still open:** 1 illegal fight in 10,000 for Demeter vs. Kronus with spacing on. The default AI still ignores distance.
 
+## Presses (2026-12-28)
+
+Jacob's rules: mash out of a stagger, or block on the exact frame; and on any hit, a frame-perfect press gets some health back. Win rates over 8,000 seeds, mirrored settings:
+
+| Matchup | No presses | Mash + 10% timed | 40% timed |
+| --- | --- | --- | --- |
+| Kronus vs. Zeus (T2) | 63.0% | 62.7% | 63.2% |
+| Kronus vs. Bia (T2) | 86.1% | 85.0% | 85.8% |
+| Kronus vs. Leonidas (T2) | 86.0% | 86.3% | 86.5% |
+| Leonidas vs. Zeus (T2) | 39.6% | 38.0% | 38.4% |
+| Demeter vs. Zeus (T1) | 38.1% | 40.5% | 38.1% |
+| Zeus (T1) vs. Bia (T2) | 76.6% | 76.5% | 76.5% |
+
+- **It breaks one documented guarantee.** Kronus's f+2 stagger into his 18f grab (3) no longer beats mashing (about 16f left). His 13f throw still lands, so his win rate barely moves.
+- **Provisional:** 25% of the damage back, one press per 6f, and a masher can't also time a press.
+- **Fixed on the way:** emitted AI fights left out `resolves`, so some replays lost a delayed hit.
+
 ## How Notion maps to the schema
 
 | Notion | Schema |
