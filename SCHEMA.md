@@ -337,6 +337,14 @@ A written teleport is timed for the read by default. `delay` (frames after he co
 
 **AI.** Intent `teleport` (the `moves` table weights which one). It's chosen at the same moment as the other fighter's move: a strike landing in the startup hits it, one landing later whiffs, and one slower than reaction time + startup is timed for the read. A waiting fighter punishes the arrival if they react in time. A punish that nothing else reaches can use a teleport first (`f+R1, f+2`).
 
+### Aimed shots (Artemis, 2026-12-28)
+
+| Field | Where | Meaning |
+| --- | --- | --- |
+| `aimLock` | strike with a numeric `startup` | The aim follows the target through this startup frame, then the shot is a straight line. A sidestep counts from release, so it evades only if it clears its path in the frames left (`startup − aimLock`). Opt-in; startup modifiers shift it |
+
+Only the AI's sidestep reads it. A written fight states its own outcomes. The kit writes the draw as two inputs: `R1` (quick) and `R1~full` (full draw). `R1` while bodiless is Respawn.
+
 ## 3i. MES: Move Effectiveness Score (2026-12-28)
 
 `fight-mes [<kit>:<tier> …] [--roster fixtures/roster.json] [--json] [--root <repo>]` scores every move a kit has at a tier. It prints Markdown for a character's MES Evaluation page. `fight-batch` shows the same score next to each move's simulated damage (text output only, so `--json` totals don't change). The engine and the AI never read it.

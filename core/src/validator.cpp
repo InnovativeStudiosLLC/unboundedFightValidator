@@ -343,6 +343,7 @@ class Validator {
       o.catchRange = m.catchRange;
       o.catchLimbs = m.catchLimbs;
       o.catchHeights = m.catchHeights;
+      if (m.aimLock) o.aimLock = *m.aimLock + (o.startup - m.startup.value);
       if (m.tracks) o.tracks = *m.tracks;
       else for (const auto& r : o.roles)
         if (std::find(rules_.trackingRoles.begin(), rules_.trackingRoles.end(), r) != rules_.trackingRoles.end()) o.tracks = true;

@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "artemis",
+  "character": "Artemis",
+  "archetypes": [
+    "zoner",
+    "whiff-punisher"
+  ],
+  "status": "draft",
+  "source": {
+    "page": "Artemis (no Move Grid page yet)",
+    "url": "https://app.notion.com/p/2010596e1aaa806a8211d409aa891ff7",
+    "edited": "2026-12-28",
+    "note": "First draft. Only the R1's startup, damage, advantage, guard and reach were agreed with Jacob, for testing. Everything else is a proposal"
+  },
+  "damageModel": "aim",
+  "health": {
+    "max": 100
+  },
+  "guard": {
+    "max": 100
+  },
+  "respawn": {
+    "minTier": 2,
+    "input": "R1",
+    "restores": {
+      "health": 100,
+      "guard": 100,
+      "exhaustion": 0
+    }
+  },
+  "movement": {
+    "ratings": {
+      "walk": 5,
+      "forwardDash": 3,
+      "backDash": 7,
+      "sidestep": 5,
+      "run": 5,
+      "air": 3,
+      "burst": 6,
+      "acceleration": 6,
+      "range": 8,
+      "pushback": 8
+    },
+    "provisional": [
+      "walk",
+      "forwardDash",
+      "backDash",
+      "sidestep",
+      "run",
+      "air",
+      "burst",
+      "acceleration",
+      "range",
+      "pushback"
+    ],
+    "source": "Draft chassis, 2026-12-28. Not approved"
+  },
+  "systems": [
+    {
+      "name": "Moonlit Draw",
+      "tier": 1
+    }
+  ],
+  "gaps": [
+    "Projectiles aren't modelled: arrows are long-reach strikes that land on their last startup frame.",
+    "The draw is written as two releases (R1 = quick, R1~full = 30f draw). Holding for other lengths, walking while drawn, lowering the bow (8f) and the 2%/s hold cost aren't modelled.",
+    "A hit on her while drawn should be a counter hit, but the counter-hit damage bonus is undefined, so it's an ordinary hit.",
+    "She only aims level until Tier 3, so an airborne target (Zeus's Sky Step) should be safe. The AI doesn't use Sky Step as an approach, and height isn't checked.",
+    "b+1's hop back isn't modelled."
+  ],
+  "moves": [
+    {"input": "1", "tier": 0, "kind": "strike", "startup": 10, "onBlock": -2, "onHit": 4, "whiffRecovery": 12, "damage": 5, "guardDamage": 3, "notes": "Bow-limb jab"},
+    {"input": "f+1", "tier": 0, "kind": "strike", "startup": 13, "onBlock": -4, "onHit": 4, "whiffRecovery": 15, "damage": 7, "guardDamage": 4, "notes": "Stepping elbow"},
+    {"input": "d+1", "tier": 0, "kind": "strike", "startup": 12, "onBlock": -5, "onHit": 2, "whiffRecovery": 14, "damage": 5, "guardDamage": 3, "notes": "Shin kick"},
+    {"input": "u+1", "tier": 0, "kind": "strike", "startup": 13, "onBlock": -6, "onHit": 3, "whiffRecovery": 16, "damage": 6, "guardDamage": 4, "notes": "Rising elbow"},
+    {"input": "b+1", "tier": 0, "kind": "strike", "startup": 16, "onBlock": -6, "onHit": 2, "whiffRecovery": 18, "damage": 5, "guardDamage": 3, "reach": 2000, "notes": "Hop back, snap shot. The hop isn't modelled"},
+    {"input": "2", "tier": 0, "kind": "strike", "startup": 17, "onBlock": -10, "hitState": "softKD", "whiffRecovery": 20, "damage": 12, "guardDamage": 8, "notes": "Bow slam"},
+    {"input": "f+2", "tier": 0, "kind": "strike", "startup": 19, "onBlock": -12, "hitState": "launch", "whiffRecovery": 28, "damage": 13, "guardDamage": 8, "notes": "Rising bow swing. Her only launcher"},
+    {"input": "d+2", "tier": 0, "kind": "strike", "startup": 18, "onBlock": -13, "hitState": "hardKD", "whiffRecovery": 24, "damage": 11, "guardDamage": 7, "notes": "Sweep"},
+    {"input": "u+2", "tier": 0, "kind": "strike", "startup": 20, "onBlock": -12, "hitState": "softKD", "whiffRecovery": 26, "damage": 13, "guardDamage": 10, "notes": "Overhead bow slam"},
+    {"input": "b+2", "tier": 0, "kind": "strike", "startup": 18, "onBlock": -9, "onHit": 3, "whiffRecovery": 24, "damage": 10, "guardDamage": 6, "evasive": [6, 13], "notes": "Slips back, then strikes"},
+    {"input": "air 1", "tier": 0, "kind": "strike", "startup": 9, "onBlock": -2, "onHit": 3, "damage": 5, "guardDamage": 3, "landing": 9, "requires": [{"type": "airborne"}]},
+    {"input": "air 2", "tier": 0, "kind": "strike", "startup": 15, "onBlock": -7, "hitState": "hardKD", "damage": 11, "guardDamage": 7, "landing": 16, "requires": [{"type": "airborne"}]},
+    {"input": "1+2", "tier": 0, "kind": "throw", "startup": 12, "hitState": "softKD", "whiffRecovery": 24, "damage": 16, "notes": "Over-the-shoulder throw"},
+    {"input": "4", "name": "Jump", "tier": 0, "kind": "movement", "startup": null, "effects": ["jump"]},
+    {"input": "R1", "name": "Respawn", "tier": 2, "kind": "state", "startup": 60, "requires": [{"type": "bodiless"}], "effects": ["respawn"]},
+    {"input": "R1", "tier": 1, "kind": "strike", "startup": 20, "onBlock": -6, "onHit": 2, "whiffRecovery": 20, "damage": 7, "guardDamage": 4, "name": "Σκοπός (quick release)", "reach": 5000, "aimLock": 12, "notes": "Values approved for testing by Jacob, 2026-12-28. Whiff recovery is a guess"},
+    {"input": "R1~full", "tier": 1, "kind": "strike", "startup": 38, "onBlock": -4, "hitState": "softKD", "whiffRecovery": 28, "damage": 13, "guardDamage": 10, "name": "Σκοπός (full draw)", "reach": 5000, "aimLock": 30, "notes": "As above"},
+    {"input": "3", "tier": 2, "kind": "strike", "startup": 22, "onBlock": -8, "onHit": 4, "whiffRecovery": 24, "damage": 9, "guardDamage": 6, "name": "Σελήνη (crescent)", "reach": 4000, "tracks": true, "notes": "Curves: catches sidesteps"}
+  ]
+}

@@ -38,6 +38,7 @@ struct MoveOption {
   std::vector<std::string> roles;  // the kit's own roles, else deriveRoles
   std::optional<std::pair<Int, Int>> armour, evasive;  // the kit's frames (Power Crush, evasion)
   bool tracks = false;         // a sidestep doesn't evade it
+  std::optional<Int> aimLock;  // the aim follows through this frame (shifted with startup modifiers)
   // Parries (2026-12-21): see Move. catchWindow is resolved (kit, else rules.parry; 0 = no limit).
   std::optional<std::string> limb, height;
   Int catchWindow = 0;
