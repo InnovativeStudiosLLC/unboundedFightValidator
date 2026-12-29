@@ -46,7 +46,7 @@ TEST_CASE("MES moves with the kit") {
 
 TEST_CASE("A complex kit is allowed a higher average") {
   const MesRules mes = parseMesRules(fixture("fixtures/rules/mes.json"));
-  for (const char* k : {"aspasia", "bia", "hermes", "kronus", "leonidas", "momus", "penia", "ponos", "zelus", "zeus"})
+  for (const char* k : {"artemis", "aspasia", "bia", "hermes", "kronus", "leonidas", "momus", "penia", "ponos", "zelus", "zeus"})
     CHECK(score(kit(k), 2).allowance == 0);  // simple since strings went (Jacob, 2026-12-28)
   CHECK(score(kit("kronus"), 2).systems.size() == 3);
   CHECK(score(kit("zelus"), 0).systems.empty());
@@ -88,7 +88,7 @@ TEST_CASE("MES scores counter-hit states, mechanics and conditions") {
 }
 
 TEST_CASE("Every kit scores at every tier") {
-  for (const char* k : {"aspasia", "bia", "hermes", "kronus", "leonidas", "momus", "penia", "ponos", "wraith", "zelus", "zeus"})
+  for (const char* k : {"artemis", "aspasia", "bia", "hermes", "kronus", "leonidas", "momus", "penia", "ponos", "wraith", "zelus", "zeus"})
     for (Int t = 0; t <= 10; ++t) {
       const MesReport r = score(kit(k), t);
       CHECK(r.averaged > 0);

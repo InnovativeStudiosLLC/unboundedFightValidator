@@ -406,7 +406,9 @@ class Player {
       const std::string& def = va.halted ? a : b;
       const FighterView& hv = va.halted ? va : vb;
       const bool downed = hv.vulnerable == std::optional<std::string>("downed");  // knocked down in Collapse: only ground hits reach
-      if (!freeHit(att, def, rules_.clock.haltedFrames, hv, "Collapse: can't act or block", downed)) approach(att, def);
+      // Launched or crumpled mid-Collapse: the follow-up still has to fit that state's window.
+      const Int window = hv.vulnerable && !downed && hv.window ? std::min(rules_.clock.haltedFrames, *hv.window) : rules_.clock.haltedFrames;
+      if (!freeHit(att, def, window, hv, "Collapse: can't act or block", downed)) approach(att, def);
       return;
     }
     if (va.halted && vb.halted) { approach(a, b); return; }
@@ -790,7 +792,10 @@ class Player {
     }
     if (cdef.intent == Intent::Sidestep) {
       move(def, "sidestep", att);
-      const Int evadeAt = std::max<Int>(0, -defAdv) + dv.sidestepEvade;
+      // An aimed shot (aimLock) follows the target until it's loosed, so the sidestep counts from there.
+      const Int aimed = m.aimLock ? std::max<Int>(0, -attAdv) + *m.aimLock : 0;
+      const Int evadeAt = std::max(std::max<Int>(0, -defAdv), aimed) + dv.sidestepEvade;
+      if (m.aimLock) hit("ai.aim: a drawn shot follows a sidestep until release; only the frames after it count");
       hit("ai.sidestep: every attack is linear; a sidestep evades one that lands after the burst clears its path");
       if (!m.tracks && landing(m, attAdv) > evadeAt) whiffs(att, catt, def, true);
       else land(att, catt, def);

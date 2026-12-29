@@ -353,6 +353,31 @@ Kit from his Notion Move Grid, Tiers 0–2, with an AI profile. **Zeus (T1) vs. 
 - **Best launcher route is 42**, not 37: f+2 converts into f+2 (13 + 29).
 - Not modelled: side teleports, low-crush, b+1's step back.
 
+## Artemis (2026-12-28)
+
+First-draft kit, Tiers 0–2, with an AI profile. Jacob agreed the R1's startup, damage, advantage, guard and reach for testing. The rest of the grid, the chassis and every movement rating are proposals. **Zeus (T1) vs. Artemis (T2), 10,000 seeds: Artemis wins 84.5%**, 0 illegal, 0 stalled. She beats Bia (T2) 91% and loses to Hermes (T2) 90%.
+
+| Change (one at a time) | Artemis beats Zeus |
+| --- | --- |
+| As drafted | 84.5% |
+| Aim locks 16f before landing, same startup (`aimLock` 4 and 22) | 69.5% |
+| …and Σελήνη can be sidestepped | 62.3% |
+| Aim locks 16f before landing by slowing the shots (28f and 46f) | 61.4% |
+| Arrows reach 3 m / 2 m | 76.0 / 66.5% |
+| Back dash rated 1 | 75.1% |
+| No Σελήνη | 84.0% |
+| No R1 shots | 85.0% |
+| No arrows at all | 65.9% |
+| No arrows, back dash rated 1 | 55.2% |
+
+- **Zeus can't sidestep the draw.** It flies for 8f after release and he clears on frame 15. He needs 16f. Locking at 15f or less changes nothing.
+- **R1 and Σελήνη cover for each other:** removing either one alone changes nothing.
+- **The base chassis is also ahead of Zeus** (65.8% at Tier 0 for both).
+- **What flatters her:** the 1-D line has no walls, so she can back away forever. The AI never uses Sky Step to go over a level shot. Drawing doesn't make her take counter hits. Zeus's sidestep is the only answer it has.
+- **MES:** 76.0 at Tier 2, below the 77.7–87.7 band. In band at Tier 0. The full draw (58.5) is the low outlier, all from its 38f startup. MES ignores movement and whether a shot can be dodged, so trust the batch.
+- **AI bug fixed:** a follow-up on a fighter launched while in Collapse was checked against Collapse's 90f, not the launch's 35f. Her 38f draw is the first move slow enough to show it.
+- **Still illegal, not fixed:** 4 of 10,000 Hermes vs. Artemis fights (seeds 1455, 4020, 5484, 7210). In three, Hermes reaches Collapse mid-exchange and the AI still moves him. In one, a clash's frames don't meet after a teleport.
+
 ## Not done (next, here)
 
 - **Notion exporter.** Read a character's Move Grid page and a Fight Ledger row into these JSON files. The table shapes are regular, but the gaps above (especially 3, 4 and 1) need a convention first.

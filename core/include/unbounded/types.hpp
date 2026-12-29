@@ -81,6 +81,9 @@ struct Move {
   // Frames of the move's own startup (1 = its first frame) that absorb a hit (Power Crush) or evade one.
   std::optional<std::pair<Int, Int>> armour, evasive;
   std::optional<bool> tracks;  // follows a sidestep (homing); unset: rules.tracking.roles decides
+  // Artemis (2026-12-28), Σκοπός: the aim follows the target through this startup frame, then the shot
+  // is a straight line. A sidestep only counts from there.
+  std::optional<Int> aimLock;
   // Parries (Jacob, 2026-12-21). What the strike is: limb (punch, kick…) and height (high, mid, low).
   std::optional<std::string> limb, height;
   // A parry catches a strike that reaches the parrier and lands inside its catch window, which

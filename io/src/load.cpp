@@ -257,6 +257,8 @@ Move parseMove(const Json& j, const std::string& ctx0) {
   m.unbreakable = flag(j, "unbreakable");
   m.roles = strList(j, "roles", ctx);
   if (has(j, "tracks")) m.tracks = flag(j, "tracks");
+  m.aimLock = optInt(j, "aimLock", ctx);
+  if (m.aimLock && (m.kind != "strike" || m.startup.kind != Startup::Kind::Number || *m.aimLock < 1 || *m.aimLock >= m.startup.value)) bad(ctx + ".aimLock: a strike's startup frame, before it lands.");
   m.limb = optStr(j, "limb", ctx);
   m.height = optStr(j, "height", ctx);
   if (m.height && *m.height != "high" && *m.height != "mid" && *m.height != "low") bad(ctx + ".height: high, mid or low, got \"" + *m.height + "\".");
