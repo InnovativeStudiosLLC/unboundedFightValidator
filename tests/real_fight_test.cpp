@@ -41,6 +41,6 @@ TEST_CASE("ledgers print round by round") {
   CHECK(ends == 3);
   std::size_t rows = 0;
   for (const auto& r : report.rounds) rows += r.rows.size();
-  CHECK(rows == 37);  // one ledger row per step
+  CHECK(rows == 38);  // one ledger row per step
   CHECK(contains(text, "\n  23  Bia   1 "));  // #23 has its own ledger row
 }

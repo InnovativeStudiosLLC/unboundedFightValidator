@@ -120,7 +120,7 @@ struct Stack { Int n = 0; std::string by; Int dormant = 0; };  // dormant ≤ n;
 struct CitationMark { std::string input, by; Int at = 0; };
 struct ZoneIn { std::string id, by, name; Int until = 0, percent = 0, acc = 0; };
 
-struct Seed { Int serial = 0; bool body = false; std::string on; Int at = 0; bool lasting = false; };  // `on`: whoever it's in, or at whose feet
+struct Seed { Int serial = 0; bool body = false; std::string on; Int at = 0; bool lasting = false; bool left = false; };  // `on`: whoever it's in, or at whose feet. `left`: they've stepped off it
 struct WitherOn { Int n = 0, until = 0, acc = 0; std::string by; };
 
 struct F {
@@ -166,6 +166,7 @@ struct F {
   std::optional<Int> numbUntil;         // clock: Numb expiry
   std::optional<std::string> downedBy;  // the terminal state that put them down (quick-rise check)
   OrderedMap<Int> distVs;               // 1-D distance: mm to each opponent (fight.distance on)
+  std::optional<Int> room;              // mm of floor behind them, up to the arena edge (fight.arenaLength)
   // seasons and seeds
   std::vector<Seed> seeds;              // planted by this fighter, oldest first
   std::optional<Int> pin;               // the serial of the body seed pinning this fighter
@@ -260,6 +261,7 @@ class Validator {
       if (f->vulnerable->state == "downed" && f->downedBy)
         if (const Terminal* t = rules_.terminal.find(*f->downedBy); t && t->quickRise) v.quickRise = "quick-rise";
     }
+    if (f->kit->cycle) v.seedFuse = f->kit->cycle->fuseFrames;
     v.pinned = f->pin.has_value();
     if (const StateRule* sr = f->vulnerable ? rules_.states.find(f->vulnerable->state) : nullptr; sr && sr->followUpFrames && v.window)
       v.window = std::min(*v.window, *sr->followUpFrames);
@@ -271,6 +273,17 @@ class Validator {
       if (st.name == "Spent" && !f->conditions.has("Spent") && f->exhaustion < st.min && f->exhaustion + rules_.exhaustion.dash >= st.min)
         v.forwardDash = std::min(v.forwardDash, f->move.spentForwardDash.distance);
     v.backDash = f->move.backDash.distance;
+    v.room = f->room;
+    if (!f->airborne && !f->pin && !f->vulnerable) {
+      for (const auto& [oid, o] : fighters_) for (const Seed& s : o.seeds) if (!s.body && !s.left && s.on == f->id) v.seedsUnderfoot += 1;
+      if (v.seedsUnderfoot > 0)
+        for (const char* token : {"sidestep", "walk in"}) {
+          const Movement* mv = rules_.movement.find(token);
+          if (!mv) continue;
+          const auto at = clearFrames(*mv, *f, movementFrames(*mv, token, *f, Loc{}));
+          if (at && (!v.stepOff || *at < v.stepOff->second)) v.stepOff = std::make_pair(std::string(token), *at);
+        }
+    }
     return v;
   }
   // Stance entries the fighter can use now: state moves that enter a state they aren't in.
@@ -653,6 +666,20 @@ class Validator {
     mm = std::max<Int>(mm, 2 * rules_.movementBaseline.bodyRadius);
     a.distVs.set(b.id, mm);
     b.distVs.set(a.id, mm);
+  }
+  // `mover` ends `mm` from `other`. Backing up stops at the arena edge; when a hit did the pushing
+  // (`recoil`), what's left moves the attacker back instead.
+  void shift(F& mover, F& other, Int mm, bool recoil = false) {
+    mm = std::max<Int>(mm, 2 * rules_.movementBaseline.bodyRadius);
+    if (mover.room && other.room) {
+      const Int d = mm - gap(mover, other);
+      const Int own = std::min(d, *mover.room);  // negative: forward, which opens room behind
+      *mover.room -= own;
+      const Int rest = recoil ? std::min(d - own, *other.room) : 0;
+      *other.room -= rest;
+      mm = gap(mover, other) + own + rest;
+    }
+    setGap(mover, other, mm);
   }
   // Light (button 1), heavy (2, 3, 4) or throw reach from the character's movement profile, unless the move sets its own.
   Int reachOf(const F& f, const Move& m, const std::string& token) const {
@@ -1461,7 +1488,12 @@ class Validator {
       else ++i;
     }
     if (from == c.dormantIn && f.tier < c.persistTier) {
-      for (std::size_t i = 0; i < f.seeds.size();) { if (!f.seeds[i].body) burst(f, i, out); else ++i; }
+      for (std::size_t i = 0; i < f.seeds.size();) {
+        if (f.seeds[i].body) { ++i; continue; }
+        if (!f.seeds[i].left) { burst(f, i, out); continue; }
+        f.seeds.erase(f.seeds.begin() + static_cast<std::ptrdiff_t>(i));
+        out.push_back("floor seed bursts on empty ground");
+      }
     }
     else if (from == c.dormantIn) {
       Int live = 0;
@@ -1471,7 +1503,8 @@ class Validator {
   }
   // An opponent's grounded step onto a live seed. No positions: any walk, dash, roll or sidestep by
   // the fighter it was planted under finds one (provisional). A jump or Sky Step doesn't.
-  void stepOnSeed(F& walker, std::vector<std::string>& out, bool forced = false) {
+  // Setting one off starts its fuse: a step that's clear before it burns down is safe (Jacob, 2026-12-28).
+  void stepOnSeed(F& walker, std::vector<std::string>& out, bool forced = false, std::optional<Int> clearAt = std::nullopt) {
     if (walker.airborne && !forced) return;
     for (auto& [id, o] : fighters_) {
       if (o.group == walker.group || !o.kit->cycle || o.tier < o.kit->cycle->persistTier) continue;
@@ -1480,10 +1513,33 @@ class Validator {
       for (std::size_t i = 0; i < o.seeds.size(); ++i) {
         if (o.seeds[i].body || o.seeds[i].on != walker.id) continue;
         if (opts_.clock && now_ - o.seeds[i].at < o.kit->cycle->armFrames) continue;
-        burst(o, i, out);
+        if (clearAt && *clearAt <= o.kit->cycle->fuseFrames) {
+          o.seeds.erase(o.seeds.begin() + static_cast<std::ptrdiff_t>(i));
+          out.push_back("sets off a floor seed and is clear before it bursts");
+        } else burst(o, i, out);
         return;
       }
     }
+  }
+  // Frames for a movement to carry the body off the spot it stood on (`clearance` mm). Unset: it never does.
+  std::optional<Int> clearFrames(const Movement& mv, const F& f, Int frames) const {
+    const Int need = rules_.movementBaseline.clearance;
+    if (mv.travel == "lateral" && mv.framesFrom == "sidestep") return f.move.sidestep.clearFrame;
+    auto within = [&](Int mm, Int fr) -> std::optional<Int> { if (mm < need || mm <= 0) return std::nullopt; return (need * fr + mm - 1) / mm; };
+    if (mv.distance) return within(*mv.distance, frames);
+    if (mv.framesFrom == "forwardDash" || mv.framesFrom == "backDash") {
+      const BurstMove& b = mv.framesFrom == "backDash" ? f.move.backDash : f.conditions.has("Spent") ? f.move.spentForwardDash : f.move.forwardDash;
+      const Int at = b.frameToCover(need);
+      return at <= b.frames ? std::optional<Int>(at) : std::nullopt;
+    }
+    if (mv.travel == "lateral") return within(rules_.movementBaseline.sidestepDistance, frames);
+    const Int raw = (mv.travel == "back" ? f.move.walkBack : f.move.walkForward).raw;
+    if (raw <= 0) return std::nullopt;
+    const Int at = (need * Fixed::kScale + raw - 1) / raw;
+    return at <= frames ? std::optional<Int>(at) : std::nullopt;
+  }
+  void leaveSeeds(const F& walker) {
+    for (auto& [id, o] : fighters_) for (auto& s : o.seeds) if (!s.body && s.on == walker.id) s.left = true;
   }
   // The one setup worth doing now, for the AI (provisional policy): plant until the cap, turn when
   // the season has nothing left.
@@ -1580,13 +1636,13 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
     const Int g = gap(att, def), r = std::max(reachOf(att, move, a.token), a.caughtReach);
     if (g > r)
       err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " can't reach " + def.name + ": the gap is " + std::to_string(g) + " mm and its reach is " + std::to_string(r) + " mm.");
-    else if (att.move.pushback > 0 && outcome != Outcome::Absorbed) setGap(att, def, g + att.move.pushback);  // armour moves through the hit
+    else if (att.move.pushback > 0 && outcome != Outcome::Absorbed) shift(def, att, g + att.move.pushback, true);  // armour moves through the hit
   }
   // Ταχύτης: a light that touches cancels into a dash. It never cancels on whiff, so a whiff costs what the light's does.
   if (move.onContact && (outcome == Outcome::Hit || outcome == Outcome::Block || outcome == Outcome::PerfectGuard)) {
     addExh(att, move.onContact->exhaustion);
     collapseCheck(att);
-    if (distanceOn()) setGap(att, def, gap(att, def) - move.onContact->forward);
+    if (distanceOn()) shift(att, def, gap(att, def) - move.onContact->forward);
   }
 
   if (move.behindOnly && contact && !a.step->fromBehind) err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " only works from behind.");
@@ -1852,6 +1908,9 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
         if (move.hasHitEffect("lastingSeed")) { plant(att, def, true, now_ + a.startup.value_or(0), result); att.seeds.back().lasting = true; }
         if (move.hasHitEffect("pin")) { def.pin = att.seeds.back().serial; result.push_back(def.name + " is Pinned"); }
       }
+      // A staggered body can't take a second hit standing (Jacob, 2026-12-28): a strike sends it flying, at
+      // normal damage. A grab holds on to it instead, which is what stagger is for.
+      const bool ragdoll = hit && v && v->state == "stagger" && move.kind == "strike" && !move.grab.value_or(false);
       std::optional<std::string> state;
       std::optional<RangeGate> splatRange;
       if (!hit) {
@@ -1866,12 +1925,14 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
         state = move.stackBonus->hitState;
         result.push_back(std::to_string(move.stackBonus->active) + " active " + move.stackBonus->inflict + " on " + def.name);
       }
+      // A hit that already takes them off their feet (launch, crumple, bounce, knockdown) does its own thing.
+      if (ragdoll && (!truthy(state) || *state == "stagger")) state = env && truthy(env->terminal) ? *env->terminal : std::string("softKD");
       if (!truthy(state) && !move.onHit && !move.onHitGain) {
         warnOnce("state-" + att.kit->id + "-" + a.token, IssueCode::RULE_UNDEFINED, loc,
                  att.kit->character + " " + a.token + " has no hit state or hit advantage; set env.terminal on the step.");
       }
       if (env && truthy(env->wall)) {
-        if (!move.wall && !converting && !(move.carry && move.carry->raw != 0)) {
+        if (!move.wall && !converting && !ragdoll && !(move.carry && move.carry->raw != 0)) {
           err(IssueCode::REQUIREMENT_UNMET, loc, a.token + " can't wall splat: it isn't a conversion ragdoll, a carry, or a splat move.");
         } else {
           const WallResult w = wallHit(*env->wall, loc);
@@ -1887,11 +1948,6 @@ void Validator::applyOutcome(const Attack& a, Outcome outcome, const Loc& loc, s
             result.push_back("wall " + *env->wall + " breaks");
           }
         }
-      }
-      if (const StateRule* sr = truthy(state) ? rules_.states.find(*state) : nullptr; sr && sr->noRepeat && a.wasVulnerable && a.wasVulnerable->state == *state) {
-        result.push_back("already in " + *state + ": no second one");
-        state.reset();
-        resetAdv(att, def);
       }
       const bool hasSection = env && truthy(env->section);
       if ((state && *state == "groundBounce") || (hasSection && state != std::optional<std::string>("wallSplat") && state != std::optional<std::string>("wallBreak"))) {
@@ -1975,7 +2031,13 @@ Int Validator::teleport(F& actor, const Move& move, Int startup, const std::stri
   if (distanceOn() && other) {
     const Int g = gap(actor, *other), least = 2 * rules_.movementBaseline.bodyRadius;
     behind = tp.behindWithin && g <= *tp.behindWithin;
-    setGap(actor, *other, TeleportOption{token, startup, tp}.gapAfter(g, least));
+    const Int after = TeleportOption{token, startup, tp}.gapAfter(g, least);
+    if (behind && actor.room && other->room) {  // the two swap sides
+      const Int length = *actor.room + g + *other->room;
+      actor.room = std::max<Int>(0, *other->room - after);
+      other->room = std::max<Int>(0, length - after - *actor.room);
+      setGap(actor, *other, after);
+    } else shift(actor, *other, after);
   } else behind = tp.behindWithin.has_value();
   result.push_back(token + (move.name ? " " + *move.name : std::string()) + (behind && other ? ": behind " + other->name : std::string()) +
                    (read ? " on a read (" + std::to_string(tp.arrivalRead) + "f arrival)" : " (" + std::to_string(tp.arrival) + "f arrival)"));
@@ -2071,6 +2133,8 @@ void Validator::begin() {
     for (auto& [ida, fa] : fighters_)
       for (auto& [idb, fb] : fighters_)
         if (fa.group != fb.group) fa.distVs.set(idb, *fight_.distance);
+  if (fight_.distance && fight_.arenaLength && fighters_.size() == 2)
+    for (auto& [id, f] : fighters_) f.room = std::max<Int>(0, (*fight_.arenaLength - *fight_.distance) / 2);
   for (const auto& [id, f] : fighters_) report_.start.set(id, snapshot(f));
 
 }
@@ -2247,7 +2311,9 @@ void Validator::step(const Step& step) {
       if (actor.pin && (mv->moves || token == "rise" || token == "quick-rise" || token == "recover"))
         err(IssueCode::REQUIREMENT_UNMET, loc, actor.name + " is Pinned and can't rise until the seed bursts.");
       if (mv->moves) {
-        stepOnSeed(actor, result);
+        const std::optional<Int> clearAt = clearFrames(*mv, actor, movementFrames(*mv, token, actor, loc));
+        stepOnSeed(actor, result, false, clearAt);
+        if (clearAt) leaveSeeds(actor);
         if (actor.ko || actor.bodiless) break;  // the seed killed them mid-step: the rest of the input never happens
         moved(actor, result);
         // Movement takes time: advantage shrinks by the frames it takes (it never flips sign).
@@ -2274,7 +2340,7 @@ void Validator::step(const Step& step) {
               mm = speed.raw * frames / Fixed::kScale;
             }
             const Int before = gap(actor, o);
-            setGap(actor, o, mv->travel == "forward" ? before - mm : before + mm);
+            shift(actor, o, mv->travel == "forward" ? before - mm : before + mm);
           }
         }
       }
@@ -2555,7 +2621,7 @@ void Validator::step(const Step& step) {
       if (!rules_.clashExhaustion) warnOnce("clash-cost", IssueCode::RULE_UNDEFINED, loc, "The Exhaustion cost of a clash is undefined (treated as a block's).");
       for (F* f : {mine.attacker, theirs.attacker}) { addExh(*f, cost); effort(*f); collapseCheck(*f); }
       setAdv(*mine.attacker, *theirs.attacker, 0);
-      if (distanceOn()) setGap(*mine.attacker, *theirs.attacker, gap(*mine.attacker, *theirs.attacker) + std::max(mine.attacker->move.pushback, theirs.attacker->move.pushback));
+      if (distanceOn()) shift(*mine.attacker, *theirs.attacker, gap(*mine.attacker, *theirs.attacker) + std::max(mine.attacker->move.pushback, theirs.attacker->move.pushback), true);
       result.push_back(mine.token + " clashes with " + theirs.attacker->name + "'s " + theirs.token + ": both cancel");
       if (opts_.clock) stepFrames += std::max(lm, lt) + rules_.clock.activeFrames;  // both cancel on contact and recover at once (provisional)
     }

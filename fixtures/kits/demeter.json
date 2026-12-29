@@ -54,6 +54,7 @@
       "armFrames": 30,
       "floorFrames": 600,
       "bodyFrames": 120,
+      "fuseFrames": 20,
       "dormantIn": "spring",
       "persistTier": 3
     }

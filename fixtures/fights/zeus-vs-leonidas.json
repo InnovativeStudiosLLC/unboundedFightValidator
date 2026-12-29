@@ -169,27 +169,29 @@
           "startup": 14,
           "outcome": "hit",
           "adv": {
-            "leonidas": 6
+            "leonidas": 3
           },
           "claims": {
             "zeus": {
-              "health": 76
+              "health": 76,
+              "state": "downed"
             }
-          }
+          },
+          "note": "Proposed 2026-12-28: a strike on a staggered fighter knocks them down"
         },
         {
           "n": 9,
           "input": "2",
           "actor": "leonidas",
           "startup": 14,
-          "at": 6,
+          "at": 3,
           "outcome": "whiff",
           "claims": {
             "leonidas": {
               "exhaustion": 13
             }
           },
-          "note": "Zeus sidesteps"
+          "note": "Zeus quick-rises and sidesteps"
         },
         {
           "n": 10,
@@ -530,13 +532,21 @@
           "startup": 14,
           "outcome": "hit",
           "adv": {
-            "leonidas": 6
+            "leonidas": 3
           },
           "claims": {
             "zeus": {
-              "health": 64
+              "health": 64,
+              "state": "downed"
             }
-          }
+          },
+          "note": "Proposed 2026-12-28: a strike on a staggered fighter knocks them down"
+        },
+        {
+          "n": "11a",
+          "input": "quick-rise",
+          "actor": "zeus",
+          "note": "Proposed 2026-12-28: Leonidas +3"
         },
         {
           "n": 12,
